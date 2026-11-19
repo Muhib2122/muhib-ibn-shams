@@ -20,9 +20,15 @@ import {
   Stagger3DItem,
   Tilt3DCard,
 } from '../ui/Motion3DPrimitives';
+import {
+  SectionExtraBlocks,
+  SectionHeaderStyled,
+  useSectionCustomization,
+} from './SectionStudioRenderer';
 
 export default function Skills() {
   const { skills } = usePortfolio();
+  const { bodyStyle, bodyEffectClass } = useSectionCustomization('skills');
   const publishedSkills = skills.filter((s) => s.published);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -62,18 +68,13 @@ export default function Skills() {
 
   return (
     <div className="relative py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 overflow-hidden">
-      <div className="relative z-10 space-y-4">
-        <span className="text-blue-400 font-mono text-xs uppercase tracking-wider">
-          Technical Arsenal
-        </span>
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-white">
-          Skills & Expertise
-        </h1>
-        <p className="text-xl text-gray-300 font-light max-w-2xl">
-          Comprehensive technical tools, programming languages, and engineering
-          domains I specialize in.
-        </p>
-      </div>
+      <SectionHeaderStyled
+        sectionKey="skills"
+        defaultKicker="Technical Arsenal"
+        defaultHeading="Skills & Expertise"
+        defaultSubheading="Comprehensive technical tools, programming languages, and engineering domains I specialize in."
+        className="max-w-2xl"
+      />
 
       {/* Category Filter Tabs */}
       <div className="relative z-10 flex flex-wrap gap-2">
@@ -113,7 +114,10 @@ export default function Skills() {
                     {skill.name}
                   </h3>
 
-                  <p className="text-gray-400 text-sm leading-relaxed font-light">
+                  <p
+                    className={`text-gray-400 text-sm leading-relaxed font-light ${bodyEffectClass}`}
+                    style={bodyStyle}
+                  >
                     {skill.description}
                   </p>
                 </div>
@@ -130,6 +134,8 @@ export default function Skills() {
           </Stagger3DItem>
         ))}
       </Stagger3DGrid>
+
+      <SectionExtraBlocks sectionKey="skills" />
     </div>
   );
 }

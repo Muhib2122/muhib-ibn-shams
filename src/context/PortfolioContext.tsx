@@ -30,7 +30,9 @@ import {
   ServiceData,
   MessageData,
   SocialLinkData,
-  SiteSettingsData
+  SiteSettingsData,
+  PortfolioSectionKey,
+  SectionCustomizationData
 } from '../types';
 import {
   initialProfile,
@@ -66,6 +68,7 @@ interface PortfolioContextType {
   messages: MessageData[];
   socialLinks: SocialLinkData[];
   siteSettings: SiteSettingsData | null;
+  sectionCustomizations: Partial<Record<PortfolioSectionKey, SectionCustomizationData>>;
   loginAdmin: () => Promise<void>;
   logoutAdmin: () => Promise<void>;
   seedDataNow: () => Promise<void>;
@@ -74,6 +77,11 @@ interface PortfolioContextType {
   updateHero: (data: Partial<HeroData>) => Promise<void>;
   updateResume: (data: Partial<ResumeData>) => Promise<void>;
   updateSiteSettings: (data: Partial<SiteSettingsData>) => Promise<void>;
+  saveSectionCustomization: (
+    sectionId: PortfolioSectionKey,
+    data: Partial<SectionCustomizationData>
+  ) => Promise<void>;
+  resetSectionCustomization: (sectionId: PortfolioSectionKey) => Promise<void>;
   
   addEducation: (data: Omit<EducationData, 'id'>) => Promise<void>;
   updateEducation: (id: string, data: Partial<EducationData>) => Promise<void>;
@@ -137,6 +145,9 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [messages, setMessages] = useState<MessageData[]>([]);
   const [socialLinks, setSocialLinks] = useState<SocialLinkData[]>(initialSocialLinks);
   const [siteSettings, setSiteSettings] = useState<SiteSettingsData | null>(initialSiteSettings);
+  const [sectionCustomizations, setSectionCustomizations] = useState<
+    Partial<Record<PortfolioSectionKey, SectionCustomizationData>>
+  >({});
 
   useEffect(() => {
     // Initialize seed data if empty
@@ -256,6 +267,21 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       setSocialLinks(items);
     }, (error) => handleFirestoreError(error, OperationType.GET, 'socialLinks'));
 
+    const unsubSectionCustomizations = onSnapshot(
+      collection(db, 'sectionCustomizations'),
+      (snapshot) => {
+        const map: Partial<Record<PortfolioSectionKey, SectionCustomizationData>> = {};
+        snapshot.forEach((d) => {
+          const key = d.id as PortfolioSectionKey;
+          map[key] = { id: key, ...d.data() } as SectionCustomizationData;
+        });
+        setSectionCustomizations(map);
+      },
+      (error) => {
+        console.warn('sectionCustomizations listener note:', error);
+      }
+    );
+
     setLoading(false);
 
     return () => {
@@ -273,6 +299,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       unsubAch();
       unsubServices();
       unsubSocial();
+      unsubSectionCustomizations();
       if (unsubMessages) unsubMessages();
     };
   }, []);
@@ -329,6 +356,48 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       await setDoc(doc(db, 'siteSettings', 'main'), data, { merge: true });
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, 'siteSettings/main');
+    }
+  };
+
+  const saveSectionCustomization = async (
+    sectionId: PortfolioSectionKey,
+    data: Partial<SectionCustomizationData>
+  ) => {
+    try {
+      const payload: SectionCustomizationData = {
+        ...sectionCustomizations[sectionId],
+        ...data,
+        id: sectionId,
+        updatedAt: new Date(),
+      };
+      // Optimistic local state update so UI previews reflect immediately
+      setSectionCustomizations((prev) => ({ ...prev, [sectionId]: payload }));
+      await setDoc(doc(db, 'sectionCustomizations', sectionId), payload, {
+        merge: true,
+      });
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        OperationType.UPDATE,
+        `sectionCustomizations/${sectionId}`
+      );
+    }
+  };
+
+  const resetSectionCustomization = async (sectionId: PortfolioSectionKey) => {
+    try {
+      setSectionCustomizations((prev) => {
+        const next = { ...prev };
+        delete next[sectionId];
+        return next;
+      });
+      await deleteDoc(doc(db, 'sectionCustomizations', sectionId));
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        OperationType.DELETE,
+        `sectionCustomizations/${sectionId}`
+      );
     }
   };
 
@@ -597,6 +666,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         messages,
         socialLinks,
         siteSettings,
+        sectionCustomizations,
         loginAdmin,
         logoutAdmin,
         seedDataNow,
@@ -604,6 +674,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         updateHero,
         updateResume,
         updateSiteSettings,
+        saveSectionCustomization,
+        resetSectionCustomization,
         addEducation,
         updateEducation,
         deleteEducation,

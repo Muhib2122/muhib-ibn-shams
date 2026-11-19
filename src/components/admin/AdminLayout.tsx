@@ -33,6 +33,7 @@ import {
   Trophy,
   Wrench,
   Compass,
+  Table2,
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { useChatbotContextSync } from '../../services/chatbotSyncService';
@@ -60,6 +61,7 @@ export default function AdminLayout() {
 
   const navItems = [
     { label: 'Dashboard Overview', path: '/admin/dashboard', icon: LayoutDashboard },
+    { label: 'Section & Excel Studio', path: '/admin/sections', icon: Table2 },
     { label: 'Appearance & Settings', path: '/admin/settings', icon: Settings },
     { label: 'Profile & Bio', path: '/admin/profile', icon: User },
     { label: 'Hero & 3D Banner', path: '/admin/hero', icon: Sparkles },

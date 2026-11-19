@@ -99,6 +99,7 @@ export function useChatbotContextSync(): ChatbotSyncState {
     services,
     socialLinks,
     siteSettings,
+    sectionCustomizations,
   } = usePortfolio();
 
   const snapshot: PortfolioSnapshot = useMemo(
@@ -116,6 +117,7 @@ export function useChatbotContextSync(): ChatbotSyncState {
       services,
       socialLinks,
       siteSettings,
+      sectionCustomizations,
     }),
     [
       profile,
@@ -131,6 +133,7 @@ export function useChatbotContextSync(): ChatbotSyncState {
       services,
       socialLinks,
       siteSettings,
+      sectionCustomizations,
     ]
   );
 

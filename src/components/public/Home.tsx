@@ -18,14 +18,28 @@ import { motion } from 'motion/react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { resolveAccentHex, resolveThemeMode } from '../../utils/themeUtils';
 import {
+  OrbitalProjectCard,
   Stagger3DGrid,
   Stagger3DItem,
   Tilt3DCard,
 } from '../ui/Motion3DPrimitives';
+import {
+  SectionExtraBlocks,
+  useSectionCustomization,
+} from './SectionStudioRenderer';
 
 export default function Home() {
   const { hero, profile, projects, research, services, resume, siteSettings } =
     usePortfolio();
+  const {
+    custom: homeCustom,
+    headingStyle,
+    headingEffectClass,
+    subheadingStyle,
+    subheadingEffectClass,
+    bodyStyle,
+    bodyEffectClass,
+  } = useSectionCustomization('home');
 
   const publishedProjects = projects.filter((p) => p.published);
   const featuredProjects =
@@ -81,27 +95,59 @@ export default function Home() {
             )}
             <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-gray-950/85 border border-blue-500/40 text-blue-400 text-xs font-mono tracking-wide">
               <Cpu className="w-4 h-4" />
-              <span>AIUB EEE UNDERGRADUATE RESEARCHER & INNOVATOR</span>
+              <span>
+                {homeCustom?.customKicker?.trim() ||
+                  'AIUB EEE UNDERGRADUATE RESEARCHER & INNOVATOR'}
+              </span>
             </div>
           </div>
 
-          <h1 className="text-5xl sm:text-7xl lg:text-8xl font-extrabold tracking-tight text-white drop-shadow-lg">
-            {hero?.headline ||
+          <h1
+            className={`text-5xl sm:text-7xl lg:text-8xl font-extrabold tracking-tight text-white drop-shadow-lg ${headingEffectClass}`}
+            style={headingStyle}
+          >
+            {homeCustom?.customHeading?.trim() ||
+              hero?.headline ||
               profile?.fullName?.toUpperCase() ||
               'MUHIB IBN SHAMS'}
           </h1>
 
-          <p className="text-lg sm:text-2xl font-medium text-blue-400 font-mono tracking-tight">
-            {hero?.subtitle ||
+          <p
+            className={`text-lg sm:text-2xl font-medium text-blue-400 font-mono tracking-tight ${subheadingEffectClass}`}
+            style={subheadingStyle}
+          >
+            {homeCustom?.customSubheading?.trim() ||
+              hero?.subtitle ||
               profile?.professionalTitle ||
               'Electrical & Electronic Engineering Student'}
           </p>
 
-          <p className="max-w-3xl mx-auto text-base sm:text-lg text-gray-300 leading-relaxed font-light">
+          <p
+            className={`max-w-3xl mx-auto text-base sm:text-lg text-gray-300 leading-relaxed font-light ${bodyEffectClass}`}
+            style={bodyStyle}
+          >
             {hero?.description ||
               profile?.shortBio ||
               'Specializing in Renewable Energy Systems, Intelligent Power Grids, Solar PV, and Embedded IoT Solutions.'}
           </p>
+
+          {homeCustom?.sectionBannerImage && (
+            <div className="max-w-3xl mx-auto pt-2">
+              <figure className="overflow-hidden rounded-3xl border border-gray-800 bg-gray-950/90 shadow-2xl">
+                <img
+                  src={homeCustom.sectionBannerImage}
+                  alt={homeCustom.sectionBannerCaption || 'Featured Showcase'}
+                  referrerPolicy="no-referrer"
+                  className="w-full max-h-[340px] object-cover"
+                />
+                {homeCustom.sectionBannerCaption && (
+                  <figcaption className="px-4 py-2 text-xs font-mono text-gray-400 border-t border-gray-800">
+                    {homeCustom.sectionBannerCaption}
+                  </figcaption>
+                )}
+              </figure>
+            </div>
+          )}
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <Link
@@ -327,15 +373,19 @@ export default function Home() {
           </Link>
         </div>
 
-        <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {featuredProjects.map((project) => (
+        <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-9">
+          {featuredProjects.map((project, pIdx) => (
             <Stagger3DItem key={project.id || project.slug}>
-              <Tilt3DCard maxTilt={6}>
-                <div className="portfolio-card h-full rounded-3xl bg-gray-900/85 border border-gray-800 overflow-hidden hover:border-blue-500/40 transition-all flex flex-col group">
+              <OrbitalProjectCard
+                accentColor={pIdx === 1 ? '#10b981' : pIdx === 2 ? '#f59e0b' : '#38bdf8'}
+                secondaryColor={pIdx === 1 ? '#34d399' : pIdx === 2 ? '#fb923c' : '#22d3ee'}
+              >
+                <div className="portfolio-card h-full rounded-3xl bg-gray-900/90 border border-gray-800 overflow-hidden hover:border-blue-500/40 transition-all flex flex-col group">
                   <div className="relative h-56 overflow-hidden bg-gray-950">
                     <img
                       src={project.coverImage}
                       alt={project.title}
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute top-4 left-4">
@@ -377,11 +427,16 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
-              </Tilt3DCard>
+              </OrbitalProjectCard>
             </Stagger3DItem>
           ))}
         </Stagger3DGrid>
       </section>
+
+      {/* Admin Custom Extra Picture & Heading Blocks for Home */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+        <SectionExtraBlocks sectionKey="home" />
+      </div>
 
       {/* Research & Publications Preview */}
       {research.filter((r) => r.published).length > 0 && (

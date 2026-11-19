@@ -18,23 +18,25 @@ import {
   Stagger3DItem,
   Tilt3DCard,
 } from '../ui/Motion3DPrimitives';
+import {
+  SectionExtraBlocks,
+  SectionHeaderStyled,
+  useSectionCustomization,
+} from './SectionStudioRenderer';
 
 export default function About() {
   const { profile } = usePortfolio();
+  const { bodyStyle, bodyEffectClass } = useSectionCustomization('about');
 
   return (
     <div className="relative py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 overflow-hidden">
-      <div className="relative z-10 max-w-3xl space-y-4">
-        <span className="text-blue-400 font-mono text-xs uppercase tracking-wider">
-          Professional Profile
-        </span>
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-white">
-          About Me
-        </h1>
-        <p className="text-xl text-gray-300 font-light leading-relaxed">
-          {profile?.shortBio}
-        </p>
-      </div>
+      <SectionHeaderStyled
+        sectionKey="about"
+        defaultKicker="Professional Profile"
+        defaultHeading="About Me"
+        defaultSubheading={profile?.shortBio || ''}
+        className="max-w-3xl"
+      />
 
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
         {/* Profile Image & Quick Facts */}
@@ -44,6 +46,7 @@ export default function About() {
               <img
                 src={profile?.profileImage}
                 alt={profile?.fullName}
+                referrerPolicy="no-referrer"
                 className="w-full h-80 object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-transparent to-transparent" />
@@ -96,7 +99,10 @@ export default function About() {
               <h2 className="text-2xl font-bold text-white">
                 Biography & Background
               </h2>
-              <p className="text-gray-300 leading-relaxed font-light whitespace-pre-line">
+              <p
+                className={`text-gray-300 leading-relaxed font-light whitespace-pre-line ${bodyEffectClass}`}
+                style={bodyStyle}
+              >
                 {profile?.detailedBio}
               </p>
             </div>
@@ -141,6 +147,8 @@ export default function About() {
           </Stagger3DGrid>
         </div>
       </div>
+
+      <SectionExtraBlocks sectionKey="about" />
     </div>
   );
 }

@@ -237,3 +237,84 @@ export interface NavigationLink {
   order: number;
   enabled: boolean;
 }
+
+export type PortfolioSectionKey =
+  | 'home'
+  | 'about'
+  | 'education'
+  | 'skills'
+  | 'projects'
+  | 'research'
+  | 'experience'
+  | 'achievements'
+  | 'contact'
+  | 'user-panel';
+
+export type ExcelFontFamily =
+  | 'inherit'
+  | 'Calibri'
+  | 'Arial'
+  | 'Cambria'
+  | 'Times New Roman'
+  | 'Georgia'
+  | 'Consolas'
+  | 'Plus Jakarta Sans'
+  | 'Outfit'
+  | 'JetBrains Mono'
+  | 'Playfair Display';
+
+export type ExcelBorderStyle = 'none' | 'thin' | 'thick' | 'bottom' | 'double';
+
+export interface ExcelTextFormat {
+  fontFamily?: ExcelFontFamily;
+  fontSize?: number; // px (e.g. 12..64)
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strikethrough?: boolean;
+  uppercase?: boolean;
+  align?: 'left' | 'center' | 'right' | 'justify';
+  textColor?: string; // hex or 'auto'
+  bgColor?: string; // hex or 'transparent'
+  borderStyle?: ExcelBorderStyle;
+  letterSpacing?: number; // px
+  lineHeight?: number; // unitless
+  textEffect?:
+    | 'none'
+    | 'word-soft-shadow'
+    | 'word-3d-shade'
+    | 'word-glow'
+    | 'word-gradient'
+    | 'word-outline-shade'
+    | 'word-emboss'
+    | 'word-reflection';
+}
+
+export interface SectionExtraBlock {
+  id: string;
+  heading: string;
+  subheading?: string;
+  bodyText: string;
+  imageUrl?: string;
+  imageCaption?: string;
+  imagePosition?: 'top' | 'left' | 'right' | 'banner';
+  headingStyle?: ExcelTextFormat;
+  bodyStyle?: ExcelTextFormat;
+  published: boolean;
+  order: number;
+}
+
+export interface SectionCustomizationData {
+  id: PortfolioSectionKey;
+  customKicker?: string;
+  customHeading?: string;
+  customSubheading?: string;
+  sectionBannerImage?: string;
+  sectionBannerCaption?: string;
+  headingFormat?: ExcelTextFormat;
+  subheadingFormat?: ExcelTextFormat;
+  bodyFormat?: ExcelTextFormat;
+  extraBlocks?: SectionExtraBlock[];
+  updatedAt?: any;
+}
+

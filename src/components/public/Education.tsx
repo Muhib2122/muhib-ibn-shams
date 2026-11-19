@@ -11,26 +11,26 @@ import {
   Stagger3DItem,
   Tilt3DCard,
 } from '../ui/Motion3DPrimitives';
+import {
+  SectionExtraBlocks,
+  SectionHeaderStyled,
+  useSectionCustomization,
+} from './SectionStudioRenderer';
 
 export default function Education() {
   const { education } = usePortfolio();
+  const { bodyStyle, bodyEffectClass } = useSectionCustomization('education');
   const publishedEdu = education.filter((e) => e.published);
   const [brokenLogos, setBrokenLogos] = useState<Record<string, boolean>>({});
 
   return (
     <div className="relative py-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 overflow-hidden">
-      <div className="relative z-10 space-y-4">
-        <span className="text-blue-400 font-mono text-xs uppercase tracking-wider">
-          Academic Timeline
-        </span>
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-white">
-          Education
-        </h1>
-        <p className="text-xl text-gray-300 font-light">
-          My academic foundation in Electrical and Electronic Engineering at
-          AIUB.
-        </p>
-      </div>
+      <SectionHeaderStyled
+        sectionKey="education"
+        defaultKicker="Academic Timeline"
+        defaultHeading="Education"
+        defaultSubheading="My academic foundation in Electrical and Electronic Engineering at AIUB."
+      />
 
       <Stagger3DGrid className="relative z-10 space-y-8">
         {publishedEdu.map((edu, idx) => {
@@ -97,7 +97,10 @@ export default function Education() {
                     </div>
                   </div>
 
-                  <p className="text-gray-300 leading-relaxed font-light">
+                  <p
+                    className={`text-gray-300 leading-relaxed font-light ${bodyEffectClass}`}
+                    style={bodyStyle}
+                  >
                     {edu.description}
                   </p>
 
@@ -125,6 +128,8 @@ export default function Education() {
           );
         })}
       </Stagger3DGrid>
+
+      <SectionExtraBlocks sectionKey="education" />
     </div>
   );
 }

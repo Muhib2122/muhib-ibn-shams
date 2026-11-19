@@ -17,6 +17,8 @@ import {
   SiteSettingsData,
   SkillData,
   SocialLinkData,
+  PortfolioSectionKey,
+  SectionCustomizationData,
 } from '../types';
 
 export interface PortfolioSnapshot {
@@ -33,6 +35,7 @@ export interface PortfolioSnapshot {
   services: ServiceData[];
   socialLinks: SocialLinkData[];
   siteSettings: SiteSettingsData | null;
+  sectionCustomizations?: Partial<Record<PortfolioSectionKey, SectionCustomizationData>>;
 }
 
 export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
@@ -158,6 +161,28 @@ export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
     lines.push(
       `[SOCIAL LINKS] ${pubSocial.map((s) => `${s.platform}: ${s.url}`).join(' | ')}`
     );
+  }
+
+  if (data.sectionCustomizations) {
+    const customSectionLines: string[] = [];
+    Object.values(data.sectionCustomizations).forEach((sec) => {
+      if (!sec) return;
+      if (sec.customHeading || sec.customSubheading) {
+        customSectionLines.push(
+          `- [${sec.id}] ${sec.customHeading || ''} ${sec.customSubheading || ''}`.trim()
+        );
+      }
+      (sec.extraBlocks || [])
+        .filter((b) => b.published)
+        .forEach((b) => {
+          customSectionLines.push(
+            `- [${sec.id} block] ${b.heading}: ${b.bodyText}`
+          );
+        });
+    });
+    if (customSectionLines.length > 0) {
+      lines.push(`[CUSTOM SECTIONS]\n${customSectionLines.join('\n')}`);
+    }
   }
 
   return lines.join('\n\n');
@@ -388,6 +413,18 @@ export function answerFromPortfolio(rawQuery: string, data: PortfolioSnapshot): 
       matchedLines.push(`• Service — ${s.title}: ${s.description}`);
     }
   });
+  if (data.sectionCustomizations) {
+    Object.values(data.sectionCustomizations).forEach((sec) => {
+      if (!sec) return;
+      (sec.extraBlocks || [])
+        .filter((b) => b.published)
+        .forEach((b) => {
+          if (scoreMatch(tokens, `${b.heading} ${b.subheading || ''} ${b.bodyText}`) >= 3) {
+            matchedLines.push(`• ${sec.id.toUpperCase()} — ${b.heading}: ${b.bodyText}`);
+          }
+        });
+    });
+  }
 
   if (matchedLines.length > 0) {
     return `Here is what I found in ${name}'s live portfolio:\n${matchedLines.slice(0, 5).join('\n')}`;

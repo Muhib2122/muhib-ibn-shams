@@ -42,6 +42,7 @@ import AdminMessages from './components/admin/AdminMessages';
 import AdminSocialLinks from './components/admin/AdminSocialLinks';
 import AdminSettings from './components/admin/AdminSettings';
 import AdminImport from './components/admin/AdminImport';
+import AdminSectionStudio from './components/admin/AdminSectionStudio';
 
 function ChatbotContextSyncBridge() {
   useChatbotContextSync();
@@ -99,6 +100,7 @@ export default function App() {
             <Route path="social-links" element={<AdminSocialLinks />} />
             <Route path="import" element={<AdminImport />} />
             <Route path="settings" element={<AdminSettings />} />
+            <Route path="sections" element={<AdminSectionStudio />} />
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
           </Route>
 

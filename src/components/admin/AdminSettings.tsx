@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { usePortfolio } from '../../context/PortfolioContext';
 import {
   Save,
@@ -17,6 +18,8 @@ import {
   Globe,
   RotateCcw,
   Layers,
+  Table2,
+  ArrowRight,
 } from 'lucide-react';
 import {
   ACCENT_PALETTES,
@@ -158,6 +161,33 @@ export default function AdminSettings() {
       </div>
 
       <StatusBanner feedback={feedback} onClose={() => setFeedback(null)} />
+
+      {/* Direct shortcut to Per-Section Pictures & MS Excel Text Studio */}
+      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-emerald-950/60 via-gray-900/90 to-blue-950/60 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center shrink-0">
+            <Table2 className="w-6 h-6" />
+          </div>
+          <div>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300">
+              Per-Section Pictures, Headings & MS Excel Formatting
+            </span>
+            <h2 className="text-lg font-bold text-white mt-0.5">
+              Need different pictures, headings, or Excel-style text formatting per section?
+            </h2>
+            <p className="text-xs text-gray-300 mt-1">
+              Open Section & Excel Studio to customize every section individually with MS Excel ribbons, custom banners, extra picture + text blocks, and 1-click Format Painter.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/admin/sections"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-600/25 transition-all shrink-0 keep-white"
+        >
+          <span>Open Section & Excel Studio</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Background Theme Mode & Accent */}

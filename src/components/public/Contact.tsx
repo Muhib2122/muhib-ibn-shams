@@ -13,11 +13,14 @@ import {
   MapPin,
   Phone,
   Copy,
-  Sparkles,
   MessageSquare,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Tilt3DCard } from '../ui/Motion3DPrimitives';
+import {
+  SectionExtraBlocks,
+  SectionHeaderStyled,
+} from './SectionStudioRenderer';
 
 export default function Contact() {
   const { sendMessage, profile, socialLinks } = usePortfolio();
@@ -69,19 +72,13 @@ export default function Contact() {
   return (
     <div className="relative min-h-[88vh] py-20 overflow-hidden flex items-center">
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full space-y-16">
-        <div className="max-w-3xl space-y-4">
-          <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-mono">
-            <Sparkles className="w-4 h-4" />
-            <span>AVAILABLE FOR COLLABORATION & RESEARCH</span>
-          </div>
-          <h1 className="text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
-            Let&apos;s Build Something Impactful
-          </h1>
-          <p className="text-xl text-gray-300 font-light leading-relaxed">
-            Reach out for renewable energy system inquiries, smart grid
-            research, or embedded hardware collaborations.
-          </p>
-        </div>
+        <SectionHeaderStyled
+          sectionKey="contact"
+          defaultKicker="AVAILABLE FOR COLLABORATION & RESEARCH"
+          defaultHeading="Let's Build Something Impactful"
+          defaultSubheading="Reach out for renewable energy system inquiries, smart grid research, or embedded hardware collaborations."
+          className="max-w-3xl"
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
           {/* Contact Information & Direct Actions */}
@@ -303,6 +300,8 @@ export default function Contact() {
             </Tilt3DCard>
           </div>
         </div>
+
+        <SectionExtraBlocks sectionKey="contact" />
       </div>
     </div>
   );

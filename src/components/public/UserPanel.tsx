@@ -47,10 +47,15 @@ import {
   ThemeMode,
 } from '../../utils/themeUtils';
 import {
+  OrbitalProjectCard,
   Stagger3DGrid,
   Stagger3DItem,
   Tilt3DCard,
 } from '../ui/Motion3DPrimitives';
+import {
+  SectionExtraBlocks,
+  useSectionCustomization,
+} from './SectionStudioRenderer';
 import type { PublicStudioContextValue } from './PublicLayout';
 
 const MODEL_CATEGORIES: Array<'All' | EngineeringModelCategory> = [
@@ -79,6 +84,13 @@ export default function UserPanel() {
   } = usePortfolio();
 
   const studio = useOutletContext<PublicStudioContextValue | undefined>();
+  const {
+    custom: panelCustom,
+    headingStyle,
+    headingEffectClass,
+    subheadingStyle,
+    subheadingEffectClass,
+  } = useSectionCustomization('user-panel');
   const activeModel: EngineeringModelId = studio?.activeModel ?? 'microgrid_hub';
   const autoShuffle = studio?.autoShuffle ?? true;
 
@@ -250,7 +262,10 @@ export default function UserPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-400 text-xs font-mono uppercase tracking-wider">
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Interactive 3D User Panel</span>
+                    <span>
+                      {panelCustom?.customKicker?.trim() ||
+                        'Interactive 3D User Panel'}
+                    </span>
                   </span>
                   <Link
                     to={isAdmin ? '/admin/dashboard' : '/admin/login'}
@@ -261,14 +276,39 @@ export default function UserPanel() {
                   </Link>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-                  {profile?.fullName || 'Muhib Ibn Shams'} · User Workspace
+                <h1
+                  className={`text-3xl sm:text-5xl font-extrabold text-white tracking-tight ${headingEffectClass}`}
+                  style={headingStyle}
+                >
+                  {panelCustom?.customHeading?.trim() ||
+                    `${profile?.fullName || 'Muhib Ibn Shams'} · User Workspace`}
                 </h1>
-                <p className="text-base sm:text-lg text-gray-300 font-light max-w-2xl leading-relaxed">
-                  Explore all {ENGINEERING_MODELS.length} real-time animated 3D
-                  engineering models, inspect hardware builds, bookmark favorite
-                  projects, and customize your viewing atmosphere smoothly.
+                <p
+                  className={`text-base sm:text-lg text-gray-300 font-light max-w-2xl leading-relaxed ${subheadingEffectClass}`}
+                  style={subheadingStyle}
+                >
+                  {panelCustom?.customSubheading?.trim() ||
+                    `Explore all ${ENGINEERING_MODELS.length} real-time animated 3D engineering models, inspect hardware builds, bookmark favorite projects, and customize your viewing atmosphere smoothly.`}
                 </p>
+
+                {panelCustom?.sectionBannerImage && (
+                  <figure className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900">
+                    <img
+                      src={panelCustom.sectionBannerImage}
+                      alt={
+                        panelCustom.sectionBannerCaption ||
+                        'User Panel visual banner'
+                      }
+                      referrerPolicy="no-referrer"
+                      className="w-full max-h-60 object-cover"
+                    />
+                    {panelCustom.sectionBannerCaption && (
+                      <figcaption className="px-4 py-2 text-xs font-mono text-gray-400 border-t border-gray-800">
+                        {panelCustom.sectionBannerCaption}
+                      </figcaption>
+                    )}
+                  </figure>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -642,13 +682,16 @@ export default function UserPanel() {
           </Link>
         </div>
 
-        <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {publishedProjects.slice(0, 6).map((project) => {
+        <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-7">
+          {publishedProjects.slice(0, 6).map((project, pIdx) => {
             const isSaved = bookmarkedSlugs.includes(project.slug);
             return (
               <Stagger3DItem key={project.id || project.slug}>
-                <Tilt3DCard maxTilt={6}>
-                  <div className="portfolio-card h-full rounded-3xl bg-gray-950/90 border border-gray-800 hover:border-blue-500/45 overflow-hidden flex flex-col justify-between shadow-xl">
+                <OrbitalProjectCard
+                  accentColor={pIdx % 2 === 0 ? '#38bdf8' : '#10b981'}
+                  secondaryColor={pIdx % 2 === 0 ? '#22d3ee' : '#34d399'}
+                >
+                  <div className="portfolio-card h-full rounded-3xl bg-gray-950/92 border border-gray-800 hover:border-blue-500/45 overflow-hidden flex flex-col justify-between shadow-xl">
                     <div className="p-6 space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <span className="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20">
@@ -697,12 +740,14 @@ export default function UserPanel() {
                       </Link>
                     </div>
                   </div>
-                </Tilt3DCard>
+                </OrbitalProjectCard>
               </Stagger3DItem>
             );
           })}
         </Stagger3DGrid>
       </section>
+
+      <SectionExtraBlocks sectionKey="user-panel" />
     </div>
   );
 }
