@@ -1,0 +1,239 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+export interface ProfileData {
+  id?: string;
+  fullName: string;
+  professionalTitle: string;
+  shortBio: string;
+  detailedBio: string;
+  profileImage: string;
+  location: string;
+  university: string;
+  department: string;
+  academicStatus: string;
+  cgpa?: string;
+  completedCredits?: string;
+  email: string;
+  phone?: string;
+  website: string;
+  googleSitesUrl: string;
+  updatedAt?: any;
+}
+
+export interface HeroData {
+  id?: string;
+  headline: string;
+  subtitle: string;
+  description: string;
+  profileImage: string;
+  primaryCtaText: string;
+  primaryCtaLink: string;
+  secondaryCtaText: string;
+  secondaryCtaLink: string;
+  enable3d: boolean;
+  updatedAt?: any;
+}
+
+export interface EducationData {
+  id?: string;
+  institution: string;
+  degree: string;
+  department: string;
+  campusLogo?: string;
+  startDate: string;
+  endDate: string;
+  current: boolean;
+  description: string;
+  achievements: string[];
+  order: number;
+  published: boolean;
+  createdAt?: any;
+}
+
+export interface SkillData {
+  id?: string;
+  name: string;
+  category: 'Electrical Engineering' | 'Programming' | 'Embedded Systems' | 'Simulation Tools' | 'Design Tools' | 'Soft Skills';
+  description: string;
+  icon: string;
+  proficiencyLabel: string;
+  order: number;
+  published: boolean;
+}
+
+export interface ProjectRoadmapPhase {
+  phase: string;
+  timeframe: string;
+  status: 'completed' | 'in-progress' | 'planned';
+  summary: string;
+  deliverables?: string[];
+}
+
+export interface ProjectData {
+  id?: string;
+  title: string;
+  slug: string;
+  shortDescription: string;
+  fullDescription: string;
+  coverImage: string;
+  galleryImages: string[];
+  category: string;
+  technologies: string[];
+  hardwareComponents: string[];
+  softwareTools: string[];
+  objectives: string;
+  implementationDetails: string;
+  results: string;
+  roadmapPhases?: ProjectRoadmapPhase[];
+  githubUrl?: string;
+  liveDemoUrl?: string;
+  videoUrl?: string;
+  featured: boolean;
+  published: boolean;
+  order: number;
+  createdAt?: any;
+}
+
+export interface ResearchData {
+  id?: string;
+  title: string;
+  abstract: string;
+  researchArea: string;
+  authors: string;
+  journalOrConference: string;
+  publicationDate: string;
+  doi?: string;
+  pdfUrl?: string;
+  published: boolean;
+  externalUrl?: string;
+  order: number;
+  createdAt?: any;
+}
+
+export interface ExperienceData {
+  id?: string;
+  position: string;
+  organization: string;
+  employmentType: string;
+  startDate: string;
+  endDate: string;
+  current: boolean;
+  description: string;
+  skillsGained: string[];
+  order: number;
+  published: boolean;
+}
+
+export interface CertificateData {
+  id?: string;
+  title: string;
+  issuingOrganization: string;
+  issueDate: string;
+  certificateImage: string;
+  verificationUrl?: string;
+  description: string;
+  order: number;
+  published: boolean;
+}
+
+export interface AchievementData {
+  id?: string;
+  title: string;
+  organization: string;
+  date: string;
+  description: string;
+  badgeImage?: string;
+  order: number;
+  published: boolean;
+}
+
+export interface ResumeData {
+  id?: string;
+  resumeUrl: string;
+  lastUpdated: string;
+  published: boolean;
+}
+
+export interface ServiceData {
+  id?: string;
+  title: string;
+  description: string;
+  icon: string;
+  features: string[];
+  order: number;
+  published: boolean;
+}
+
+export interface MessageData {
+  id?: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  read: boolean;
+  archived: boolean;
+  createdAt: any;
+}
+
+export interface SocialLinkData {
+  id?: string;
+  platform: string;
+  url: string;
+  icon: string;
+  order: number;
+  published: boolean;
+}
+
+export interface SiteSettingsData {
+  id?: string;
+  siteName: string;
+  logoText: string;
+  footerText: string;
+  seoTitle: string;
+  seoDescription: string;
+  maintenanceMode: boolean;
+  themeColor: string;
+  themeMode?: 'black' | 'dark' | 'day';
+  textScale?: 'compact' | 'standard' | 'large';
+  fontSizePx?: number;
+  headingScale?: 'compact' | 'standard' | 'bold' | 'display';
+  fontStyle?:
+    | 'modern'
+    | 'technical'
+    | 'classic'
+    | 'calibri'
+    | 'cambria'
+    | 'georgia'
+    | 'times'
+    | 'consolas'
+    | 'arial'
+    | 'editorial';
+  textColor?: string;
+  headingColor?: string;
+  textEffect?:
+    | 'none'
+    | 'word-soft-shadow'
+    | 'word-3d-shade'
+    | 'word-glow'
+    | 'word-gradient'
+    | 'word-outline-shade'
+    | 'word-emboss'
+    | 'word-reflection';
+  textShadowIntensity?: 'subtle' | 'medium' | 'strong';
+  accentColor?: 'blue' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'rose';
+  cardStyle?: 'glass' | 'solid' | 'minimal';
+  enable3dBackground?: boolean;
+  autoShuffle3d?: boolean;
+  shuffleIntervalSec?: number;
+}
+
+export interface NavigationLink {
+  id?: string;
+  label: string;
+  path: string;
+  order: number;
+  enabled: boolean;
+}

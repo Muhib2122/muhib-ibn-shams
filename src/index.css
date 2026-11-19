@@ -1,0 +1,368 @@
+@import "tailwindcss";
+
+:root {
+  --app-bg: #040814;
+  --app-surface: #0b1224;
+  --app-card: rgba(15, 23, 42, 0.84);
+  --app-border: rgba(31, 41, 55, 0.9);
+  --app-text: #f3f4f6;
+  --app-muted: #9ca3af;
+  --accent-primary: #3b82f6;
+  --accent-secondary: #06b6d4;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-border: rgba(59, 130, 246, 0.35);
+  --font-body-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  --word-shade-alpha: 0.45;
+  --word-heading-scale: 1;
+}
+
+html[data-theme="black"] {
+  --app-bg: #000000;
+  --app-surface: #070709;
+  --app-card: rgba(10, 10, 14, 0.9);
+  --app-border: rgba(38, 38, 46, 0.92);
+  --app-text: #fafafa;
+  --app-muted: #a1a1aa;
+}
+
+html[data-theme="dark"] {
+  --app-bg: #040814;
+  --app-surface: #0b1224;
+  --app-card: rgba(15, 23, 42, 0.84);
+  --app-border: rgba(31, 41, 55, 0.9);
+  --app-text: #f3f4f6;
+  --app-muted: #9ca3af;
+}
+
+html[data-theme="day"] {
+  --app-bg: #eef3f9;
+  --app-surface: #ffffff;
+  --app-card: rgba(255, 255, 255, 0.92);
+  --app-border: rgba(203, 213, 225, 0.95);
+  --app-text: #0f172a;
+  --app-muted: #475569;
+}
+
+/* Text Scale controls */
+html[data-text-scale="compact"] {
+  font-size: 14.5px;
+}
+
+html[data-text-scale="standard"] {
+  font-size: 16px;
+}
+
+html[data-text-scale="large"] {
+  font-size: 17.5px;
+}
+
+/* Shadow depth multipliers */
+html[data-shadow-intensity="subtle"] {
+  --word-shade-alpha: 0.32;
+}
+html[data-shadow-intensity="medium"] {
+  --word-shade-alpha: 0.58;
+}
+html[data-shadow-intensity="strong"] {
+  --word-shade-alpha: 0.85;
+}
+
+/* Heading scale presets */
+html[data-heading-scale="compact"] {
+  --word-heading-scale: 0.9;
+}
+html[data-heading-scale="standard"] {
+  --word-heading-scale: 1;
+}
+html[data-heading-scale="bold"] {
+  --word-heading-scale: 1.08;
+}
+html[data-heading-scale="display"] {
+  --word-heading-scale: 1.16;
+}
+
+/* Font Style controls driven by CSS variables set by themeUtils */
+body {
+  font-family: var(--font-body-family);
+}
+
+main h1,
+main h2,
+main h3,
+.word-heading {
+  font-family: var(--font-heading-family);
+}
+
+html[data-heading-scale="bold"] main h1,
+html[data-heading-scale="display"] main h1 {
+  letter-spacing: -0.025em;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body-family);
+    background-color: var(--app-bg);
+    color: var(--app-text);
+    overflow-x: hidden;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* Custom User Body & Heading Colors from Admin Studio */
+html[data-custom-text-color="true"] main p,
+html[data-custom-text-color="true"] main li {
+  color: var(--custom-text-color);
+}
+
+html[data-custom-heading-color="true"] main h1,
+html[data-custom-heading-color="true"] main h2,
+html[data-custom-heading-color="true"] main h3 {
+  color: var(--custom-heading-color);
+}
+
+/* =========================================================================
+   MS Word Standard Text Effects & WordArt Shades
+   ========================================================================= */
+
+.word-effect-preview,
+html:not([data-text-effect="none"]) main h1,
+html:not([data-text-effect="none"]) main h2 {
+  transition: text-shadow 0.25s ease, filter 0.25s ease;
+}
+
+html[data-text-effect="word-soft-shadow"] main h1,
+html[data-text-effect="word-soft-shadow"] main h2,
+.word-effect-soft-shadow {
+  text-shadow: 0 4px 14px rgba(2, 6, 23, var(--word-shade-alpha)), 0 2px 4px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="day"][data-text-effect="word-soft-shadow"] main h1,
+html[data-theme="day"][data-text-effect="word-soft-shadow"] main h2 {
+  text-shadow: 0 3px 10px rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+html[data-text-effect="word-3d-shade"] main h1,
+html[data-text-effect="word-3d-shade"] main h2,
+.word-effect-3d-shade {
+  text-shadow:
+    0 1px 0 rgba(15, 23, 42, 0.45),
+    0 2px 0 rgba(15, 23, 42, 0.4),
+    0 3px 0 rgba(15, 23, 42, 0.35),
+    0 4px 0 rgba(15, 23, 42, 0.3),
+    0 8px 18px rgba(0, 0, 0, var(--word-shade-alpha));
+}
+
+html[data-theme="day"][data-text-effect="word-3d-shade"] main h1,
+html[data-theme="day"][data-text-effect="word-3d-shade"] main h2 {
+  text-shadow:
+    0 1px 0 rgba(148, 163, 184, 0.8),
+    0 2px 0 rgba(148, 163, 184, 0.6),
+    0 3px 0 rgba(148, 163, 184, 0.45),
+    0 6px 14px rgba(15, 23, 42, 0.18);
+}
+
+html[data-text-effect="word-glow"] main h1,
+html[data-text-effect="word-glow"] main h2,
+.word-effect-glow {
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--accent-primary) 55%, transparent),
+    0 0 36px color-mix(in srgb, var(--accent-secondary) 35%, transparent),
+    0 4px 10px rgba(0, 0, 0, var(--word-shade-alpha));
+}
+
+html[data-text-effect="word-gradient"] main h1,
+.word-effect-gradient {
+  background-image: linear-gradient(135deg, var(--accent-primary) 0%, #ffffff 48%, var(--accent-secondary) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, var(--word-shade-alpha)));
+}
+
+html[data-theme="day"][data-text-effect="word-gradient"] main h1 {
+  background-image: linear-gradient(135deg, #0f172a 0%, var(--accent-primary) 52%, var(--accent-secondary) 100%);
+  filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.18));
+}
+
+html[data-text-effect="word-outline-shade"] main h1,
+html[data-text-effect="word-outline-shade"] main h2,
+.word-effect-outline-shade {
+  -webkit-text-stroke: 0.8px color-mix(in srgb, var(--accent-primary) 65%, transparent);
+  text-shadow: 2px 3px 0 rgba(0, 0, 0, 0.6), 0 8px 16px rgba(0, 0, 0, var(--word-shade-alpha));
+}
+
+html[data-theme="day"][data-text-effect="word-outline-shade"] main h1,
+html[data-theme="day"][data-text-effect="word-outline-shade"] main h2 {
+  -webkit-text-stroke: 0.7px color-mix(in srgb, var(--accent-primary) 55%, #0f172a);
+  text-shadow: 2px 2px 0 rgba(148, 163, 184, 0.45), 0 5px 12px rgba(15, 23, 42, 0.14);
+}
+
+html[data-text-effect="word-emboss"] main h1,
+html[data-text-effect="word-emboss"] main h2,
+.word-effect-emboss {
+  text-shadow:
+    -1px -1px 0 rgba(255, 255, 255, 0.26),
+    1px 2px 0 rgba(0, 0, 0, 0.72),
+    0 5px 12px rgba(0, 0, 0, var(--word-shade-alpha));
+}
+
+html[data-theme="day"][data-text-effect="word-emboss"] main h1,
+html[data-theme="day"][data-text-effect="word-emboss"] main h2 {
+  text-shadow:
+    -1px -1px 0 rgba(255, 255, 255, 0.95),
+    1px 2px 0 rgba(100, 116, 139, 0.45),
+    0 4px 10px rgba(15, 23, 42, 0.14);
+}
+
+html[data-text-effect="word-reflection"] main h1,
+html[data-text-effect="word-reflection"] main h2,
+.word-effect-reflection {
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.25),
+    0 10px 14px color-mix(in srgb, var(--accent-primary) 35%, rgba(0, 0, 0, var(--word-shade-alpha)));
+}
+
+/* Global Day Theme compatibility layer for portfolio & admin views */
+html[data-theme="day"] .theme-shell {
+  background-color: #eef3f9;
+  color: #0f172a;
+}
+
+html[data-theme="black"] .theme-shell {
+  background-color: #000000;
+  color: #fafafa;
+}
+
+html[data-theme="dark"] .theme-shell {
+  background-color: #040814;
+  color: #f3f4f6;
+}
+
+/* Clean high-contrast surface adaptation when Day mode is active */
+html[data-theme="day"] main .text-white,
+html[data-theme="day"] header .text-white,
+html[data-theme="day"] footer .text-white,
+html[data-theme="day"] aside .text-white {
+  color: #0f172a;
+}
+
+/* Preserve white text inside bright accent buttons and dark image overlays */
+html[data-theme="day"] .bg-gradient-to-r.text-white,
+html[data-theme="day"] .bg-blue-600.text-white,
+html[data-theme="day"] .bg-emerald-600.text-white,
+html[data-theme="day"] .bg-red-600.text-white,
+html[data-theme="day"] .bg-amber-600.text-white,
+html[data-theme="day"] .keep-white,
+html[data-theme="day"] .keep-white .text-white {
+  color: #ffffff;
+}
+
+html[data-theme="day"] main .text-gray-100,
+html[data-theme="day"] main .text-gray-200,
+html[data-theme="day"] main .text-gray-300,
+html[data-theme="day"] header .text-gray-200,
+html[data-theme="day"] header .text-gray-300,
+html[data-theme="day"] footer .text-gray-300,
+html[data-theme="day"] aside .text-gray-300 {
+  color: #334155;
+}
+
+html[data-theme="day"] main .text-gray-400,
+html[data-theme="day"] header .text-gray-400,
+html[data-theme="day"] footer .text-gray-400,
+html[data-theme="day"] aside .text-gray-400 {
+  color: #475569;
+}
+
+html[data-theme="day"] main .text-gray-500,
+html[data-theme="day"] footer .text-gray-500 {
+  color: #64748b;
+}
+
+html[data-theme="day"] main .bg-gray-900,
+html[data-theme="day"] main .bg-gray-900\/80,
+html[data-theme="day"] main .bg-gray-900\/90,
+html[data-theme="day"] main .bg-gray-950,
+html[data-theme="day"] main .bg-gray-950\/85,
+html[data-theme="day"] main .bg-gray-950\/88,
+html[data-theme="day"] main .bg-gray-950\/75,
+html[data-theme="day"] main .bg-gray-950\/50,
+html[data-theme="day"] aside.bg-gray-900,
+html[data-theme="day"] footer.bg-gray-950\/90 {
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+html[data-theme="day"] main .bg-gray-800,
+html[data-theme="day"] main .bg-gray-800\/80,
+html[data-theme="day"] main .bg-gray-800\/60 {
+  background-color: #f1f5f9;
+}
+
+html[data-theme="day"] main .border-gray-800,
+html[data-theme="day"] main .border-gray-800\/90,
+html[data-theme="day"] main .border-gray-800\/80,
+html[data-theme="day"] main .border-gray-800\/70,
+html[data-theme="day"] main .border-gray-700,
+html[data-theme="day"] main .border-gray-700\/80,
+html[data-theme="day"] aside.border-gray-800,
+html[data-theme="day"] footer.border-gray-800\/80,
+html[data-theme="day"] header.border-gray-800 {
+  border-color: rgba(203, 213, 225, 0.9);
+}
+
+html[data-theme="day"] input,
+html[data-theme="day"] textarea,
+html[data-theme="day"] select {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+/* Pure OLED Black overrides */
+html[data-theme="black"] main .bg-gray-900,
+html[data-theme="black"] main .bg-gray-900\/80,
+html[data-theme="black"] main .bg-gray-900\/90,
+html[data-theme="black"] main .bg-gray-950\/85,
+html[data-theme="black"] main .bg-gray-950\/88,
+html[data-theme="black"] main .bg-gray-950\/75,
+html[data-theme="black"] aside.bg-gray-900,
+html[data-theme="black"] footer.bg-gray-950\/90 {
+  background-color: rgba(8, 8, 11, 0.92);
+}
+
+html[data-theme="black"] main .border-gray-800,
+html[data-theme="black"] main .border-gray-800\/90,
+html[data-theme="black"] main .border-gray-800\/80 {
+  border-color: rgba(39, 39, 46, 0.95);
+}
+
+/* Card surface presets */
+html[data-card-style="solid"] .portfolio-card {
+  background-color: var(--app-surface) !important;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45);
+}
+
+html[data-card-style="minimal"] .portfolio-card {
+  background-color: transparent !important;
+  border-style: dashed !important;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--app-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}

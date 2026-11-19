@@ -1,0 +1,446 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  Download,
+  Cpu,
+  Zap,
+  Sun,
+  CheckCircle2,
+  Compass,
+} from 'lucide-react';
+import { motion } from 'motion/react';
+import { usePortfolio } from '../../context/PortfolioContext';
+import { resolveAccentHex, resolveThemeMode } from '../../utils/themeUtils';
+import {
+  Stagger3DGrid,
+  Stagger3DItem,
+  Tilt3DCard,
+} from '../ui/Motion3DPrimitives';
+
+export default function Home() {
+  const { hero, profile, projects, research, services, resume, siteSettings } =
+    usePortfolio();
+
+  const publishedProjects = projects.filter((p) => p.published);
+  const featuredProjects =
+    publishedProjects.filter((p) => p.featured).slice(0, 3).length > 0
+      ? publishedProjects.filter((p) => p.featured).slice(0, 3)
+      : publishedProjects.slice(0, 3);
+  const publishedServices = services.filter((s) => s.published);
+
+  const themeMode = resolveThemeMode(siteSettings);
+  const isDay = themeMode === 'day';
+  const accentHex = resolveAccentHex(siteSettings);
+
+  const heroGradient = isDay
+    ? 'linear-gradient(to bottom, rgba(238, 243, 249, 0.12) 0%, rgba(238, 243, 249, 0.45) 60%, rgba(238, 243, 249, 0.85) 100%)'
+    : themeMode === 'black'
+    ? 'linear-gradient(to bottom, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.9) 100%)'
+    : 'linear-gradient(to bottom, rgba(4, 8, 20, 0.15) 0%, rgba(4, 8, 20, 0.45) 60%, rgba(4, 8, 20, 0.85) 100%)';
+
+  const portraitSrc = hero?.profileImage || profile?.profileImage;
+  const primaryRoute =
+    hero?.primaryCtaLink && hero.primaryCtaLink.startsWith('/')
+      ? hero.primaryCtaLink
+      : '/projects';
+
+  return (
+    <div className="relative overflow-hidden">
+      {/* Hero Section floating over persistent full-viewport 24-Model 3D Studio */}
+      <section className="relative min-h-[88vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-20">
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ background: heroGradient }}
+        />
+
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 max-w-5xl mx-auto text-center space-y-8"
+        >
+          <div className="flex flex-col items-center gap-4">
+            {portraitSrc && (
+              <motion.div
+                whileHover={{ scale: 1.07, rotateZ: 1.5 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-blue-500/50 shadow-xl"
+              >
+                <img
+                  src={portraitSrc}
+                  alt={profile?.fullName || 'Muhib Ibn Shams'}
+                  className="w-full h-full object-cover"
+                />
+              </motion.div>
+            )}
+            <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-gray-950/85 border border-blue-500/40 text-blue-400 text-xs font-mono tracking-wide">
+              <Cpu className="w-4 h-4" />
+              <span>AIUB EEE UNDERGRADUATE RESEARCHER & INNOVATOR</span>
+            </div>
+          </div>
+
+          <h1 className="text-5xl sm:text-7xl lg:text-8xl font-extrabold tracking-tight text-white drop-shadow-lg">
+            {hero?.headline ||
+              profile?.fullName?.toUpperCase() ||
+              'MUHIB IBN SHAMS'}
+          </h1>
+
+          <p className="text-lg sm:text-2xl font-medium text-blue-400 font-mono tracking-tight">
+            {hero?.subtitle ||
+              profile?.professionalTitle ||
+              'Electrical & Electronic Engineering Student'}
+          </p>
+
+          <p className="max-w-3xl mx-auto text-base sm:text-lg text-gray-300 leading-relaxed font-light">
+            {hero?.description ||
+              profile?.shortBio ||
+              'Specializing in Renewable Energy Systems, Intelligent Power Grids, Solar PV, and Embedded IoT Solutions.'}
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+            <Link
+              to={primaryRoute}
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-3 px-8 py-4 rounded-2xl text-white font-semibold shadow-xl transition-all transform hover:-translate-y-0.5 keep-white"
+              style={{
+                background: `linear-gradient(90deg, ${accentHex}, #06b6d4)`,
+              }}
+            >
+              <span>{hero?.primaryCtaText || 'Explore My Work'}</span>
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+
+            <Link
+              to="/user-panel"
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-4 rounded-2xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 font-semibold transition-all shadow-lg"
+            >
+              <Compass className="w-5 h-5" />
+              <span>3D User Panel (24 Scenes)</span>
+            </Link>
+
+            {resume?.published !== false && resume?.resumeUrl && (
+              <a
+                href={resume.resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto inline-flex items-center justify-center space-x-3 px-8 py-4 rounded-2xl bg-gray-900/90 hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-700/80 font-semibold transition-all shadow-lg"
+              >
+                <Download className="w-5 h-5 text-blue-400" />
+                <span>{hero?.secondaryCtaText || 'Download CV'}</span>
+              </a>
+            )}
+          </div>
+
+          {/* 3D Tilt Quick Stats Grid */}
+          <Stagger3DGrid className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-12 max-w-4xl mx-auto">
+            <Stagger3DItem>
+              <Tilt3DCard maxTilt={9}>
+                <div className="portfolio-card h-full p-6 rounded-2xl bg-gray-950/88 border border-gray-800/90">
+                  <span className="block text-3xl sm:text-4xl font-extrabold text-blue-400">
+                    {profile?.cgpa || '3.78'}
+                  </span>
+                  <span className="text-xs text-gray-400 font-mono mt-1 block">
+                    CGPA / 4.00
+                  </span>
+                </div>
+              </Tilt3DCard>
+            </Stagger3DItem>
+
+            <Stagger3DItem>
+              <Tilt3DCard maxTilt={9} glowColor="rgba(34, 211, 238, 0.18)">
+                <div className="portfolio-card h-full p-6 rounded-2xl bg-gray-950/88 border border-gray-800/90">
+                  <span className="block text-3xl sm:text-4xl font-extrabold text-cyan-400">
+                    {profile?.completedCredits || '128+'}
+                  </span>
+                  <span className="text-xs text-gray-400 font-mono mt-1 block">
+                    Completed Credits
+                  </span>
+                </div>
+              </Tilt3DCard>
+            </Stagger3DItem>
+
+            <Stagger3DItem>
+              <Tilt3DCard maxTilt={9}>
+                <div className="portfolio-card h-full p-6 rounded-2xl bg-gray-950/88 border border-gray-800/90">
+                  <span className="block text-3xl sm:text-4xl font-extrabold text-blue-400">
+                    {publishedProjects.length}+
+                  </span>
+                  <span className="text-xs text-gray-400 font-mono mt-1 block">
+                    Hardware Projects
+                  </span>
+                </div>
+              </Tilt3DCard>
+            </Stagger3DItem>
+
+            <Stagger3DItem>
+              <Tilt3DCard maxTilt={9} glowColor="rgba(34, 211, 238, 0.18)">
+                <div className="portfolio-card h-full p-6 rounded-2xl bg-gray-950/88 border border-gray-800/90">
+                  <span className="block text-3xl sm:text-4xl font-extrabold text-cyan-400">
+                    AIUB
+                  </span>
+                  <span className="text-xs text-gray-400 font-mono mt-1 block">
+                    {profile?.department?.split('(')[0]?.trim() ||
+                      'Faculty of Engineering'}
+                  </span>
+                </div>
+              </Tilt3DCard>
+            </Stagger3DItem>
+          </Stagger3DGrid>
+        </motion.div>
+      </section>
+
+      {/* Services / Focus Areas Section (Live synced from Admin Services CMS) */}
+      <section className="py-24 bg-gray-950/75 border-t border-b border-gray-800/70">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center space-y-4 mb-16">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+              Core Engineering Focus & Services
+            </h2>
+            <p className="text-gray-400 max-w-2xl mx-auto">
+              Dedicated to pioneering green energy transitions, smart electrical
+              infrastructure, and embedded hardware systems.
+            </p>
+          </div>
+
+          <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {publishedServices.length > 0 ? (
+              publishedServices.map((srv, idx) => {
+                const Icon =
+                  srv.icon?.toLowerCase() === 'sun'
+                    ? Sun
+                    : srv.icon?.toLowerCase() === 'zap'
+                    ? Zap
+                    : Cpu;
+                return (
+                  <Stagger3DItem key={srv.id || srv.title || idx}>
+                    <Tilt3DCard maxTilt={7}>
+                      <div className="portfolio-card h-full p-8 rounded-3xl bg-gray-900/85 border border-gray-800 hover:border-blue-500/50 transition-all group space-y-5">
+                        <div className="w-14 h-14 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
+                          <Icon className="w-7 h-7" />
+                        </div>
+                        <h3 className="text-xl font-bold text-white">
+                          {srv.title}
+                        </h3>
+                        <p className="text-gray-400 text-sm leading-relaxed">
+                          {srv.description}
+                        </p>
+                        {srv.features && srv.features.length > 0 && (
+                          <ul className="space-y-2 pt-2 border-t border-gray-800/70">
+                            {srv.features.map((feat, fIdx) => (
+                              <li
+                                key={fIdx}
+                                className="flex items-center gap-2 text-xs font-mono text-gray-300"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
+                                <span>{feat}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </Tilt3DCard>
+                  </Stagger3DItem>
+                );
+              })
+            ) : (
+              <>
+                <Stagger3DItem>
+                  <Tilt3DCard maxTilt={7}>
+                    <div className="portfolio-card h-full p-8 rounded-3xl bg-gray-900/85 border border-gray-800 hover:border-blue-500/50 transition-all group">
+                      <div className="w-14 h-14 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-6 group-hover:scale-110 transition-transform">
+                        <Sun className="w-7 h-7" />
+                      </div>
+                      <h3 className="text-xl font-bold text-white mb-3">
+                        Renewable Energy & Solar PV
+                      </h3>
+                      <p className="text-gray-400 text-sm leading-relaxed">
+                        Designing optimal photovoltaic arrays, maximum power
+                        point tracking, and off-grid/on-grid solar integration
+                        systems.
+                      </p>
+                    </div>
+                  </Tilt3DCard>
+                </Stagger3DItem>
+
+                <Stagger3DItem>
+                  <Tilt3DCard maxTilt={7} glowColor="rgba(34, 211, 238, 0.18)">
+                    <div className="portfolio-card h-full p-8 rounded-3xl bg-gray-900/85 border border-gray-800 hover:border-cyan-500/50 transition-all group">
+                      <div className="w-14 h-14 rounded-2xl bg-cyan-600/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-6 group-hover:scale-110 transition-transform">
+                        <Zap className="w-7 h-7" />
+                      </div>
+                      <h3 className="text-xl font-bold text-white mb-3">
+                        Intelligent Power Grids
+                      </h3>
+                      <p className="text-gray-400 text-sm leading-relaxed">
+                        Analyzing smart microgrid stability, power flow
+                        optimization, and distributed energy resource
+                        management.
+                      </p>
+                    </div>
+                  </Tilt3DCard>
+                </Stagger3DItem>
+
+                <Stagger3DItem>
+                  <Tilt3DCard maxTilt={7}>
+                    <div className="portfolio-card h-full p-8 rounded-3xl bg-gray-900/85 border border-gray-800 hover:border-blue-500/50 transition-all group">
+                      <div className="w-14 h-14 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-6 group-hover:scale-110 transition-transform">
+                        <Cpu className="w-7 h-7" />
+                      </div>
+                      <h3 className="text-xl font-bold text-white mb-3">
+                        Embedded Systems & IoT
+                      </h3>
+                      <p className="text-gray-400 text-sm leading-relaxed">
+                        Developing firmware for Arduino, ESP32, and sensor
+                        telemetry networks for automated electrical monitoring.
+                      </p>
+                    </div>
+                  </Tilt3DCard>
+                </Stagger3DItem>
+              </>
+            )}
+          </Stagger3DGrid>
+        </div>
+      </section>
+
+      {/* Featured Projects Section */}
+      <section className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-16">
+          <div>
+            <span className="text-blue-400 font-mono text-xs uppercase tracking-wider">
+              Portfolio Showcase
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-bold text-white mt-1">
+              Featured Engineering Projects
+            </h2>
+          </div>
+          <Link
+            to="/projects"
+            className="mt-4 sm:mt-0 inline-flex items-center space-x-2 text-sm font-semibold text-blue-400 hover:text-blue-300"
+          >
+            <span>View All Projects</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {featuredProjects.map((project) => (
+            <Stagger3DItem key={project.id || project.slug}>
+              <Tilt3DCard maxTilt={6}>
+                <div className="portfolio-card h-full rounded-3xl bg-gray-900/85 border border-gray-800 overflow-hidden hover:border-blue-500/40 transition-all flex flex-col group">
+                  <div className="relative h-56 overflow-hidden bg-gray-950">
+                    <img
+                      src={project.coverImage}
+                      alt={project.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute top-4 left-4">
+                      <span className="px-3 py-1 rounded-full text-xs font-mono bg-blue-950/95 text-blue-300 border border-blue-500/30 keep-white">
+                        {project.category}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-6 flex-grow flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <h3 className="text-xl font-bold text-white group-hover:text-blue-400 transition-colors">
+                        {project.title}
+                      </h3>
+                      <p className="text-gray-400 text-sm line-clamp-3 leading-relaxed">
+                        {project.shortDescription}
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-gray-800/80 flex items-center justify-between">
+                      <div className="flex flex-wrap gap-1.5">
+                        {project.technologies.slice(0, 2).map((tech, idx) => (
+                          <span
+                            key={idx}
+                            className="text-xs font-mono text-gray-300 bg-gray-800/80 px-2 py-1 rounded-md"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+
+                      <Link
+                        to={`/projects/${project.slug}`}
+                        className="inline-flex items-center space-x-1 text-sm font-medium text-blue-400 hover:text-blue-300"
+                      >
+                        <span>Details</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </Tilt3DCard>
+            </Stagger3DItem>
+          ))}
+        </Stagger3DGrid>
+      </section>
+
+      {/* Research & Publications Preview */}
+      {research.filter((r) => r.published).length > 0 && (
+        <section className="py-24 bg-gray-950/75 border-t border-gray-800/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between mb-16">
+              <div>
+                <span className="text-blue-400 font-mono text-xs uppercase tracking-wider">
+                  Academic Work
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-bold text-white mt-1">
+                  Research Publications
+                </h2>
+              </div>
+              <Link
+                to="/research"
+                className="inline-flex items-center space-x-2 text-sm font-semibold text-blue-400 hover:text-blue-300"
+              >
+                <span>View Research</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <Stagger3DGrid className="grid grid-cols-1 gap-6">
+              {research
+                .filter((r) => r.published)
+                .slice(0, 2)
+                .map((res, idx) => (
+                  <Stagger3DItem key={res.id || res.title || idx}>
+                    <Tilt3DCard maxTilt={4}>
+                      <div className="portfolio-card p-8 rounded-3xl bg-gray-900/85 border border-gray-800 hover:border-blue-500/40 transition-all space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="px-3 py-1 rounded-full text-xs font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                            {res.researchArea}
+                          </span>
+                          <span className="text-xs font-mono text-gray-400">
+                            {res.publicationDate}
+                          </span>
+                        </div>
+                        <h3 className="text-xl font-bold text-white">
+                          {res.title}
+                        </h3>
+                        <p className="text-gray-300 text-sm leading-relaxed">
+                          {res.abstract}
+                        </p>
+                        <div className="flex items-center justify-between pt-2 text-xs font-mono text-gray-400">
+                          <span>Authors: {res.authors}</span>
+                          <span className="text-blue-400">
+                            {res.journalOrConference}
+                          </span>
+                        </div>
+                      </div>
+                    </Tilt3DCard>
+                  </Stagger3DItem>
+                ))}
+            </Stagger3DGrid>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

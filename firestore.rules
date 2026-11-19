@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    match /profile/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /hero/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /resume/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /siteSettings/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /education/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /skills/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /projects/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /research/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /experience/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /certificates/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /achievements/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /services/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /socialLinks/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /messages/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isSignedIn();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

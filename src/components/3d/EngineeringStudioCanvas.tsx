@@ -1,0 +1,440 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  Play,
+  Pause,
+  Shuffle,
+  ChevronLeft,
+  ChevronRight,
+  Grid,
+  X,
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { EngineeringSceneManager } from '../../three/EngineeringSceneManager';
+import {
+  ENGINEERING_MODELS,
+  EngineeringModelCategory,
+  EngineeringModelId,
+} from '../../three/types';
+import { usePortfolio } from '../../context/PortfolioContext';
+import { resolveThemeMode } from '../../utils/themeUtils';
+
+interface EngineeringStudioCanvasProps {
+  activeModel: EngineeringModelId;
+  onSelectModel: (id: EngineeringModelId) => void;
+  autoShuffle: boolean;
+  onToggleAutoShuffle: () => void;
+  inspectMode: boolean;
+  onToggleInspectMode: () => void;
+}
+
+const CATEGORIES: Array<'All' | EngineeringModelCategory> = [
+  'All',
+  'Renewable',
+  'Power & Grid',
+  'Embedded & IoT',
+  'Robotics & EV',
+  'RF & Space',
+  'Lab & Quantum',
+];
+
+export default function EngineeringStudioCanvas({
+  activeModel,
+  onSelectModel,
+  autoShuffle,
+  onToggleAutoShuffle,
+  inspectMode,
+  onToggleInspectMode,
+}: EngineeringStudioCanvasProps) {
+  const { siteSettings } = usePortfolio();
+  const themeMode = resolveThemeMode(siteSettings);
+  const shuffleIntervalMs =
+    Math.max(4, Math.min(60, siteSettings?.shuffleIntervalSec || 10)) * 1000;
+
+  const mountRef = useRef<HTMLDivElement>(null);
+  const managerRef = useRef<EngineeringSceneManager | null>(null);
+  const activeModelRef = useRef<EngineeringModelId>(activeModel);
+  activeModelRef.current = activeModel;
+
+  const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
+  const [galleryOpen, setGalleryOpen] = useState<boolean>(false);
+  const [galleryCategory, setGalleryCategory] = useState<
+    'All' | EngineeringModelCategory
+  >('All');
+
+  // Initialize WebGL studio once cleanly
+  useEffect(() => {
+    const el = mountRef.current;
+    if (!el) return;
+
+    const manager = new EngineeringSceneManager(el, activeModel, themeMode);
+    managerRef.current = manager;
+
+    return () => {
+      manager.dispose();
+      managerRef.current = null;
+    };
+    // Intentionally initialize WebGL context once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Switch active model seamlessly without recreating WebGL context
+  useEffect(() => {
+    managerRef.current?.setModel(activeModel);
+  }, [activeModel]);
+
+  // Live theme adaptation (Day / Dark / Black)
+  useEffect(() => {
+    managerRef.current?.setThemeMode(themeMode);
+  }, [themeMode]);
+
+  // Toggle Inspect 3D zoom/controls
+  useEffect(() => {
+    managerRef.current?.setInspectMode(inspectMode);
+  }, [inspectMode]);
+
+  // Automatic randomized non-repeating background shuffle through all 24 realistic engineering models
+  useEffect(() => {
+    if (!autoShuffle) return;
+    const timer = window.setInterval(() => {
+      const candidates = ENGINEERING_MODELS.filter(
+        (m) => m.id !== activeModelRef.current
+      );
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      if (pick) onSelectModel(pick.id);
+    }, shuffleIntervalMs);
+    return () => window.clearInterval(timer);
+  }, [autoShuffle, shuffleIntervalMs, onSelectModel]);
+
+  const currentIdx = Math.max(
+    0,
+    ENGINEERING_MODELS.findIndex((m) => m.id === activeModel)
+  );
+  const currentMeta = ENGINEERING_MODELS[currentIdx];
+
+  const handleStep = (delta: number) => {
+    const nextIdx =
+      (currentIdx + delta + ENGINEERING_MODELS.length) %
+      ENGINEERING_MODELS.length;
+    onSelectModel(ENGINEERING_MODELS[nextIdx].id);
+  };
+
+  const handleShuffle = () => {
+    const candidates = ENGINEERING_MODELS.filter((m) => m.id !== activeModel);
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    if (pick) onSelectModel(pick.id);
+  };
+
+  const filteredModels =
+    galleryCategory === 'All'
+      ? ENGINEERING_MODELS
+      : ENGINEERING_MODELS.filter((m) => m.category === galleryCategory);
+
+  const isDay = themeMode === 'day';
+
+  const vignetteBackground = isDay
+    ? 'radial-gradient(circle at 50% 42%, rgba(238, 243, 249, 0.08) 0%, rgba(226, 232, 240, 0.55) 100%)'
+    : themeMode === 'black'
+    ? 'radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.76) 100%)'
+    : 'radial-gradient(circle at 50% 42%, rgba(4, 8, 20, 0.15) 0%, rgba(4, 8, 20, 0.72) 100%)';
+
+  return (
+    <>
+      {/* Full-viewport persistent 3D WebGL stage */}
+      <div
+        ref={mountRef}
+        className={`fixed inset-0 w-screen h-screen z-0 ${
+          inspectMode ? 'cursor-grab active:cursor-grabbing' : ''
+        }`}
+        aria-label={`Interactive 3D Scene: ${currentMeta.label}`}
+      />
+
+      {/* Subtle atmospheric vignette for legible typography without backdrop-filter */}
+      <div
+        className={`fixed inset-0 z-[1] pointer-events-none transition-opacity duration-500 ${
+          inspectMode ? 'opacity-10' : 'opacity-70'
+        }`}
+        style={{ background: vignetteBackground }}
+      />
+
+      {/* Expandable 24-Model 3D Studio Quick Selector Drawer (Solid rgba, no backdrop-filter) */}
+      <AnimatePresence>
+        {galleryOpen && !dockCollapsed && (
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 14, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-4xl rounded-3xl border shadow-2xl p-4 sm:p-5 pointer-events-auto ${
+              isDay
+                ? 'bg-white/97 border-slate-300 text-slate-900'
+                : themeMode === 'black'
+                ? 'bg-black/96 border-zinc-800 text-white'
+                : 'bg-gray-950/96 border-gray-800 text-white'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-gray-800/40">
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-wider text-blue-500">
+                  Interactive 3D Engineering Stage
+                </div>
+                <div className="text-sm sm:text-base font-bold">
+                  Select Any of {ENGINEERING_MODELS.length} Animated 3D Scenes
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className={`p-1.5 rounded-lg border transition-colors ${
+                  isDay
+                    ? 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
+                    : 'bg-gray-900 hover:bg-gray-800 border-gray-800 text-gray-300'
+                }`}
+                aria-label="Close 24-Scene Drawer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Category filter bar */}
+            <div className="flex flex-wrap gap-1.5 py-3">
+              {CATEGORIES.map((cat) => {
+                const selected = galleryCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setGalleryCategory(cat)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition-colors ${
+                      selected
+                        ? 'bg-blue-600 text-white keep-white'
+                        : isDay
+                        ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        : 'bg-gray-900 text-gray-400 hover:text-white border border-gray-800'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* 24-Model Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[42vh] overflow-y-auto pr-1">
+              {filteredModels.map((model) => {
+                const idx = ENGINEERING_MODELS.findIndex((m) => m.id === model.id);
+                const isSelected = model.id === activeModel;
+                return (
+                  <button
+                    key={model.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectModel(model.id);
+                    }}
+                    className={`text-left p-2.5 rounded-xl border transition-all ${
+                      isSelected
+                        ? 'border-blue-500 bg-blue-600/15 ring-1 ring-blue-500/40'
+                        : isDay
+                        ? 'bg-slate-50 border-slate-200 hover:border-blue-400'
+                        : 'bg-gray-900/85 border-gray-800 hover:border-blue-500/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-[10px] font-mono text-gray-400">
+                        #{String(idx + 1).padStart(2, '0')} · {model.tag}
+                      </span>
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: model.accentColor }}
+                      />
+                    </div>
+                    <div
+                      className={`text-xs font-semibold truncate mt-1 ${
+                        isDay ? 'text-slate-900' : 'text-white'
+                      }`}
+                    >
+                      {model.label}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Compact Collapsible Bottom-Center 3D Dock (<= 15% viewport footprint, solid rgba, no backdrop-filter) */}
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-auto max-w-[96vw]">
+        {dockCollapsed ? (
+          <button
+            type="button"
+            onClick={() => setDockCollapsed(false)}
+            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl border text-xs font-mono shadow-2xl transition-colors ${
+              isDay
+                ? 'bg-white/95 border-slate-300 text-slate-800 hover:border-blue-500'
+                : 'bg-gray-950/95 border-gray-800 text-gray-200 hover:border-blue-500/60'
+            }`}
+          >
+            <span
+              className="w-2 h-2 rounded-full"
+              style={{ backgroundColor: currentMeta.accentColor }}
+            />
+            <span>
+              3D ({currentIdx + 1}/{ENGINEERING_MODELS.length}): {currentMeta.label}
+            </span>
+            <ChevronUp className="w-3.5 h-3.5 text-gray-400" />
+          </button>
+        ) : (
+          <div
+            className={`flex items-center gap-1.5 sm:gap-2.5 px-3 py-2 rounded-2xl border shadow-2xl ${
+              isDay
+                ? 'bg-white/95 border-slate-300/90 text-slate-900'
+                : 'bg-gray-950/94 border-gray-800/90 text-white'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => handleStep(-1)}
+              className={`p-1.5 rounded-lg border transition-colors ${
+                isDay
+                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                  : 'bg-gray-900 hover:bg-gray-800 text-gray-300 hover:text-white border-gray-800'
+              }`}
+              title="Previous 3D Model"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setGalleryOpen((v) => !v)}
+              className="min-w-[130px] sm:min-w-[175px] text-center px-1.5 py-0.5 rounded-lg hover:bg-blue-500/10 transition-colors"
+              title="Click to browse all 24 animated 3D models"
+            >
+              <div className="text-[10px] font-mono tracking-wider text-blue-500 uppercase leading-none">
+                {currentMeta.tag} • {currentIdx + 1}/{ENGINEERING_MODELS.length}
+              </div>
+              <div
+                className={`text-xs sm:text-sm font-semibold truncate mt-0.5 ${
+                  isDay ? 'text-slate-900' : 'text-white'
+                }`}
+              >
+                {currentMeta.label}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleStep(1)}
+              className={`p-1.5 rounded-lg border transition-colors ${
+                isDay
+                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                  : 'bg-gray-900 hover:bg-gray-800 text-gray-300 hover:text-white border-gray-800'
+              }`}
+              title="Next 3D Model"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+
+            <div className={`h-5 w-px ${isDay ? 'bg-slate-200' : 'bg-gray-800'}`} />
+
+            <button
+              type="button"
+              onClick={() => setGalleryOpen((v) => !v)}
+              className={`inline-flex items-center space-x-1 px-2 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
+                galleryOpen
+                  ? 'bg-blue-600 text-white border-blue-500 keep-white'
+                  : isDay
+                  ? 'bg-slate-100 border-slate-200 text-slate-700 hover:border-blue-400'
+                  : 'bg-gray-900 border-gray-800 text-gray-300 hover:text-white'
+              }`}
+              title="Browse All 24 3D Models"
+            >
+              <Grid className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">24 Scenes</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleShuffle}
+              className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-500 border border-blue-500/30 text-xs font-mono transition-colors"
+              title="Shuffle 3D Engineering Scene"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Shuffle</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleAutoShuffle}
+              className={`p-1.5 rounded-lg border text-xs transition-colors ${
+                autoShuffle
+                  ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-500'
+                  : isDay
+                  ? 'bg-slate-100 border-slate-200 text-slate-500'
+                  : 'bg-gray-900 border-gray-800 text-gray-400 hover:text-white'
+              }`}
+              title={autoShuffle ? 'Pause Auto-Shuffle' : 'Resume Auto-Shuffle'}
+            >
+              {autoShuffle ? (
+                <Pause className="w-3.5 h-3.5" />
+              ) : (
+                <Play className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleInspectMode}
+              className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
+                inspectMode
+                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-500'
+                  : isDay
+                  ? 'bg-slate-100 border-slate-200 text-slate-700 hover:text-slate-900'
+                  : 'bg-gray-900 border-gray-800 text-gray-300 hover:text-white'
+              }`}
+              title={
+                inspectMode
+                  ? 'Return to Portfolio Content'
+                  : 'Inspect Full 3D Studio'
+              }
+            >
+              {inspectMode ? (
+                <EyeOff className="w-3.5 h-3.5" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden md:inline">
+                {inspectMode ? 'Show UI' : '3D View'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setGalleryOpen(false);
+                setDockCollapsed(true);
+              }}
+              className={`p-1.5 rounded-lg transition-colors ${
+                isDay
+                  ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                  : 'text-gray-400 hover:text-white hover:bg-gray-800'
+              }`}
+              title="Collapse Dock"
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
