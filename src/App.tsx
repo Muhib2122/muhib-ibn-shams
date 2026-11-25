@@ -59,7 +59,18 @@ function ThemeSyncBridge() {
   return null;
 }
 
+const DEFAULT_PANEL = (import.meta.env.VITE_APP_PANEL || 'all').toLowerCase();
+
 export default function App() {
+  const indexElement =
+    DEFAULT_PANEL === 'admin' ? (
+      <Navigate to="/admin/dashboard" replace />
+    ) : DEFAULT_PANEL === 'user-panel' ? (
+      <Navigate to="/user-panel" replace />
+    ) : (
+      <Home />
+    );
+
   return (
     <PortfolioProvider>
       <ThemeSyncBridge />
@@ -68,7 +79,7 @@ export default function App() {
         <Routes>
           {/* Public Website Routes */}
           <Route path="/" element={<PublicLayout />}>
-            <Route index element={<Home />} />
+            <Route index element={indexElement} />
             <Route path="about" element={<About />} />
             <Route path="education" element={<Education />} />
             <Route path="skills" element={<Skills />} />
