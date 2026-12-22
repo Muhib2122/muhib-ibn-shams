@@ -38,6 +38,19 @@ export interface PortfolioSnapshot {
   sectionCustomizations?: Partial<Record<PortfolioSectionKey, SectionCustomizationData>>;
 }
 
+export interface ChatContextMemory {
+  lastProjectSlug?: string;
+  lastTopic?: string;
+}
+
+export interface PortfolioChatAnswer {
+  text: string;
+  suggestedRoute?: string;
+  suggestedLabel?: string;
+  matchedProjectSlug?: string;
+  matchedTopic?: string;
+}
+
 export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
   const {
     profile,
@@ -54,21 +67,21 @@ export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
     socialLinks,
   } = data;
 
-  const pubEdu = education.filter((e) => e.published);
-  const pubSkills = skills.filter((s) => s.published);
-  const pubProjects = projects.filter((p) => p.published);
-  const pubResearch = research.filter((r) => r.published);
-  const pubExp = experience.filter((e) => e.published);
-  const pubCerts = certificates.filter((c) => c.published);
-  const pubAch = achievements.filter((a) => a.published);
-  const pubServices = services.filter((s) => s.published);
-  const pubSocial = socialLinks.filter((s) => s.published);
+  const pubEdu = education.filter((e) => e.published !== false);
+  const pubSkills = skills.filter((s) => s.published !== false);
+  const pubProjects = projects.filter((p) => p.published !== false);
+  const pubResearch = research.filter((r) => r.published !== false);
+  const pubExp = experience.filter((e) => e.published !== false);
+  const pubCerts = certificates.filter((c) => c.published !== false);
+  const pubAch = achievements.filter((a) => a.published !== false);
+  const pubServices = services.filter((s) => s.published !== false);
+  const pubSocial = socialLinks.filter((s) => s.published !== false);
 
   const lines: string[] = [];
 
   if (profile) {
     lines.push(
-      `[PROFILE] Name: ${profile.fullName} | Title: ${profile.professionalTitle} | University: ${profile.university} | Dept: ${profile.department} | Status: ${profile.academicStatus} | CGPA: ${profile.cgpa || 'N/A'} | Credits: ${profile.completedCredits || 'N/A'} | Location: ${profile.location} | Email: ${profile.email} | Phone: ${profile.phone || 'N/A'} | Google Sites: ${profile.googleSitesUrl}`
+      `[PROFILE] Name: ${profile.fullName} | Title: ${profile.professionalTitle} | University: ${profile.university} | Dept: ${profile.department} | Status: ${profile.academicStatus} | CGPA: ${profile.cgpa || 'N/A'} | Credits: ${profile.completedCredits || 'N/A'} | Location: ${profile.location} | Email: ${profile.email} | Phone: ${profile.phone || 'N/A'} | Website: ${profile.website || 'N/A'} | Google Sites: ${profile.googleSitesUrl}`
     );
     lines.push(`[BIO] ${profile.shortBio} ${profile.detailedBio}`);
   }
@@ -82,7 +95,7 @@ export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
       `[EDUCATION]\n${pubEdu
         .map(
           (e) =>
-            `- ${e.degree} at ${e.institution} (${e.startDate} - ${e.endDate}): ${e.description}. Highlights: ${e.achievements.join(', ')}`
+            `- ${e.degree} at ${e.institution} (${e.startDate} - ${e.endDate}): ${e.description}. Highlights: ${(e.achievements || []).join(', ')}`
         )
         .join('\n')}`
     );
@@ -101,7 +114,7 @@ export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
       `[PROJECTS]\n${pubProjects
         .map(
           (p) =>
-            `- ${p.title} [${p.category}]: ${p.shortDescription} | Tech: ${p.technologies.join(', ')} | Hardware: ${p.hardwareComponents.join(', ')} | Software: ${(p.softwareTools || []).join(', ')}${p.objectives ? ` | Objectives: ${p.objectives}` : ''}${p.implementationDetails ? ` | Implementation: ${p.implementationDetails}` : ''}${p.roadmapPhases?.length ? ` | Roadmap: ${p.roadmapPhases.map((r) => `${r.phase} (${r.timeframe}: ${r.status})`).join('; ')}` : ''} | Results: ${p.results}`
+            `- ${p.title} [${p.category}]: ${p.shortDescription} | Tech: ${(p.technologies || []).join(', ')} | Hardware: ${(p.hardwareComponents || []).join(', ')} | Software: ${(p.softwareTools || []).join(', ')}${p.objectives ? ` | Objectives: ${p.objectives}` : ''}${p.implementationDetails ? ` | Implementation: ${p.implementationDetails}` : ''}${p.roadmapPhases?.length ? ` | Roadmap: ${p.roadmapPhases.map((r) => `${r.phase} (${r.timeframe}: ${r.status})`).join('; ')}` : ''} | Results: ${p.results}`
         )
         .join('\n')}`
     );
@@ -112,7 +125,7 @@ export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
       `[RESEARCH]\n${pubResearch
         .map(
           (r) =>
-            `- "${r.title}" (${r.researchArea}, ${r.publicationDate}, ${r.journalOrConference}): ${r.abstract}${r.doi ? ` | DOI: ${r.doi}` : ''}`
+            `- "${r.title}" (${r.researchArea}, ${r.publicationDate}, ${r.journalOrConference}): ${r.abstract}${r.doi ? ` | DOI: ${r.doi}` : ''}${r.externalUrl ? ` | URL: ${r.externalUrl}` : ''}`
         )
         .join('\n')}`
     );
@@ -123,7 +136,7 @@ export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
       `[EXPERIENCE]\n${pubExp
         .map(
           (e) =>
-            `- ${e.position} at ${e.organization} (${e.startDate} - ${e.current ? 'Present' : e.endDate}): ${e.description} | Skills: ${e.skillsGained.join(', ')}`
+            `- ${e.position} at ${e.organization} (${e.startDate} - ${e.current ? 'Present' : e.endDate}): ${e.description} | Skills: ${(e.skillsGained || []).join(', ')}`
         )
         .join('\n')}`
     );
@@ -148,13 +161,13 @@ export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
   if (pubServices.length > 0) {
     lines.push(
       `[SERVICES]\n${pubServices
-        .map((s) => `- ${s.title}: ${s.description} (${s.features.join(', ')})`)
+        .map((s) => `- ${s.title}: ${s.description} (${(s.features || []).join(', ')})`)
         .join('\n')}`
     );
   }
 
-  if (resume?.published && resume.resumeUrl) {
-    lines.push(`[RESUME/CV] URL: ${resume.resumeUrl} (Updated: ${resume.lastUpdated})`);
+  if (resume?.published !== false) {
+    lines.push(`[RESUME/CV] Live Auto-Synced CV PDF at /cv (Updated: ${resume?.lastUpdated || 'live'}, Mode: ${resume?.mode || 'auto'})`);
   }
 
   if (pubSocial.length > 0) {
@@ -189,24 +202,117 @@ export function buildLivePortfolioSummary(data: PortfolioSnapshot): string {
 }
 
 function normalize(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9\s.+/-]/g, ' ').replace(/\s+/g, ' ').trim();
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s.+/-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-function scoreMatch(queryTokens: string[], targetText: string): number {
+const SYNONYM_GROUPS: Record<string, string[]> = {
+  solar: ['pv', 'photovoltaic', 'sun', 'panel', 'irradiance', 'renewable'],
+  iot: ['esp32', 'esp8266', 'arduino', 'mqtt', 'sensor', 'telemetry', 'microcontroller', 'nodemcu'],
+  grid: ['microgrid', 'power', 'distribution', 'voltage', 'load', 'energy'],
+  sim: ['matlab', 'simulink', 'ltspice', 'multisim', 'proteus', 'simulation'],
+  cv: ['resume', 'pdf', 'biodata', 'download'],
+  contact: ['email', 'mail', 'phone', 'whatsapp', 'reach', 'jogajog', 'number', 'linkedin', 'github', 'researchgate'],
+  edu: ['cgpa', 'gpa', 'credit', 'credits', 'aiub', 'university', 'varsity', 'degree', 'porashona', 'bsc'],
+  research: ['paper', 'papers', 'journal', 'conference', 'thesis', 'doi', 'publication', 'publications', 'researchgate', 'orcid'],
+};
+
+function expandTokens(rawTokens: string[]): string[] {
+  const expanded = new Set(rawTokens);
+  for (const tok of rawTokens) {
+    for (const [key, list] of Object.entries(SYNONYM_GROUPS)) {
+      if (tok === key || list.includes(tok)) {
+        expanded.add(key);
+        list.forEach((s) => expanded.add(s));
+      }
+    }
+  }
+  return Array.from(expanded);
+}
+
+/**
+ * Lightweight Dice-like character bigram similarity so minor typos
+ * (e.g., "projct", "resarch", "matlb", "microgird") still match accurately.
+ */
+function fuzzyMatch(token: string, target: string): boolean {
+  if (token.length < 4) return target.includes(token);
+  if (target.includes(token)) return true;
+  const words = target.split(' ');
+  for (const w of words) {
+    if (Math.abs(w.length - token.length) > 2) continue;
+    if (w.slice(0, 3) === token.slice(0, 3) && w.length >= 4) {
+      let common = 0;
+      for (let i = 0; i < token.length - 1; i++) {
+        if (w.includes(token.slice(i, i + 2))) common++;
+      }
+      if (common / Math.max(1, token.length - 1) >= 0.55) return true;
+    }
+  }
+  return false;
+}
+
+function scoreMatch(queryTokens: string[], targetText: string, expandedTokens?: string[]): number {
   const target = normalize(targetText);
   let score = 0;
   for (const tok of queryTokens) {
     if (tok.length < 2) continue;
     if (target.includes(tok)) {
-      score += tok.length >= 4 ? 3 : 1;
+      score += tok.length >= 4 ? 4 : 1.5;
+    } else if (fuzzyMatch(tok, target)) {
+      score += 2;
+    }
+  }
+  if (expandedTokens) {
+    for (const tok of expandedTokens) {
+      if (queryTokens.includes(tok) || tok.length < 3) continue;
+      if (target.includes(tok)) score += 1.2;
     }
   }
   return score;
 }
 
-export function answerFromPortfolio(rawQuery: string, data: PortfolioSnapshot): string {
+function formatProjectDetails(p: ProjectData, focus?: 'hardware' | 'results' | 'roadmap' | 'links' | 'all'): string {
+  const parts: string[] = [`${p.title} (${p.category})`];
+  if (!focus || focus === 'all') {
+    parts.push(p.fullDescription || p.shortDescription);
+  }
+  if ((!focus || focus === 'all' || focus === 'hardware') && (p.hardwareComponents?.length || p.technologies?.length)) {
+    if (p.technologies?.length) parts.push(`• Technologies: ${p.technologies.join(', ')}`);
+    if (p.hardwareComponents?.length) parts.push(`• Hardware: ${p.hardwareComponents.join(', ')}`);
+    if (p.softwareTools?.length) parts.push(`• Software: ${p.softwareTools.join(', ')}`);
+  }
+  if ((!focus || focus === 'all' || focus === 'roadmap') && p.roadmapPhases?.length) {
+    parts.push(
+      `• Roadmap:\n${p.roadmapPhases.map((r) => `  - ${r.phase} [${r.status}] (${r.timeframe}): ${r.summary}`).join('\n')}`
+    );
+  }
+  if ((!focus || focus === 'all' || focus === 'results') && p.results) {
+    parts.push(`• Key Results: ${p.results}`);
+  }
+  if ((!focus || focus === 'all' || focus === 'links') && (p.githubUrl || p.liveDemoUrl)) {
+    if (p.githubUrl) parts.push(`• GitHub: ${p.githubUrl}`);
+    if (p.liveDemoUrl) parts.push(`• Live Demo / Docs: ${p.liveDemoUrl}`);
+  }
+  return parts.join('\n');
+}
+
+/**
+ * Rich, zero-API, live-synchronized portfolio answer engine.
+ * Supports English + Banglish, typo tolerance, synonym expansion, multi-intent
+ * questions (e.g., "CGPA and skills"), and follow-up project context memory.
+ */
+export function answerFromPortfolioRich(
+  rawQuery: string,
+  data: PortfolioSnapshot,
+  memory?: ChatContextMemory
+): PortfolioChatAnswer {
   const q = normalize(rawQuery);
-  const tokens = q.split(' ').filter((t) => t.length >= 2);
+  const rawTokens = q.split(' ').filter((t) => t.length >= 2);
+  const expandedTokens = expandTokens(rawTokens);
+
   const {
     profile,
     education,
@@ -221,197 +327,382 @@ export function answerFromPortfolio(rawQuery: string, data: PortfolioSnapshot): 
     socialLinks,
   } = data;
 
-  const pubEdu = education.filter((e) => e.published);
-  const pubSkills = skills.filter((s) => s.published);
-  const pubProjects = projects.filter((p) => p.published);
-  const pubResearch = research.filter((r) => r.published);
-  const pubExp = experience.filter((e) => e.published);
-  const pubCerts = certificates.filter((c) => c.published);
-  const pubAch = achievements.filter((a) => a.published);
-  const pubServices = services.filter((s) => s.published);
-  const pubSocial = socialLinks.filter((s) => s.published);
+  const pubEdu = education.filter((e) => e.published !== false);
+  const pubSkills = skills.filter((s) => s.published !== false);
+  const pubProjects = projects.filter((p) => p.published !== false);
+  const pubResearch = research.filter((r) => r.published !== false);
+  const pubExp = experience.filter((e) => e.published !== false);
+  const pubCerts = certificates.filter((c) => c.published !== false);
+  const pubAch = achievements.filter((a) => a.published !== false);
+  const pubServices = services.filter((s) => s.published !== false);
+  const pubSocial = socialLinks.filter((s) => s.published !== false);
 
   const name = profile?.fullName || 'Muhib Ibn Shams';
 
-  // 1. Greeting
-  if (/^(hi|hello|hey|salam|assalamu|greetings|good morning|good evening|hlw)\b/.test(q) && tokens.length <= 3) {
-    return `Hello! I'm synced live with ${name}'s EEE Portfolio (${profile?.university || 'AIUB'}). You can ask me about his profile, CGPA, projects (like ${pubProjects[0]?.title || 'SKY PILOT 3D'}), technical skills, research, experience, services, resume, or contact info.`;
+  // 1. Greeting (English & Banglish/Islamic)
+  if (/^(hi|hello|hey|salam|assalamu|assalamualaikum|aoa|greetings|good morning|good afternoon|good evening|hlw|hlo|yo|kemon acho|kmn acho)\b/.test(q) && rawTokens.length <= 4) {
+    return {
+      text: `Hello! I'm synced live with ${name}'s EEE Portfolio (${pubProjects.length} projects, ${pubSkills.length} skills, ${pubResearch.length} papers, ${pubExp.length} roles).\nAsk me anything in English or Banglish — like "Projects", "CGPA koto?", "Skills & Tools", "Research papers", "CV dao", or "Contact info"!`,
+      suggestedRoute: '/cv',
+      suggestedLabel: 'Open Live CV',
+    };
   }
 
-  // 2. Direct match against a specific Project (including newly added CMS projects)
-  let bestProject: { item: ProjectData; score: number } | null = null;
-  for (const p of pubProjects) {
-    const hay = `${p.title} ${p.slug} ${p.category} ${p.shortDescription} ${p.technologies.join(' ')} ${p.hardwareComponents.join(' ')}`;
-    const sc = scoreMatch(tokens, hay);
-    if (sc >= 4 && (!bestProject || sc > bestProject.score)) {
-      bestProject = { item: p, score: sc };
+  // 2. Thanks / closing
+  if (/^(thanks|thank you|thx|tysm|dhonnobad|shukriya|bye|ok great|awesome|nice)\b/.test(q) && rawTokens.length <= 4) {
+    return {
+      text: `You're welcome! Let me know if you want to explore any project details, research publications, or download ${name}'s live auto-synced CV at /cv.`,
+      suggestedRoute: '/cv',
+      suggestedLabel: 'Download Live CV',
+    };
+  }
+
+  // 3. Follow-up question about last discussed project
+  if (memory?.lastProjectSlug) {
+    const prevProj = pubProjects.find((p) => p.slug === memory.lastProjectSlug);
+    if (prevProj) {
+      if (/\b(hardware|component|components|sensor|sensors|parts|board|pin)\b/.test(q)) {
+        return {
+          text: formatProjectDetails(prevProj, 'hardware'),
+          suggestedRoute: `/projects/${prevProj.slug}`,
+          suggestedLabel: 'Open Project',
+          matchedProjectSlug: prevProj.slug,
+        };
+      }
+      if (/\b(result|results|outcome|efficiency|output|performance|labh)\b/.test(q)) {
+        return {
+          text: formatProjectDetails(prevProj, 'results'),
+          suggestedRoute: `/projects/${prevProj.slug}`,
+          suggestedLabel: 'Open Project',
+          matchedProjectSlug: prevProj.slug,
+        };
+      }
+      if (/\b(roadmap|phase|phases|timeline|plan|step|steps)\b/.test(q)) {
+        return {
+          text: formatProjectDetails(prevProj, 'roadmap'),
+          suggestedRoute: `/projects/${prevProj.slug}`,
+          suggestedLabel: 'Open Project',
+          matchedProjectSlug: prevProj.slug,
+        };
+      }
+      if (/\b(repo|github|demo|link|source|code)\b/.test(q) && rawTokens.length <= 4) {
+        return {
+          text: formatProjectDetails(prevProj, 'links'),
+          suggestedRoute: `/projects/${prevProj.slug}`,
+          suggestedLabel: 'Open Project',
+          matchedProjectSlug: prevProj.slug,
+        };
+      }
     }
   }
-  if (bestProject && !/\b(all projects|list projects|projects list|how many projects)\b/.test(q)) {
-    const p = bestProject.item;
-    const parts = [
-      `${p.title} (${p.category})`,
-      p.fullDescription || p.shortDescription,
-      p.technologies.length ? `• Technologies: ${p.technologies.join(', ')}` : '',
-      p.hardwareComponents.length ? `• Hardware: ${p.hardwareComponents.join(', ')}` : '',
-      p.softwareTools.length ? `• Software: ${p.softwareTools.join(', ')}` : '',
-      p.results ? `• Key Results: ${p.results}` : '',
-      p.liveDemoUrl ? `• Live/Source Link: ${p.liveDemoUrl}` : '',
-    ].filter(Boolean);
-    return parts.join('\n');
+
+  // 4. Direct match against a specific Project (including newly added CMS projects)
+  const isAskingList = /\b(all projects|list projects|projects list|how many projects|koita project|sob project)\b/.test(q);
+  if (!isAskingList) {
+    let bestProject: { item: ProjectData; score: number } | null = null;
+    for (const p of pubProjects) {
+      const hay = `${p.title} ${p.slug} ${p.category} ${p.shortDescription} ${(p.technologies || []).join(' ')} ${(p.hardwareComponents || []).join(' ')} ${(p.softwareTools || []).join(' ')}`;
+      const sc = scoreMatch(rawTokens, hay);
+      if (sc >= 5 && (!bestProject || sc > bestProject.score)) {
+        bestProject = { item: p, score: sc };
+      }
+    }
+    if (bestProject) {
+      const p = bestProject.item;
+      return {
+        text: `${formatProjectDetails(p, 'all')}\n\nTip: Ask "hardware?", "roadmap?", or "results?" for a quick breakdown of this project!`,
+        suggestedRoute: `/projects/${p.slug}`,
+        suggestedLabel: 'View Project Details',
+        matchedProjectSlug: p.slug,
+        matchedTopic: 'projects',
+      };
+    }
   }
 
-  // 3. Identity / Who is Muhib / About
-  if (/\b(who is|about|muhib|introduce|bio|profile|ke|porichoy|background)\b/.test(q)) {
+  // 5. Direct match against a specific Research paper
+  const isAskingResearchList = /\b(all papers|list papers|research list|how many papers|sob paper)\b/.test(q);
+  if (!isAskingResearchList && pubResearch.length > 0 && rawTokens.length >= 2) {
+    let bestPaper: { item: ResearchData; score: number } | null = null;
+    for (const r of pubResearch) {
+      const hay = `${r.title} ${r.researchArea} ${r.journalOrConference} ${r.authors} ${r.doi || ''}`;
+      const sc = scoreMatch(rawTokens, hay);
+      if (sc >= 7 && (!bestPaper || sc > bestPaper.score)) {
+        bestPaper = { item: r, score: sc };
+      }
+    }
+    if (bestPaper) {
+      const r = bestPaper.item;
+      return {
+        text: [
+          `Research Paper: "${r.title}"`,
+          `• Area: ${r.researchArea}`,
+          `• Authors: ${r.authors}`,
+          `• Venue: ${r.journalOrConference} (${r.publicationDate})`,
+          r.abstract ? `• Abstract: ${r.abstract}` : '',
+          r.doi ? `• DOI: ${r.doi}` : '',
+          r.externalUrl ? `• Link: ${r.externalUrl}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        suggestedRoute: '/research',
+        suggestedLabel: 'Open Research Page',
+        matchedTopic: 'research',
+      };
+    }
+  }
+
+  // 6. Multi-intent detection so combined questions ("CGPA and skills", "projects & CV") return ALL matching sections!
+  const intents = {
+    about: /\b(who is|about|muhib|introduce|bio|profile|ke|porichoy|background|somporke)\b/.test(q),
+    edu: /\b(education|study|university|varsity|aiub|degree|cgpa|gpa|credit|credits|academic|porashona|dean|bsc|result|koto cgpa|cg)\b/.test(q),
+    projects: /\b(project|projects|prototype|hardware|build|builds|work|works|kaj|projct|dekhao)\b/.test(q),
+    skills: /\b(skill|skills|tech|technology|technologies|tool|tools|software|programming|matlab|simulink|autocad|multisim|ltspice|python|c\+\+|expertise|jane|pari)\b/.test(q),
+    research: /\b(research|paper|papers|publication|publications|journal|conference|thesis|study|doi|resarch|researchgate|orcid|scholar)\b/.test(q),
+    experience: /\b(experience|job|work history|intern|assistant|lab|role|career|organization|chakri|kajer)\b/.test(q),
+    certs: /\b(certificate|certificates|certification|training|award|awards|achievement|achievements|honor|honors|prize|course|mathworks)\b/.test(q),
+    services: /\b(service|services|consult|consultation|hire|freelance|offer|help)\b/.test(q),
+    cv: /\b(resume|cv|download|pdf|biodata)\b/.test(q),
+    contact: /\b(contact|email|mail|phone|whatsapp|call|reach|address|location|dhaka|social|github|linkedin|website|google site|link|jogajog|number|dao)\b/.test(q),
+  };
+
+  const sections: string[] = [];
+  let suggestedRoute: string | undefined;
+  let suggestedLabel: string | undefined;
+  let matchedTopic: string | undefined;
+
+  if (intents.about) {
     const title = profile?.professionalTitle || 'Electrical & Electronic Engineering Student';
     const article = /^[aeiou]/i.test(title) ? 'an' : 'a';
-    return [
-      `${name} is ${article} ${title} at ${profile?.university || 'AIUB'} (${profile?.department || 'EEE'}).`,
-      profile?.detailedBio || profile?.shortBio || '',
-      `• Location: ${profile?.location || 'Dhaka, Bangladesh'}`,
-      profile?.cgpa ? `• CGPA: ${profile.cgpa}${profile?.completedCredits ? ` (${profile.completedCredits} completed)` : ''}` : '',
-      `• Contact: ${profile?.email || 'aiub.muhib@gmail.com'}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    sections.push(
+      [
+        `${name} is ${article} ${title} at ${profile?.university || 'AIUB'} (${profile?.department || 'EEE'}).`,
+        profile?.detailedBio || profile?.shortBio || '',
+        `• Location: ${profile?.location || 'Dhaka, Bangladesh'}`,
+        profile?.cgpa ? `• CGPA: ${profile.cgpa}${profile?.completedCredits ? ` (${profile.completedCredits} completed)` : ''}` : '',
+        `• Contact: ${profile?.email || 'aiub.muhib@gmail.com'}`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    );
+    suggestedRoute ||= '/about';
+    suggestedLabel ||= 'About Page';
+    matchedTopic ||= 'about';
   }
 
-  // 4. Education / University / CGPA / Credits
-  if (/\b(education|study|university|aiub|degree|cgpa|gpa|credit|credits|academic|porashona|dean)\b/.test(q)) {
+  if (intents.edu) {
     const eduLines = pubEdu.map(
       (e) =>
-        `• ${e.degree} — ${e.institution} (${e.startDate} – ${e.endDate})\n  ${e.description}${e.achievements.length ? `\n  Highlights: ${e.achievements.join('; ')}` : ''}`
+        `• ${e.degree} — ${e.institution} (${e.startDate} – ${e.endDate})\n  ${e.description}${e.achievements?.length ? `\n  Highlights: ${e.achievements.join('; ')}` : ''}`
     );
-    return [
-      `Academic Standing for ${name}:`,
-      profile?.cgpa ? `• Current CGPA: ${profile.cgpa}` : '',
-      profile?.completedCredits ? `• Completed Credits: ${profile.completedCredits}` : '',
-      ...eduLines,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    sections.push(
+      [
+        `Academic Standing (${name}):`,
+        profile?.cgpa ? `• Current CGPA: ${profile.cgpa}` : '',
+        profile?.completedCredits ? `• Completed Credits: ${profile.completedCredits}` : '',
+        ...eduLines,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    );
+    suggestedRoute ||= '/education';
+    suggestedLabel ||= 'View Education';
+    matchedTopic ||= 'education';
   }
 
-  // 5. Projects overview
-  if (/\b(project|projects|prototype|hardware|build|builds|work|works|iot|solar|arduino|esp32)\b/.test(q)) {
+  if (intents.projects) {
     if (pubProjects.length === 0) {
-      return `${name} currently has no published projects listed.`;
+      sections.push(`${name} currently has no published projects listed.`);
+    } else {
+      const list = pubProjects
+        .map((p, idx) => `${idx + 1}. ${p.title} (${p.category}) — ${p.shortDescription}`)
+        .join('\n');
+      sections.push(`Engineering Projects (${pubProjects.length}):\n${list}\n\nAsk about any project name for hardware, roadmap, and results!`);
     }
-    const list = pubProjects
-      .map((p, idx) => `${idx + 1}. ${p.title} (${p.category}) — ${p.shortDescription}`)
-      .join('\n');
-    return `${name} has ${pubProjects.length} published engineering projects:\n${list}\n\nAsk me about any specific project name for hardware, technologies, and results!`;
+    suggestedRoute ||= '/projects';
+    suggestedLabel ||= 'Browse Projects';
+    matchedTopic ||= 'projects';
   }
 
-  // 6. Skills & Tools
-  if (/\b(skill|skills|tech|technology|technologies|tool|tools|software|programming|matlab|simulink|autocad|multisim|ltspice|python|c\+\+|expertise)\b/.test(q)) {
+  if (intents.skills) {
     if (pubSkills.length === 0) {
-      return `Technical skills are currently being updated.`;
+      sections.push('Technical skills are currently being updated in the Admin CMS.');
+    } else {
+      const grouped = new Map<string, string[]>();
+      pubSkills.forEach((s) => {
+        const list = grouped.get(s.category) || [];
+        list.push(`${s.name} (${s.proficiencyLabel})`);
+        grouped.set(s.category, list);
+      });
+      const lines = Array.from(grouped.entries()).map(([cat, list]) => `• ${cat}: ${list.join(', ')}`);
+      sections.push(`Technical Skills & Tools (${pubSkills.length}):\n${lines.join('\n')}`);
     }
-    const list = pubSkills
-      .map((s) => `• ${s.name} [${s.proficiencyLabel} — ${s.category}]: ${s.description}`)
-      .join('\n');
-    return `${name}'s Technical Skills & Engineering Tools (${pubSkills.length} listed):\n${list}`;
+    suggestedRoute ||= '/skills';
+    suggestedLabel ||= 'View Skills';
+    matchedTopic ||= 'skills';
   }
 
-  // 7. Research & Publications
-  if (/\b(research|paper|papers|publication|publications|journal|conference|thesis|study|studies|microgrid|doi)\b/.test(q)) {
+  if (intents.research) {
     if (pubResearch.length === 0) {
-      return `No published research papers are listed at the moment.`;
+      sections.push('No published research papers are listed yet.');
+    } else {
+      const list = pubResearch
+        .map(
+          (r, i) =>
+            `${i + 1}. "${r.title}" (${r.researchArea}, ${r.publicationDate})\n   Venue: ${r.journalOrConference}${r.doi ? `\n   DOI: ${r.doi}` : ''}`
+        )
+        .join('\n\n');
+      sections.push(`Research & Publications (${pubResearch.length}):\n${list}`);
     }
-    const list = pubResearch
-      .map(
-        (r, i) =>
-          `${i + 1}. "${r.title}" (${r.researchArea}, ${r.publicationDate})\n   Venue: ${r.journalOrConference}\n   ${r.abstract}${r.doi ? `\n   DOI: ${r.doi}` : ''}`
-      )
-      .join('\n\n');
-    return `${name}'s Research & Publications:\n${list}`;
+    suggestedRoute ||= '/research';
+    suggestedLabel ||= 'View Research';
+    matchedTopic ||= 'research';
   }
 
-  // 8. Experience / Work history
-  if (/\b(experience|job|work history|intern|assistant|lab|role|career|organization)\b/.test(q)) {
+  if (intents.experience) {
     if (pubExp.length === 0) {
-      return `No work experience entries are currently published.`;
+      sections.push('No work experience entries are currently published.');
+    } else {
+      const list = pubExp
+        .map(
+          (e) =>
+            `• ${e.position} at ${e.organization} (${e.startDate} – ${e.current ? 'Present' : e.endDate})\n  ${e.description}${e.skillsGained?.length ? `\n  Skills: ${e.skillsGained.join(', ')}` : ''}`
+        )
+        .join('\n\n');
+      sections.push(`Engineering Experience (${pubExp.length}):\n${list}`);
     }
-    const list = pubExp
-      .map(
-        (e) =>
-          `• ${e.position} at ${e.organization} (${e.startDate} – ${e.current ? 'Present' : e.endDate})\n  ${e.description}${e.skillsGained.length ? `\n  Skills: ${e.skillsGained.join(', ')}` : ''}`
-      )
-      .join('\n\n');
-    return `${name}'s Engineering Experience:\n${list}`;
+    suggestedRoute ||= '/experience';
+    suggestedLabel ||= 'View Experience';
+    matchedTopic ||= 'experience';
   }
 
-  // 9. Certificates & Achievements / Awards
-  if (/\b(certificate|certificates|certification|training|award|awards|achievement|achievements|honor|honors|prize)\b/.test(q)) {
+  if (intents.certs) {
     const certLines = pubCerts.map(
       (c) => `• [Certificate] ${c.title} — ${c.issuingOrganization} (${c.issueDate})`
     );
     const achLines = pubAch.map(
       (a) => `• [Award] ${a.title} — ${a.organization} (${a.date}): ${a.description}`
     );
-    return [
-      `${name}'s Certifications & Achievements:`,
-      ...certLines,
-      ...achLines,
-    ].join('\n');
+    sections.push([`Certifications & Achievements:`, ...certLines, ...achLines].join('\n'));
+    suggestedRoute ||= '/achievements';
+    suggestedLabel ||= 'View Achievements';
+    matchedTopic ||= 'achievements';
   }
 
-  // 10. Services
-  if (/\b(service|services|consult|consultation|hire|freelance|offer)\b/.test(q)) {
+  if (intents.services) {
     if (pubServices.length === 0) {
-      return `${name} collaborates on Renewable Energy Systems, Embedded IoT Prototyping, and MATLAB/Simulink Power Simulations.`;
+      sections.push(`${name} collaborates on Renewable Energy Systems, Embedded IoT Prototyping, and MATLAB/Simulink Power Simulations.`);
+    } else {
+      const list = pubServices
+        .map((s) => `• ${s.title}: ${s.description} (${(s.features || []).join(', ')})`)
+        .join('\n');
+      sections.push(`Engineering Services offered by ${name}:\n${list}`);
     }
-    const list = pubServices
-      .map((s) => `• ${s.title}: ${s.description} (${s.features.join(', ')})`)
-      .join('\n');
-    return `Engineering Services offered by ${name}:\n${list}`;
+    suggestedRoute ||= '/contact';
+    suggestedLabel ||= 'Collaborate';
+    matchedTopic ||= 'services';
   }
 
-  // 11. Resume / CV
-  if (/\b(resume|cv|download|pdf)\b/.test(q)) {
+  if (intents.cv) {
     const hasCustom =
       resume?.resumeUrl &&
       resume.resumeUrl.trim() &&
       !resume.resumeUrl.includes('w3.org/WAI/ER/tests');
-    return `${name}'s live auto-synced CV PDF (always up-to-date with the latest portfolio changes${resume?.lastUpdated ? `, published ${resume.lastUpdated}` : ''}) is available to preview and download at /cv${hasCustom ? `\nUploaded PDF copy: ${resume.resumeUrl}` : ''}`;
+    sections.push(
+      `Live Auto-Synced CV PDF (always updated whenever Admin CMS changes${resume?.lastUpdated ? ` • ${resume.lastUpdated}` : ''}):\nPreview & Download at /cv${hasCustom ? `\nUploaded PDF copy: ${resume.resumeUrl}` : ''}`
+    );
+    suggestedRoute = '/cv';
+    suggestedLabel = 'Open Live CV / PDF';
+    matchedTopic ||= 'cv';
   }
 
-  // 12. Contact / Email / Phone / Social / Google Sites
-  if (/\b(contact|email|mail|phone|whatsapp|call|reach|address|location|dhaka|social|github|linkedin|website|google site|link|jogajog)\b/.test(q)) {
+  if (intents.contact) {
     const socialText = pubSocial.map((s) => `• ${s.platform}: ${s.url}`).join('\n');
-    return [
-      `Contact ${name}:`,
-      `• Email: ${profile?.email || 'aiub.muhib@gmail.com'}`,
-      profile?.phone ? `• Phone / WhatsApp: ${profile.phone}` : '',
-      `• Location: ${profile?.location || 'Dhaka, Bangladesh'}`,
-      profile?.googleSitesUrl ? `• Google Sites: ${profile.googleSitesUrl}` : '',
-      socialText ? `\nSocial Channels:\n${socialText}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    sections.push(
+      [
+        `Contact ${name}:`,
+        `• Email: ${profile?.email || 'aiub.muhib@gmail.com'}`,
+        profile?.phone ? `• Phone / WhatsApp: ${profile.phone}` : '',
+        `• Location: ${profile?.location || 'Dhaka, Bangladesh'}`,
+        profile?.googleSitesUrl ? `• Google Sites: ${profile.googleSitesUrl}` : '',
+        socialText ? `\nSocial Channels:\n${socialText}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    );
+    suggestedRoute ||= '/contact';
+    suggestedLabel ||= 'Open Contact Form';
+    matchedTopic ||= 'contact';
   }
 
-  // 13. Fuzzy keyword search across all sections so newly added custom topics also match
-  const matchedLines: string[] = [];
+  if (sections.length > 0) {
+    return {
+      text: sections.join('\n\n'),
+      suggestedRoute,
+      suggestedLabel,
+      matchedTopic,
+    };
+  }
+
+  // 7. Semantic / synonym fuzzy search across ALL CMS sections (including custom blocks!)
+  const matchedEntries: Array<{ score: number; line: string; route?: string; label?: string }> = [];
+
+  pubProjects.forEach((p) => {
+    const sc = scoreMatch(
+      rawTokens,
+      `${p.title} ${p.category} ${p.shortDescription} ${p.fullDescription} ${(p.technologies || []).join(' ')} ${(p.hardwareComponents || []).join(' ')}`,
+      expandedTokens
+    );
+    if (sc >= 3) {
+      matchedEntries.push({
+        score: sc,
+        line: `• Project — ${p.title}: ${p.shortDescription}`,
+        route: `/projects/${p.slug}`,
+        label: 'Open Project',
+      });
+    }
+  });
   pubSkills.forEach((s) => {
-    if (scoreMatch(tokens, `${s.name} ${s.category} ${s.description}`) >= 3) {
-      matchedLines.push(`• Skill — ${s.name} (${s.proficiencyLabel}): ${s.description}`);
+    const sc = scoreMatch(rawTokens, `${s.name} ${s.category} ${s.description}`, expandedTokens);
+    if (sc >= 3) {
+      matchedEntries.push({
+        score: sc,
+        line: `• Skill — ${s.name} (${s.proficiencyLabel}): ${s.description}`,
+        route: '/skills',
+        label: 'View Skills',
+      });
     }
   });
   pubResearch.forEach((r) => {
-    if (scoreMatch(tokens, `${r.title} ${r.researchArea} ${r.abstract}`) >= 3) {
-      matchedLines.push(`• Research — ${r.title}: ${r.abstract}`);
+    const sc = scoreMatch(rawTokens, `${r.title} ${r.researchArea} ${r.abstract} ${r.journalOrConference}`, expandedTokens);
+    if (sc >= 3) {
+      matchedEntries.push({
+        score: sc,
+        line: `• Research — ${r.title}: ${r.abstract.slice(0, 140)}`,
+        route: '/research',
+        label: 'View Research',
+      });
     }
   });
   pubExp.forEach((e) => {
-    if (scoreMatch(tokens, `${e.position} ${e.organization} ${e.description}`) >= 3) {
-      matchedLines.push(`• Experience — ${e.position} at ${e.organization}: ${e.description}`);
+    const sc = scoreMatch(rawTokens, `${e.position} ${e.organization} ${e.description}`, expandedTokens);
+    if (sc >= 3) {
+      matchedEntries.push({
+        score: sc,
+        line: `• Experience — ${e.position} at ${e.organization}: ${e.description}`,
+        route: '/experience',
+        label: 'View Experience',
+      });
     }
   });
   pubServices.forEach((s) => {
-    if (scoreMatch(tokens, `${s.title} ${s.description} ${s.features.join(' ')}`) >= 3) {
-      matchedLines.push(`• Service — ${s.title}: ${s.description}`);
+    const sc = scoreMatch(rawTokens, `${s.title} ${s.description} ${(s.features || []).join(' ')}`, expandedTokens);
+    if (sc >= 3) {
+      matchedEntries.push({
+        score: sc,
+        line: `• Service — ${s.title}: ${s.description}`,
+        route: '/contact',
+        label: 'Contact',
+      });
     }
   });
   if (data.sectionCustomizations) {
@@ -420,23 +711,41 @@ export function answerFromPortfolio(rawQuery: string, data: PortfolioSnapshot): 
       (sec.extraBlocks || [])
         .filter((b) => b.published)
         .forEach((b) => {
-          if (scoreMatch(tokens, `${b.heading} ${b.subheading || ''} ${b.bodyText}`) >= 3) {
-            matchedLines.push(`• ${sec.id.toUpperCase()} — ${b.heading}: ${b.bodyText}`);
+          const sc = scoreMatch(rawTokens, `${b.heading} ${b.subheading || ''} ${b.bodyText}`, expandedTokens);
+          if (sc >= 3) {
+            matchedEntries.push({
+              score: sc,
+              line: `• ${sec.id.toUpperCase()} — ${b.heading}: ${b.bodyText}`,
+            });
           }
         });
     });
   }
 
-  if (matchedLines.length > 0) {
-    return `Here is what I found in ${name}'s live portfolio:\n${matchedLines.slice(0, 5).join('\n')}`;
+  if (matchedEntries.length > 0) {
+    matchedEntries.sort((a, b) => b.score - a.score);
+    const top = matchedEntries.slice(0, 5);
+    return {
+      text: `Here is what matches in ${name}'s live portfolio:\n${top.map((t) => t.line).join('\n')}`,
+      suggestedRoute: top[0].route,
+      suggestedLabel: top[0].label,
+    };
   }
 
-  // 14. Smart comprehensive summary fallback
-  return [
-    `${name} is a ${profile?.professionalTitle || 'Electrical & Electronic Engineering Student'} at ${profile?.university || 'AIUB'} (CGPA: ${profile?.cgpa || '3.78 / 4.00'}).`,
-    `• Projects (${pubProjects.length}): ${pubProjects.slice(0, 3).map((p) => p.title).join(', ')}`,
-    `• Core Skills (${pubSkills.length}): ${pubSkills.slice(0, 5).map((s) => s.name).join(', ')}`,
-    `• Contact: ${profile?.email || 'aiub.muhib@gmail.com'} | ${profile?.location || 'Dhaka, Bangladesh'}`,
-    `Try asking about a specific project, skills, CGPA/education, research papers, experience, certificates, or resume!`,
-  ].join('\n');
+  // 8. Smart live summary fallback
+  return {
+    text: [
+      `${name} — ${profile?.professionalTitle || 'EEE Student'} at ${profile?.university || 'AIUB'} (CGPA: ${profile?.cgpa || 'N/A'}).`,
+      `• Projects (${pubProjects.length}): ${pubProjects.slice(0, 3).map((p) => p.title).join(', ') || 'See /projects'}`,
+      `• Core Skills (${pubSkills.length}): ${pubSkills.slice(0, 5).map((s) => s.name).join(', ') || 'See /skills'}`,
+      `• Research (${pubResearch.length}) • Experience (${pubExp.length}) • Live CV: /cv`,
+      `Try asking: "Projects", "CGPA koto?", "Skills & Tools", "Research papers", "CV dao", or "Contact"!`,
+    ].join('\n'),
+    suggestedRoute: '/cv',
+    suggestedLabel: 'Open Live CV',
+  };
+}
+
+export function answerFromPortfolio(rawQuery: string, data: PortfolioSnapshot): string {
+  return answerFromPortfolioRich(rawQuery, data).text;
 }

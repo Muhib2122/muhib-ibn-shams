@@ -4,13 +4,19 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Send, Bot, User, Sparkles, Loader2, RefreshCw } from 'lucide-react';
-import { answerFromPortfolio } from '../../utils/portfolioChatEngine';
+import { Link } from 'react-router-dom';
+import { X, Send, Bot, User, Sparkles, Loader2, RefreshCw, ArrowUpRight, Zap } from 'lucide-react';
+import {
+  answerFromPortfolioRich,
+  type ChatContextMemory,
+} from '../../utils/portfolioChatEngine';
 import { useChatbotContextSync } from '../../services/chatbotSyncService';
 
 interface Message {
   role: 'user' | 'model';
   text: string;
+  suggestedRoute?: string;
+  suggestedLabel?: string;
 }
 
 const QUICK_PROMPTS = [
@@ -18,7 +24,8 @@ const QUICK_PROMPTS = [
   'Projects',
   'Skills & Tools',
   'Research & CGPA',
-  'Contact & CV',
+  'Live CV / PDF',
+  'Contact',
 ];
 
 export default function GeminiChatbot() {
@@ -26,6 +33,7 @@ export default function GeminiChatbot() {
     snapshot,
     summary,
     contextVersion,
+    lastSyncedAt,
     isSyncing,
     stats,
     forceSync,
@@ -33,27 +41,57 @@ export default function GeminiChatbot() {
 
   const [isOpen, setIsOpen] = useState(false);
   const [hasUserInteracted, setHasUserInteracted] = useState(false);
+  const [geminiEnabled, setGeminiEnabled] = useState<boolean>(false);
+  const [memory, setMemory] = useState<ChatContextMemory>({});
   const [messages, setMessages] = useState<Message[]>(() => [
     {
       role: 'model',
-      text: `Hello! I am ${stats.profileName}'s AI EEE Assistant, synchronized live with his portfolio (${stats.publishedProjects} projects, ${stats.publishedSkills} skills). Ask me anything about his work, CGPA, research, or contact details!`,
+      text: `Hello! I am ${stats.profileName}'s live-synced EEE Assistant (${stats.publishedProjects} projects, ${stats.publishedSkills} skills, ${stats.publishedResearch} papers).\nAsk in English or Banglish — instant answers with zero API wait!`,
+      suggestedRoute: '/cv',
+      suggestedLabel: 'Open Live CV',
     },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Keep initial welcome greeting aligned with latest profile/project counts before first user message
+  // Detect once whether optional external Gemini API is configured so zero-API mode answers instantaneously
+  useEffect(() => {
+    let active = true;
+    fetch('/api/health')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && typeof data?.geminiConfigured === 'boolean') {
+          setGeminiEnabled(data.geminiConfigured);
+        }
+      })
+      .catch(() => {
+        if (active) setGeminiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Keep welcome greeting synced live with latest Firestore CMS counts
   useEffect(() => {
     if (!hasUserInteracted) {
       setMessages([
         {
           role: 'model',
-          text: `Hello! I am ${stats.profileName}'s AI EEE Assistant, synchronized live with his portfolio (${stats.publishedProjects} projects, ${stats.publishedSkills} skills). Ask me anything about his work, CGPA, research, or contact details!`,
+          text: `Hello! I am ${stats.profileName}'s live-synced EEE Assistant (${stats.publishedProjects} projects, ${stats.publishedSkills} skills, ${stats.publishedResearch} papers).\nAsk in English or Banglish — instant answers synced with every Admin CMS update!`,
+          suggestedRoute: '/cv',
+          suggestedLabel: 'Open Live CV',
         },
       ]);
     }
-  }, [hasUserInteracted, stats.profileName, stats.publishedProjects, stats.publishedSkills]);
+  }, [
+    hasUserInteracted,
+    stats.profileName,
+    stats.publishedProjects,
+    stats.publishedSkills,
+    stats.publishedResearch,
+  ]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -75,37 +113,62 @@ export default function GeminiChatbot() {
     setLoading(true);
 
     try {
-      const history = messages.slice(1).map((m) => ({
-        role: m.role,
-        parts: [{ text: m.text }],
-      }));
+      // If optional Gemini API is configured on Vercel, try it first; otherwise run instant enhanced local engine
+      if (geminiEnabled) {
+        const history = messages.slice(1).map((m) => ({
+          role: m.role,
+          parts: [{ text: m.text }],
+        }));
 
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: cleanMsg,
-          history,
-          portfolioSummary: summary,
-          contextVersion,
-        }),
-      });
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: cleanMsg,
+            history,
+            portfolioSummary: summary,
+            contextVersion,
+          }),
+        });
 
-      const contentType = res.headers.get('content-type') || '';
-      if (contentType.includes('application/json')) {
-        const data = await res.json();
-        if (res.ok && data?.text) {
-          setMessages([...newMessages, { role: 'model', text: data.text }]);
-          return;
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await res.json();
+          if (res.ok && data?.text) {
+            setMessages([...newMessages, { role: 'model', text: data.text }]);
+            return;
+          }
         }
       }
 
-      // Live synchronized portfolio Q&A fallback when external AI key is unavailable
-      const fallbackReply = answerFromPortfolio(cleanMsg, snapshot);
-      setMessages([...newMessages, { role: 'model', text: fallbackReply }]);
+      // Zero-API enhanced live portfolio AI reply (instant, multi-intent, Banglish-aware, follow-up memory)
+      const rich = answerFromPortfolioRich(cleanMsg, snapshot, memory);
+      if (rich.matchedProjectSlug || rich.matchedTopic) {
+        setMemory((prev) => ({
+          lastProjectSlug: rich.matchedProjectSlug || prev.lastProjectSlug,
+          lastTopic: rich.matchedTopic || prev.lastTopic,
+        }));
+      }
+      setMessages([
+        ...newMessages,
+        {
+          role: 'model',
+          text: rich.text,
+          suggestedRoute: rich.suggestedRoute,
+          suggestedLabel: rich.suggestedLabel,
+        },
+      ]);
     } catch {
-      const fallbackReply = answerFromPortfolio(cleanMsg, snapshot);
-      setMessages([...newMessages, { role: 'model', text: fallbackReply }]);
+      const rich = answerFromPortfolioRich(cleanMsg, snapshot, memory);
+      setMessages([
+        ...newMessages,
+        {
+          role: 'model',
+          text: rich.text,
+          suggestedRoute: rich.suggestedRoute,
+          suggestedLabel: rich.suggestedLabel,
+        },
+      ]);
     } finally {
       setLoading(false);
     }
@@ -124,33 +187,37 @@ export default function GeminiChatbot() {
       {!isOpen ? (
         <button
           onClick={() => setIsOpen(true)}
-          className="flex items-center space-x-2 px-4 sm:px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-600 text-white text-sm font-semibold shadow-2xl hover:from-blue-500 hover:to-cyan-500 transition-colors"
+          className="flex items-center space-x-2 px-4 sm:px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-600 text-white text-sm font-semibold shadow-2xl hover:from-blue-500 hover:to-cyan-500 transition-colors keep-white"
         >
           <Sparkles className="w-4 h-4" />
           <span>Ask AI</span>
         </button>
       ) : (
-        <div className="w-[340px] sm:w-[400px] h-[520px] rounded-3xl bg-gray-900/98 border border-gray-800 shadow-2xl flex flex-col overflow-hidden">
+        <div className="w-[340px] sm:w-[410px] h-[540px] rounded-3xl bg-gray-900 border border-gray-800 shadow-2xl flex flex-col overflow-hidden keep-white">
           <div className="p-4 bg-gray-950 border-b border-gray-800 flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="w-9 h-9 rounded-xl bg-blue-600/25 border border-blue-500/30 flex items-center justify-center text-blue-400">
                 <Bot className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-sm">
-                  {stats.profileName.split(' ')[0] || 'Muhib'}'s EEE AI Assistant
+                <h3 className="font-bold text-white text-sm flex items-center gap-1.5">
+                  <span>{stats.profileName.split(' ')[0] || 'Muhib'}&rsquo;s Assistant</span>
+                  <span className="inline-flex items-center gap-0.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                    <Zap className="w-2.5 h-2.5" />
+                    {geminiEnabled ? 'Gemini' : 'Live'}
+                  </span>
                 </h3>
                 <button
                   type="button"
                   onClick={() => void forceSync()}
                   className="text-[10px] font-mono text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition-colors"
-                  title="Synchronize latest PortfolioContext now"
+                  title={`Digest: ${contextVersion} • Synced ${new Date(lastSyncedAt).toLocaleTimeString()}`}
                 >
                   <RefreshCw className={`w-2.5 h-2.5 ${isSyncing ? 'animate-spin' : ''}`} />
                   <span>
                     {isSyncing
-                      ? 'Syncing PortfolioContext...'
-                      : `Synced • ${stats.publishedProjects} Projects • ${stats.publishedSkills} Skills`}
+                      ? 'Syncing...'
+                      : `${contextVersion} • ${stats.publishedProjects}P • ${stats.publishedSkills}S • ${stats.publishedResearch}R`}
                   </span>
                 </button>
               </div>
@@ -181,14 +248,26 @@ export default function GeminiChatbot() {
                 >
                   {m.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                 </div>
-                <div
-                  className={`max-w-[78%] p-3.5 rounded-2xl leading-relaxed whitespace-pre-line break-words ${
-                    m.role === 'user'
-                      ? 'bg-blue-600 text-white rounded-tr-none'
-                      : 'bg-gray-800 text-gray-200 border border-gray-700 rounded-tl-none font-light'
-                  }`}
-                >
-                  {m.text}
+                <div className="max-w-[78%] space-y-1.5">
+                  <div
+                    className={`p-3.5 rounded-2xl leading-relaxed whitespace-pre-line break-words ${
+                      m.role === 'user'
+                        ? 'bg-blue-600 text-white rounded-tr-none'
+                        : 'bg-gray-800 text-gray-100 border border-gray-700 rounded-tl-none font-light'
+                    }`}
+                  >
+                    {m.text}
+                  </div>
+                  {m.role === 'model' && m.suggestedRoute && m.suggestedLabel && (
+                    <Link
+                      to={m.suggestedRoute}
+                      onClick={() => setIsOpen(false)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/35 text-[11px] font-mono text-blue-300 transition-colors"
+                    >
+                      <span>{m.suggestedLabel}</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}
@@ -207,7 +286,7 @@ export default function GeminiChatbot() {
           </div>
 
           {/* Quick Prompt Suggestions */}
-          <div className="px-3 py-2 bg-gray-950/90 border-t border-gray-800/80 flex items-center gap-1.5 overflow-x-auto">
+          <div className="px-3 py-2 bg-gray-950 border-t border-gray-800/80 flex items-center gap-1.5 overflow-x-auto">
             {QUICK_PROMPTS.map((chip) => (
               <button
                 key={chip}
@@ -227,7 +306,7 @@ export default function GeminiChatbot() {
           >
             <input
               type="text"
-              placeholder="Ask about Muhib's projects, skills, CV..."
+              placeholder="Ask in English or Banglish..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
               className="flex-1 px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-800 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-blue-500"
