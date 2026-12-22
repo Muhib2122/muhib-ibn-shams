@@ -67,7 +67,7 @@ export default function Home() {
   return (
     <div className="relative overflow-hidden">
       {/* Hero Section floating over persistent full-viewport 24-Model 3D Studio */}
-      <section className="relative min-h-[88vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-20">
+      <section className="relative min-h-[82vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-10 pb-28 sm:pt-14 sm:pb-28">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{ background: heroGradient }}
@@ -77,14 +77,14 @@ export default function Home() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 max-w-5xl mx-auto text-center space-y-8"
+          className="relative z-10 max-w-5xl mx-auto text-center space-y-5 sm:space-y-6"
         >
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-3">
             {portraitSrc && (
               <motion.div
                 whileHover={{ scale: 1.07, rotateZ: 1.5 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-blue-500/50 shadow-xl"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-blue-500/50 shadow-xl"
               >
                 <img
                   src={portraitSrc}
@@ -93,7 +93,7 @@ export default function Home() {
                 />
               </motion.div>
             )}
-            <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-gray-950/85 border border-blue-500/40 text-blue-400 text-xs font-mono tracking-wide">
+            <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-gray-950/85 border border-blue-500/40 text-blue-400 text-xs font-mono tracking-wide">
               <Cpu className="w-4 h-4" />
               <span>
                 {homeCustom?.customKicker?.trim() ||
@@ -103,7 +103,7 @@ export default function Home() {
           </div>
 
           <h1
-            className={`text-5xl sm:text-7xl lg:text-8xl font-extrabold tracking-tight text-white drop-shadow-lg ${headingEffectClass}`}
+            className={`text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white drop-shadow-lg ${headingEffectClass}`}
             style={headingStyle}
           >
             {homeCustom?.customHeading?.trim() ||

@@ -44,8 +44,9 @@ export default function PublicLayout() {
   );
   const [inspectMode, setInspectMode] = useState(false);
 
+  const isCvRoute = location.pathname === '/cv';
   const show3d =
-    hero?.enable3d !== false && siteSettings?.enable3dBackground !== false;
+    !isCvRoute && hero?.enable3d !== false && siteSettings?.enable3dBackground !== false;
 
   // Sync default 3D apparatus when navigating across pages & scroll to top smoothly
   useEffect(() => {

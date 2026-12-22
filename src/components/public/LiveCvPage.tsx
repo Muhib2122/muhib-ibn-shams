@@ -63,15 +63,15 @@ export default function LiveCvPage() {
   return (
     <div className="relative py-12 sm:py-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
       {/* Top Action Bar (hidden when printing) */}
-      <div className="print:hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 rounded-3xl bg-gray-950/90 border border-gray-800 shadow-2xl">
+      <div className="print:hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl keep-white">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-            <Link to="/" className="inline-flex items-center gap-1 text-gray-400 hover:text-white">
+            <Link to="/" className="inline-flex items-center gap-1 text-slate-300 hover:text-white">
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Portfolio</span>
             </Link>
-            <span className="text-gray-600">/</span>
-            <span className="inline-flex items-center gap-1.5 text-emerald-400">
+            <span className="text-slate-500">/</span>
+            <span className="inline-flex items-center gap-1.5 text-emerald-300">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Live Auto-Synced CV ({cvDigest})</span>
             </span>
@@ -79,7 +79,7 @@ export default function LiveCvPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
             Interactive Resume / CV
           </h1>
-          <p className="text-xs text-gray-400 font-mono">
+          <p className="text-xs text-slate-300 font-mono">
             Auto-compiled from live CMS data: {counts.projects} projects • {counts.skills} skills • {counts.research} papers • {counts.experience} roles
           </p>
         </div>
@@ -102,9 +102,9 @@ export default function LiveCvPage() {
               href={resume.resumeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 text-gray-200 border border-gray-700 text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-sm font-medium transition-colors"
             >
-              <FileText className="w-4 h-4 text-cyan-400" />
+              <FileText className="w-4 h-4 text-cyan-300" />
               <span>Uploaded PDF</span>
             </a>
           )}
@@ -112,9 +112,9 @@ export default function LiveCvPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 text-gray-200 border border-gray-700 text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-sm font-medium transition-colors"
           >
-            <Printer className="w-4 h-4 text-gray-300" />
+            <Printer className="w-4 h-4 text-slate-200" />
             <span>Print</span>
           </button>
 
