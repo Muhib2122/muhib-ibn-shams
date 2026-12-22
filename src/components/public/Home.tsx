@@ -67,7 +67,7 @@ export default function Home() {
   return (
     <div className="relative overflow-hidden">
       {/* Hero Section floating over persistent full-viewport 24-Model 3D Studio */}
-      <section className="relative min-h-[82vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-10 pb-28 sm:pt-14 sm:pb-28">
+      <section className="relative min-h-[76vh] flex items-start sm:items-center justify-center px-4 sm:px-6 lg:px-8 pt-6 pb-28 sm:pt-8 sm:pb-32">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{ background: heroGradient }}
@@ -77,14 +77,14 @@ export default function Home() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 max-w-5xl mx-auto text-center space-y-5 sm:space-y-6"
+          className="relative z-10 max-w-5xl mx-auto text-center space-y-4 sm:space-y-4"
         >
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-2.5">
             {portraitSrc && (
               <motion.div
                 whileHover={{ scale: 1.07, rotateZ: 1.5 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-blue-500/50 shadow-xl"
+                className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-blue-500/50 shadow-xl"
               >
                 <img
                   src={portraitSrc}
@@ -113,7 +113,7 @@ export default function Home() {
           </h1>
 
           <p
-            className={`text-lg sm:text-2xl font-medium text-blue-400 font-mono tracking-tight ${subheadingEffectClass}`}
+            className={`text-base sm:text-xl font-medium text-blue-400 font-mono tracking-tight ${subheadingEffectClass}`}
             style={subheadingStyle}
           >
             {homeCustom?.customSubheading?.trim() ||
@@ -123,7 +123,7 @@ export default function Home() {
           </p>
 
           <p
-            className={`max-w-3xl mx-auto text-base sm:text-lg text-gray-300 leading-relaxed font-light ${bodyEffectClass}`}
+            className={`max-w-3xl mx-auto text-sm sm:text-base text-gray-300 leading-relaxed font-light ${bodyEffectClass}`}
             style={bodyStyle}
           >
             {hero?.description ||
@@ -149,10 +149,10 @@ export default function Home() {
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
             <Link
               to={primaryRoute}
-              className="w-full sm:w-auto inline-flex items-center justify-center space-x-3 px-8 py-4 rounded-2xl text-white font-semibold shadow-xl transition-all transform hover:-translate-y-0.5 keep-white"
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-3 rounded-2xl text-white font-semibold shadow-xl transition-all transform hover:-translate-y-0.5 keep-white"
               style={{
                 background: `linear-gradient(90deg, ${accentHex}, #06b6d4)`,
               }}
@@ -163,7 +163,7 @@ export default function Home() {
 
             <Link
               to="/user-panel"
-              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-4 rounded-2xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 font-semibold transition-all shadow-lg"
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-2xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 font-semibold transition-all shadow-lg"
             >
               <Compass className="w-5 h-5" />
               <span>3D User Panel (24 Scenes)</span>
@@ -172,7 +172,7 @@ export default function Home() {
             {resume?.published !== false && (
               <Link
                 to="/cv"
-                className="w-full sm:w-auto inline-flex items-center justify-center space-x-3 px-8 py-4 rounded-2xl bg-gray-900/90 hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-700/80 font-semibold transition-all shadow-lg"
+                className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-3 rounded-2xl bg-gray-900/90 hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-700/80 font-semibold transition-all shadow-lg"
               >
                 <Download className="w-5 h-5 text-blue-400" />
                 <span>{hero?.secondaryCtaText || 'Download CV'}</span>
