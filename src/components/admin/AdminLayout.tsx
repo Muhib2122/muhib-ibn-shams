@@ -40,6 +40,11 @@ import { usePortfolio } from '../../context/PortfolioContext';
 import { useChatbotContextSync } from '../../services/chatbotSyncService';
 import { useLiveCvSync } from '../../services/cvSyncService';
 import { resolveThemeMode, ThemeMode } from '../../utils/themeUtils';
+import {
+  APP_PANEL_MODE,
+  getPublicHomeHref,
+  getPublicUserPanelHref,
+} from '../../utils/panelUrls';
 
 export default function AdminLayout() {
   const { user, logoutAdmin, siteSettings, updateSiteSettings, messages, syncProposals } = usePortfolio();
@@ -283,28 +288,50 @@ export default function AdminLayout() {
               role="navigation"
               aria-label="Panel Switcher"
             >
-              <Link
-                to="/user-panel"
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white hover:bg-gray-800 transition-colors whitespace-nowrap"
-                title="Switch to 3D Interactive User Panel"
-              >
-                <Compass className="w-3.5 h-3.5 text-cyan-400" />
-                <span>User Panel</span>
-              </Link>
+              {APP_PANEL_MODE === 'admin' ? (
+                <a
+                  href={getPublicUserPanelHref()}
+                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white hover:bg-gray-800 transition-colors whitespace-nowrap"
+                  title="Open Separate 3D User Panel Website"
+                >
+                  <Compass className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>User Panel</span>
+                </a>
+              ) : (
+                <Link
+                  to="/user-panel"
+                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white hover:bg-gray-800 transition-colors whitespace-nowrap"
+                  title="Switch to 3D Interactive User Panel"
+                >
+                  <Compass className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>User Panel</span>
+                </Link>
+              )}
               <span className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm keep-white whitespace-nowrap">
                 <Shield className="w-3.5 h-3.5" />
                 <span>Admin Panel</span>
               </span>
             </div>
 
-            <Link
-              to="/"
-              className="hidden xl:inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-gray-950 hover:bg-gray-800 text-gray-300 hover:text-white border border-gray-800 text-xs font-semibold transition-all whitespace-nowrap"
-              title="Open Public Home Page"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
-              <span>Home</span>
-            </Link>
+            {APP_PANEL_MODE === 'admin' ? (
+              <a
+                href={getPublicHomeHref()}
+                className="hidden xl:inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-gray-950 hover:bg-gray-800 text-gray-300 hover:text-white border border-gray-800 text-xs font-semibold transition-all whitespace-nowrap"
+                title="Open Public Portfolio Website"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
+                <span>Public Site</span>
+              </a>
+            ) : (
+              <Link
+                to="/"
+                className="hidden xl:inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-gray-950 hover:bg-gray-800 text-gray-300 hover:text-white border border-gray-800 text-xs font-semibold transition-all whitespace-nowrap"
+                title="Open Public Home Page"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
+                <span>Home</span>
+              </Link>
+            )}
           </div>
         </header>
 

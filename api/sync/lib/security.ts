@@ -98,6 +98,12 @@ export function resolveSiteBaseUrl(reqOrigin?: string): string {
   return 'http://localhost:3000';
 }
 
+export function resolveAdminBaseUrl(reqOrigin?: string): string {
+  const configured = process.env.ADMIN_APP_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, '');
+  return resolveSiteBaseUrl(reqOrigin);
+}
+
 export function verifyBearerSecret(authHeader: string | undefined, expected: string | undefined): boolean {
   if (!expected || !authHeader) return false;
   const match = authHeader.match(/^Bearer\s+(.+)$/i);

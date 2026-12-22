@@ -5,6 +5,7 @@
 
 import {
   isValidEmail,
+  resolveAdminBaseUrl,
   resolveSiteBaseUrl,
   signSyncActionToken,
 } from './lib/security.js';
@@ -58,6 +59,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
 
     const originHeader = Array.isArray(req.headers?.origin) ? req.headers?.origin[0] : req.headers?.origin;
     const baseUrl = resolveSiteBaseUrl(originHeader);
+    const adminBaseUrl = resolveAdminBaseUrl(originHeader);
 
     const list: IncomingProposal[] = isTest
       ? [
@@ -108,7 +110,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         diffFields: Array.isArray(p.diffFields) ? p.diffFields.map(String) : undefined,
         approveUrl: `${baseUrl}/api/sync/confirm?token=${encodeURIComponent(approveTok)}`,
         rejectUrl: `${baseUrl}/api/sync/confirm?token=${encodeURIComponent(rejectTok)}`,
-        reviewCenterUrl: `${baseUrl}/admin/sync`,
+        reviewCenterUrl: `${adminBaseUrl}/admin/sync`,
       };
     });
 

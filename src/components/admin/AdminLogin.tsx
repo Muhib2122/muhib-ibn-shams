@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Shield, Lock, ArrowLeft, AlertCircle } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
+import { APP_PANEL_MODE, getPublicHomeHref } from '../../utils/panelUrls';
 
 export default function AdminLogin() {
   const { loginAdmin, user } = usePortfolio();
@@ -17,6 +18,7 @@ export default function AdminLogin() {
 
   const rawNext = searchParams.get('next') || '/admin/dashboard';
   const safeNext = rawNext.startsWith('/admin') ? rawNext : '/admin/dashboard';
+  const publicHome = getPublicHomeHref();
 
   const handleLogin = async () => {
     setLoading(true);
@@ -46,12 +48,21 @@ export default function AdminLogin() {
             >
               Go to Dashboard
             </Link>
-            <Link
-              to="/"
-              className="flex-1 py-3 rounded-xl bg-gray-800 text-gray-200 font-semibold hover:bg-gray-700 transition-all text-center"
-            >
-              Home
-            </Link>
+            {APP_PANEL_MODE === 'admin' ? (
+              <a
+                href={publicHome}
+                className="flex-1 py-3 rounded-xl bg-gray-800 text-gray-200 font-semibold hover:bg-gray-700 transition-all text-center"
+              >
+                Public Site
+              </a>
+            ) : (
+              <Link
+                to="/"
+                className="flex-1 py-3 rounded-xl bg-gray-800 text-gray-200 font-semibold hover:bg-gray-700 transition-all text-center"
+              >
+                Home
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -62,10 +73,17 @@ export default function AdminLogin() {
     <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
       <div className="max-w-md w-full p-8 rounded-3xl bg-gray-900 border border-gray-800/80 shadow-2xl space-y-8">
         <div className="flex items-center justify-between">
-          <Link to="/" className="text-sm text-gray-400 hover:text-white inline-flex items-center space-x-1">
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Portfolio</span>
-          </Link>
+          {APP_PANEL_MODE === 'admin' ? (
+            <a href={publicHome} className="text-sm text-gray-400 hover:text-white inline-flex items-center space-x-1">
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Portfolio</span>
+            </a>
+          ) : (
+            <Link to="/" className="text-sm text-gray-400 hover:text-white inline-flex items-center space-x-1">
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Portfolio</span>
+            </Link>
+          )}
           <span className="text-xs font-mono text-blue-400 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20">
             Secure CMS
           </span>

@@ -9,7 +9,7 @@ rules_version = '2';
 //     writable ONLY by the verified portfolio admin (`isAdmin()`).
 //   - Admin authority comes exclusively from Firebase Auth custom claims
 //     (`request.auth.token.admin == true`) OR the verified bootstrap owner
-//     email (`aiub.muhib@gmail.com` with `email_verified == true`).
+//     email (`aiub58muhib@gmail.com` with `email_verified == true`).
 //     Never derived from client-supplied document data.
 //
 // Collection: profile/{docId}
@@ -145,7 +145,7 @@ service cloud.firestore {
           request.auth.token.email_verified == true &&
           'email' in request.auth.token &&
           request.auth.token.email is string &&
-          request.auth.token.email.lower() in ['aiub.muhib@gmail.com']
+          request.auth.token.email.lower() in ['aiub58muhib@gmail.com']
         )
       );
     }

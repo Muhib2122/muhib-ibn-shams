@@ -5,7 +5,7 @@
 
 import {
   escapeHtml,
-  resolveSiteBaseUrl,
+  resolveAdminBaseUrl,
   verifySyncActionToken,
 } from './lib/security.js';
 
@@ -114,8 +114,8 @@ export default function handler(req: VercelReq, res: VercelRes) {
   // POST completes verification and redirects into authenticated Admin Sync Center to commit atomically to Firestore.
   if (req.method === 'POST') {
     const originHeader = Array.isArray(req.headers?.origin) ? req.headers?.origin[0] : req.headers?.origin;
-    const baseUrl = resolveSiteBaseUrl(originHeader);
-    const targetUrl = `${baseUrl}/admin/sync?proposal=${encodeURIComponent(
+    const adminBaseUrl = resolveAdminBaseUrl(originHeader);
+    const targetUrl = `${adminBaseUrl}/admin/sync?proposal=${encodeURIComponent(
       payload.proposalId
     )}&decision=${encodeURIComponent(payload.action)}&verified=1`;
     res.setHeader('Location', targetUrl);

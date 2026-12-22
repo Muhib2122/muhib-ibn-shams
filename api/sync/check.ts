@@ -4,6 +4,7 @@
  */
 
 import {
+  resolveAdminBaseUrl,
   resolveSiteBaseUrl,
   signSyncActionToken,
   verifyBearerSecret,
@@ -234,6 +235,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
 
   const originHeader = Array.isArray(req.headers?.origin) ? req.headers?.origin[0] : req.headers?.origin;
   const baseUrl = resolveSiteBaseUrl(originHeader);
+  const adminBaseUrl = resolveAdminBaseUrl(originHeader);
 
   let emailResult: { status: string; provider: string; error?: string } = {
     status: 'skipped',
@@ -265,7 +267,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         diffFields: item.diffFields,
         approveUrl: `${baseUrl}/api/sync/confirm?token=${encodeURIComponent(approveTok)}`,
         rejectUrl: `${baseUrl}/api/sync/confirm?token=${encodeURIComponent(rejectTok)}`,
-        reviewCenterUrl: `${baseUrl}/admin/sync`,
+        reviewCenterUrl: `${adminBaseUrl}/admin/sync`,
       };
     });
 

@@ -32,7 +32,7 @@ const DEFAULT_SYNC_SETTINGS: SyncSettingsData = {
   researchgateUrl: 'https://www.researchgate.net',
   orcidId: '',
   authorQuery: 'Muhib Ibn Shams AIUB',
-  notificationEmail: 'aiub.muhib@gmail.com',
+  notificationEmail: 'aiub58muhib@gmail.com',
   schedule: 'daily',
   requireEmailConfirmation: true,
 };
@@ -69,11 +69,11 @@ export default function AdminSyncCenter() {
   useEffect(() => {
     setForm({
       ...DEFAULT_SYNC_SETTINGS,
-      notificationEmail: profile?.email || DEFAULT_SYNC_SETTINGS.notificationEmail,
       authorQuery: profile?.fullName ? `${profile.fullName} AIUB` : DEFAULT_SYNC_SETTINGS.authorQuery,
       ...(syncSettings || {}),
+      notificationEmail: syncSettings?.notificationEmail || DEFAULT_SYNC_SETTINGS.notificationEmail,
     });
-  }, [syncSettings, profile?.email, profile?.fullName]);
+  }, [syncSettings, profile?.fullName]);
 
   const highlightedProposalId = searchParams.get('proposal');
   const highlightedDecision = searchParams.get('decision');

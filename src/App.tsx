@@ -46,6 +46,11 @@ import AdminSettings from './components/admin/AdminSettings';
 import AdminImport from './components/admin/AdminImport';
 import AdminSectionStudio from './components/admin/AdminSectionStudio';
 import AdminSyncCenter from './components/admin/AdminSyncCenter';
+import {
+  ADMIN_PANEL_URL,
+  APP_PANEL_MODE,
+  PUBLIC_PANEL_URL,
+} from './utils/panelUrls';
 
 function ChatbotContextSyncBridge() {
   useChatbotContextSync();
@@ -62,74 +67,137 @@ function ThemeSyncBridge() {
   return null;
 }
 
-const DEFAULT_PANEL = (import.meta.env.VITE_APP_PANEL || 'all').toLowerCase();
+function ExternalRedirect({ to, label }: { to: string; label: string }) {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+
+  return (
+    <div className="min-h-screen bg-gray-950 text-gray-200 flex items-center justify-center p-6">
+      <div className="text-center space-y-3">
+        <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-sm font-mono text-gray-400">Redirecting to {label}...</p>
+        <a href={to} className="text-xs font-mono text-blue-400 hover:underline break-all">
+          {to}
+        </a>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
-  const indexElement =
-    DEFAULT_PANEL === 'admin' ? (
-      <Navigate to="/admin/dashboard" replace />
-    ) : DEFAULT_PANEL === 'user-panel' ? (
-      <Navigate to="/user-panel" replace />
-    ) : (
-      <Home />
-    );
-
   return (
     <PortfolioProvider>
       <ThemeSyncBridge />
-      <ChatbotContextSyncBridge />
+      {APP_PANEL_MODE !== 'admin' && <ChatbotContextSyncBridge />}
       <BrowserRouter>
-        <Routes>
-          {/* Public Website Routes */}
-          <Route path="/" element={<PublicLayout />}>
-            <Route index element={indexElement} />
-            <Route path="about" element={<About />} />
-            <Route path="education" element={<Education />} />
-            <Route path="skills" element={<Skills />} />
-            <Route path="projects" element={<Projects />} />
-            <Route path="projects/:slug" element={<ProjectDetail />} />
-            <Route path="research" element={<Research />} />
-            <Route path="experience" element={<Experience />} />
-            <Route path="achievements" element={<Achievements />} />
-            <Route path="contact" element={<Contact />} />
-            <Route path="cv" element={<LiveCvPage />} />
-            <Route path="user-panel" element={<UserPanel />} />
-          </Route>
+        {APP_PANEL_MODE === 'admin' ? (
+          <Routes>
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route
+              path="/admin"
+              element={
+                <RequireAdmin>
+                  <AdminLayout />
+                </RequireAdmin>
+              }
+            >
+              <Route path="dashboard" element={<AdminOverview />} />
+              <Route path="profile" element={<AdminProfile />} />
+              <Route path="hero" element={<AdminHero />} />
+              <Route path="education" element={<AdminEducation />} />
+              <Route path="skills" element={<AdminSkills />} />
+              <Route path="projects" element={<AdminProjects />} />
+              <Route path="research" element={<AdminResearch />} />
+              <Route path="experience" element={<AdminExperience />} />
+              <Route path="certificates" element={<AdminCertificates />} />
+              <Route path="achievements" element={<AdminAchievements />} />
+              <Route path="resume" element={<AdminResume />} />
+              <Route path="sync" element={<AdminSyncCenter />} />
+              <Route path="services" element={<AdminServices />} />
+              <Route path="messages" element={<AdminMessages />} />
+              <Route path="social-links" element={<AdminSocialLinks />} />
+              <Route path="import" element={<AdminImport />} />
+              <Route path="settings" element={<AdminSettings />} />
+              <Route path="sections" element={<AdminSectionStudio />} />
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            </Route>
+            <Route path="/cv" element={<ExternalRedirect to={`${PUBLIC_PANEL_URL}/cv`} label="Live CV" />} />
+            <Route path="/user-panel" element={<ExternalRedirect to={`${PUBLIC_PANEL_URL}/user-panel`} label="User Panel" />} />
+            <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+          </Routes>
+        ) : (
+          <Routes>
+            {/* Public Website & 3D User Panel Routes */}
+            <Route path="/" element={<PublicLayout />}>
+              <Route index element={<Home />} />
+              <Route path="about" element={<About />} />
+              <Route path="education" element={<Education />} />
+              <Route path="skills" element={<Skills />} />
+              <Route path="projects" element={<Projects />} />
+              <Route path="projects/:slug" element={<ProjectDetail />} />
+              <Route path="research" element={<Research />} />
+              <Route path="experience" element={<Experience />} />
+              <Route path="achievements" element={<Achievements />} />
+              <Route path="contact" element={<Contact />} />
+              <Route path="cv" element={<LiveCvPage />} />
+              <Route path="user-panel" element={<UserPanel />} />
+            </Route>
 
-          {/* Admin CMS Routes (Protected) */}
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route
-            path="/admin"
-            element={
-              <RequireAdmin>
-                <AdminLayout />
-              </RequireAdmin>
-            }
-          >
-            <Route path="dashboard" element={<AdminOverview />} />
-            <Route path="profile" element={<AdminProfile />} />
-            <Route path="hero" element={<AdminHero />} />
-            <Route path="education" element={<AdminEducation />} />
-            <Route path="skills" element={<AdminSkills />} />
-            <Route path="projects" element={<AdminProjects />} />
-            <Route path="research" element={<AdminResearch />} />
-            <Route path="experience" element={<AdminExperience />} />
-            <Route path="certificates" element={<AdminCertificates />} />
-            <Route path="achievements" element={<AdminAchievements />} />
-            <Route path="resume" element={<AdminResume />} />
-            <Route path="sync" element={<AdminSyncCenter />} />
-            <Route path="services" element={<AdminServices />} />
-            <Route path="messages" element={<AdminMessages />} />
-            <Route path="social-links" element={<AdminSocialLinks />} />
-            <Route path="import" element={<AdminImport />} />
-            <Route path="settings" element={<AdminSettings />} />
-            <Route path="sections" element={<AdminSectionStudio />} />
-            <Route index element={<Navigate to="/admin/dashboard" replace />} />
-          </Route>
+            {APP_PANEL_MODE === 'public' ? (
+              <>
+                <Route
+                  path="/admin/sync"
+                  element={<ExternalRedirect to={`${ADMIN_PANEL_URL}/admin/sync`} label="Admin Sync Center" />}
+                />
+                <Route
+                  path="/admin/*"
+                  element={<ExternalRedirect to={`${ADMIN_PANEL_URL}/admin/dashboard`} label="Admin Panel" />}
+                />
+                <Route
+                  path="/admin"
+                  element={<ExternalRedirect to={`${ADMIN_PANEL_URL}/admin/dashboard`} label="Admin Panel" />}
+                />
+              </>
+            ) : (
+              <>
+                <Route path="/admin/login" element={<AdminLogin />} />
+                <Route
+                  path="/admin"
+                  element={
+                    <RequireAdmin>
+                      <AdminLayout />
+                    </RequireAdmin>
+                  }
+                >
+                  <Route path="dashboard" element={<AdminOverview />} />
+                  <Route path="profile" element={<AdminProfile />} />
+                  <Route path="hero" element={<AdminHero />} />
+                  <Route path="education" element={<AdminEducation />} />
+                  <Route path="skills" element={<AdminSkills />} />
+                  <Route path="projects" element={<AdminProjects />} />
+                  <Route path="research" element={<AdminResearch />} />
+                  <Route path="experience" element={<AdminExperience />} />
+                  <Route path="certificates" element={<AdminCertificates />} />
+                  <Route path="achievements" element={<AdminAchievements />} />
+                  <Route path="resume" element={<AdminResume />} />
+                  <Route path="sync" element={<AdminSyncCenter />} />
+                  <Route path="services" element={<AdminServices />} />
+                  <Route path="messages" element={<AdminMessages />} />
+                  <Route path="social-links" element={<AdminSocialLinks />} />
+                  <Route path="import" element={<AdminImport />} />
+                  <Route path="settings" element={<AdminSettings />} />
+                  <Route path="sections" element={<AdminSectionStudio />} />
+                  <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                </Route>
+              </>
+            )}
 
-          {/* Catch all */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            {/* Catch all */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        )}
       </BrowserRouter>
     </PortfolioProvider>
   );

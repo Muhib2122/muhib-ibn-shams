@@ -8,6 +8,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, Shield, Cpu, Download, Compass } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { resolveAccentHex, resolveThemeMode } from '../../utils/themeUtils';
+import { APP_PANEL_MODE, getAdminDashboardHref } from '../../utils/panelUrls';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -31,7 +32,12 @@ export default function Navbar() {
   ];
 
   const isUserHub = location.pathname === '/user-panel';
-  const adminTarget = isAdmin ? '/admin/dashboard' : '/admin/login';
+  const isExternalAdmin = APP_PANEL_MODE === 'public';
+  const adminTarget = isExternalAdmin
+    ? getAdminDashboardHref()
+    : isAdmin
+    ? '/admin/dashboard'
+    : '/admin/login';
 
   return (
     <header
@@ -124,17 +130,31 @@ export default function Navbar() {
                 <Compass className="w-3.5 h-3.5" />
                 <span>User Panel</span>
               </Link>
-              <Link
-                to={adminTarget}
-                className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                  isDay
-                    ? 'text-slate-600 hover:text-slate-900 hover:bg-white'
-                    : 'text-gray-300 hover:text-white hover:bg-gray-800'
-                }`}
-              >
-                <Shield className="w-3.5 h-3.5" />
-                <span>Admin Panel</span>
-              </Link>
+              {isExternalAdmin ? (
+                <a
+                  href={adminTarget}
+                  className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+                    isDay
+                      ? 'text-slate-600 hover:text-slate-900 hover:bg-white'
+                      : 'text-gray-300 hover:text-white hover:bg-gray-800'
+                  }`}
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>Admin Panel</span>
+                </a>
+              ) : (
+                <Link
+                  to={adminTarget}
+                  className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+                    isDay
+                      ? 'text-slate-600 hover:text-slate-900 hover:bg-white'
+                      : 'text-gray-300 hover:text-white hover:bg-gray-800'
+                  }`}
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>Admin Panel</span>
+                </Link>
+              )}
             </div>
           </div>
 
@@ -151,13 +171,23 @@ export default function Navbar() {
             >
               <Compass className="w-5 h-5" />
             </Link>
-            <Link
-              to={adminTarget}
-              className="sm:hidden p-2 rounded-lg bg-gray-900 text-gray-300 border border-gray-800"
-              title="Admin Panel"
-            >
-              <Shield className="w-5 h-5" />
-            </Link>
+            {isExternalAdmin ? (
+              <a
+                href={adminTarget}
+                className="sm:hidden p-2 rounded-lg bg-gray-900 text-gray-300 border border-gray-800"
+                title="Admin Panel"
+              >
+                <Shield className="w-5 h-5" />
+              </a>
+            ) : (
+              <Link
+                to={adminTarget}
+                className="sm:hidden p-2 rounded-lg bg-gray-900 text-gray-300 border border-gray-800"
+                title="Admin Panel"
+              >
+                <Shield className="w-5 h-5" />
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
@@ -187,18 +217,33 @@ export default function Navbar() {
               <Compass className="w-4 h-4" />
               <span>User Panel</span>
             </Link>
-            <Link
-              to={adminTarget}
-              onClick={() => setIsOpen(false)}
-              className={`flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl border text-sm font-semibold ${
-                isDay
-                  ? 'bg-slate-100 text-slate-800 border-slate-300'
-                  : 'bg-gray-900 text-gray-200 border-gray-800'
-              }`}
-            >
-              <Shield className="w-4 h-4 text-blue-500" />
-              <span>Admin Panel</span>
-            </Link>
+            {isExternalAdmin ? (
+              <a
+                href={adminTarget}
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl border text-sm font-semibold ${
+                  isDay
+                    ? 'bg-slate-100 text-slate-800 border-slate-300'
+                    : 'bg-gray-900 text-gray-200 border-gray-800'
+                }`}
+              >
+                <Shield className="w-4 h-4 text-blue-500" />
+                <span>Admin Panel</span>
+              </a>
+            ) : (
+              <Link
+                to={adminTarget}
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl border text-sm font-semibold ${
+                  isDay
+                    ? 'bg-slate-100 text-slate-800 border-slate-300'
+                    : 'bg-gray-900 text-gray-200 border-gray-800'
+                }`}
+              >
+                <Shield className="w-4 h-4 text-blue-500" />
+                <span>Admin Panel</span>
+              </Link>
+            )}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">

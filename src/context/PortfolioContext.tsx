@@ -715,7 +715,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           researchgateUrl: '',
           orcidId: '',
           authorQuery: '',
-          notificationEmail: profile?.email || 'aiub.muhib@gmail.com',
+          notificationEmail: 'aiub58muhib@gmail.com',
           schedule: 'daily',
           requireEmailConfirmation: true,
           ...(syncSettings || {}),

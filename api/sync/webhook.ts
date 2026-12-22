@@ -4,6 +4,7 @@
  */
 
 import {
+  resolveAdminBaseUrl,
   resolveSiteBaseUrl,
   signSyncActionToken,
   verifyBearerSecret,
@@ -68,6 +69,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     const proposalId = `wh-${source}-${Date.now()}`;
     const originHeader = Array.isArray(req.headers?.origin) ? req.headers?.origin[0] : req.headers?.origin;
     const baseUrl = resolveSiteBaseUrl(originHeader);
+    const adminBaseUrl = resolveAdminBaseUrl(originHeader);
     const to = String(body.notificationEmail || process.env.SYNC_CONFIRMATION_EMAIL || '').trim();
 
     const approveTok = signSyncActionToken({
@@ -98,7 +100,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
           diffFields: Object.keys(proposedData),
           approveUrl: `${baseUrl}/api/sync/confirm?token=${encodeURIComponent(approveTok)}`,
           rejectUrl: `${baseUrl}/api/sync/confirm?token=${encodeURIComponent(rejectTok)}`,
-          reviewCenterUrl: `${baseUrl}/admin/sync`,
+          reviewCenterUrl: `${adminBaseUrl}/admin/sync`,
         },
       ],
     });
