@@ -150,11 +150,83 @@ export interface AchievementData {
   published: boolean;
 }
 
+export interface CvAutoConfig {
+  includePortrait: boolean;
+  includeBio: boolean;
+  includeEducation: boolean;
+  includeSkills: boolean;
+  includeExperience: boolean;
+  includeProjects: boolean;
+  includeResearch: boolean;
+  includeCertificates: boolean;
+  includeAchievements: boolean;
+  includeServices: boolean;
+  maxProjects: number;
+  accentHex: string;
+  tagline?: string;
+}
+
 export interface ResumeData {
   id?: string;
   resumeUrl: string;
   lastUpdated: string;
   published: boolean;
+  mode?: 'auto' | 'hybrid' | 'custom';
+  cvDigest?: string;
+  lastAutoSyncedAt?: string;
+  autoConfig?: CvAutoConfig;
+}
+
+export type SyncSource = 'linkedin' | 'researchgate' | 'orcid' | 'crossref' | 'webhook';
+
+export type SyncTargetSection =
+  | 'profile'
+  | 'experience'
+  | 'education'
+  | 'skills'
+  | 'research'
+  | 'certificates'
+  | 'achievements'
+  | 'projects';
+
+export type SyncProposalStatus = 'pending' | 'approved' | 'rejected' | 'applied';
+
+export interface SyncSettingsData {
+  id?: string;
+  enabled: boolean;
+  linkedinUrl: string;
+  researchgateUrl: string;
+  orcidId: string;
+  authorQuery: string;
+  notificationEmail: string;
+  schedule: 'daily' | 'weekly' | 'manual';
+  lastCheckedAt?: string;
+  lastCheckSummary?: string;
+  requireEmailConfirmation: boolean;
+  updatedAt?: any;
+}
+
+export interface SyncProposalData {
+  id?: string;
+  source: SyncSource;
+  targetSection: SyncTargetSection;
+  action: 'create' | 'update';
+  title: string;
+  summary: string;
+  externalId?: string;
+  sourceUrl?: string;
+  beforeData?: Record<string, unknown> | null;
+  proposedData: Record<string, unknown>;
+  diffFields: string[];
+  status: SyncProposalStatus;
+  emailSentAt?: string;
+  emailStatus?: 'sent' | 'logged' | 'failed' | 'skipped';
+  emailError?: string;
+  tokenHash?: string;
+  expiresAt?: string;
+  createdAt?: any;
+  reviewedAt?: any;
+  reviewedBy?: string;
 }
 
 export interface ServiceData {

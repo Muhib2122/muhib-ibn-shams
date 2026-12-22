@@ -40,6 +40,7 @@ export default function Skills() {
     'Embedded Systems',
     'Simulation Tools',
     'Design Tools',
+    'Soft Skills',
   ];
 
   const filteredSkills =

@@ -161,17 +161,19 @@ export default function Contact() {
                     Social Channels
                   </span>
                   <div className="flex flex-wrap gap-3">
-                    {socialLinks.map((link) => (
-                      <a
-                        key={link.id || link.platform}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-4 py-2 rounded-xl bg-gray-950 border border-gray-800 text-sm text-gray-300 hover:text-white hover:border-blue-500/50 transition-all font-mono"
-                      >
-                        {link.platform}
-                      </a>
-                    ))}
+                    {socialLinks
+                      .filter((link) => link.published !== false)
+                      .map((link) => (
+                        <a
+                          key={link.id || link.platform}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-4 py-2 rounded-xl bg-gray-950 border border-gray-800 text-sm text-gray-300 hover:text-white hover:border-blue-500/50 transition-all font-mono"
+                        >
+                          {link.platform}
+                        </a>
+                      ))}
                   </div>
                 </div>
               </div>

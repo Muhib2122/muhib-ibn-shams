@@ -324,16 +324,14 @@ export default function UserPanel() {
                   <span>Full 3D Stage Inspect</span>
                 </button>
 
-                {resume?.published !== false && resume?.resumeUrl && (
-                  <a
-                    href={resume.resumeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                {resume?.published !== false && (
+                  <Link
+                    to="/cv"
                     className="inline-flex items-center space-x-2 px-5 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-200 font-medium transition-colors"
                   >
                     <Download className="w-4 h-4 text-blue-400" />
-                    <span>Download CV</span>
-                  </a>
+                    <span>Live CV / PDF</span>
+                  </Link>
                 )}
 
                 <button

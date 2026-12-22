@@ -337,9 +337,25 @@ export const initialAchievements: AchievementData[] = [
 ];
 
 export const initialResume: ResumeData = {
-  resumeUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-  lastUpdated: 'November 2026',
-  published: true
+  resumeUrl: '',
+  lastUpdated: 'December 2026',
+  published: true,
+  mode: 'auto',
+  autoConfig: {
+    includePortrait: true,
+    includeBio: true,
+    includeEducation: true,
+    includeSkills: true,
+    includeExperience: true,
+    includeProjects: true,
+    includeResearch: true,
+    includeCertificates: true,
+    includeAchievements: true,
+    includeServices: false,
+    maxProjects: 6,
+    accentHex: '#2563eb',
+    tagline: 'Renewable Energy Systems • Smart Microgrids • Embedded IoT',
+  },
 };
 
 export const initialServices: ServiceData[] = [
@@ -379,23 +395,30 @@ export const initialSocialLinks: SocialLinkData[] = [
   },
   {
     platform: 'GitHub',
-    url: 'https://github.com',
+    url: 'https://github.com/Muhib2122',
     icon: 'Github',
     order: 2,
     published: true
   },
   {
     platform: 'LinkedIn',
-    url: 'https://linkedin.com',
+    url: 'https://www.linkedin.com',
     icon: 'Linkedin',
     order: 3,
     published: true
   },
   {
+    platform: 'ResearchGate',
+    url: 'https://www.researchgate.net',
+    icon: 'BookOpen',
+    order: 4,
+    published: false
+  },
+  {
     platform: 'Email',
     url: 'mailto:aiub.muhib@gmail.com',
     icon: 'Mail',
-    order: 4,
+    order: 5,
     published: true
   }
 ];

@@ -370,10 +370,11 @@ export function answerFromPortfolio(rawQuery: string, data: PortfolioSnapshot): 
 
   // 11. Resume / CV
   if (/\b(resume|cv|download|pdf)\b/.test(q)) {
-    if (resume?.published && resume.resumeUrl) {
-      return `${name}'s Resume / CV (last updated ${resume.lastUpdated}) is available here:\n${resume.resumeUrl}`;
-    }
-    return `You can download ${name}'s CV directly from the Resume button in the navigation bar or contact him at ${profile?.email || 'aiub.muhib@gmail.com'}.`;
+    const hasCustom =
+      resume?.resumeUrl &&
+      resume.resumeUrl.trim() &&
+      !resume.resumeUrl.includes('w3.org/WAI/ER/tests');
+    return `${name}'s live auto-synced CV PDF (always up-to-date with the latest portfolio changes${resume?.lastUpdated ? `, published ${resume.lastUpdated}` : ''}) is available to preview and download at /cv${hasCustom ? `\nUploaded PDF copy: ${resume.resumeUrl}` : ''}`;
   }
 
   // 12. Contact / Email / Phone / Social / Google Sites

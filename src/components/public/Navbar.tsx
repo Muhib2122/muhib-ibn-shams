@@ -89,11 +89,9 @@ export default function Navbar() {
 
           {/* Right Actions: Explicit 2-Panel Switcher (User Panel | Admin Panel) + Resume */}
           <div className="hidden sm:flex items-center space-x-2.5 shrink-0">
-            {resume?.published !== false && resume?.resumeUrl && (
-              <a
-                href={resume.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+            {resume?.published !== false && (
+              <Link
+                to="/cv"
                 className={`inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-all whitespace-nowrap shrink-0 ${
                   isDay
                     ? 'bg-slate-100 text-slate-800 hover:bg-slate-200 border-slate-300'
@@ -102,7 +100,7 @@ export default function Navbar() {
               >
                 <Download className="w-3.5 h-3.5 text-blue-500" />
                 <span>CV</span>
-              </a>
+              </Link>
             )}
 
             {/* 2-Panel Switcher */}
@@ -222,11 +220,10 @@ export default function Navbar() {
             ))}
           </div>
 
-          {resume?.published !== false && resume?.resumeUrl && (
-            <a
-              href={resume.resumeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+          {resume?.published !== false && (
+            <Link
+              to="/cv"
+              onClick={() => setIsOpen(false)}
               className={`flex items-center justify-center space-x-2 w-full px-4 py-3 rounded-xl border mt-2 ${
                 isDay
                   ? 'bg-slate-100 text-slate-800 border-slate-200'
@@ -234,8 +231,8 @@ export default function Navbar() {
               }`}
             >
               <Download className="w-4 h-4 text-blue-500" />
-              <span>Download CV</span>
-            </a>
+              <span>Live CV / PDF</span>
+            </Link>
           )}
         </div>
       )}

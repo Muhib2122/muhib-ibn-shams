@@ -4,23 +4,27 @@
  */
 
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Shield, Lock, ArrowLeft, AlertCircle } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 
 export default function AdminLogin() {
   const { loginAdmin, user } = usePortfolio();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const rawNext = searchParams.get('next') || '/admin/dashboard';
+  const safeNext = rawNext.startsWith('/admin') ? rawNext : '/admin/dashboard';
 
   const handleLogin = async () => {
     setLoading(true);
     setError('');
     try {
       await loginAdmin();
-      navigate('/admin/dashboard');
-    } catch (err) {
+      navigate(safeNext, { replace: true });
+    } catch {
       setError('Google Sign-In failed or was cancelled. Please try again.');
       setLoading(false);
     }

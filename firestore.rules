@@ -1,85 +1,868 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Muhib Ibn Shams EEE Portfolio & CMS
+// ===============================================================
+//
+// Authority Model:
+//   - Public portfolio collections: publicly readable (`allow read: if true`),
+//     writable ONLY by the verified portfolio admin (`isAdmin()`).
+//   - Admin authority comes exclusively from Firebase Auth custom claims
+//     (`request.auth.token.admin == true`) OR the verified bootstrap owner
+//     email (`aiub.muhib@gmail.com` with `email_verified == true`).
+//     Never derived from client-supplied document data.
+//
+// Collection: profile/{docId}
+//   Public read, admin write.
+//   Required: fullName, professionalTitle, shortBio, detailedBio, profileImage,
+//             location, university, department, academicStatus, email, website,
+//             googleSitesUrl
+//   Optional: id, cgpa, completedCredits, phone, updatedAt
+//
+// Collection: hero/{docId}
+//   Public read, admin write.
+//   Required: headline, subtitle, description, profileImage, primaryCtaText,
+//             primaryCtaLink, secondaryCtaText, secondaryCtaLink, enable3d
+//   Optional: id, updatedAt
+//
+// Collection: resume/{docId}
+//   Public read, admin write.
+//   Required: resumeUrl, lastUpdated, published
+//   Optional: id, mode ('auto'|'hybrid'|'custom'), cvDigest, lastAutoSyncedAt,
+//             autoConfig (map: CvAutoConfig), updatedAt
+//
+// Collection: siteSettings/{docId}
+//   Public read, admin write.
+//   Required: siteName, logoText, footerText, seoTitle, seoDescription,
+//             maintenanceMode, themeColor
+//   Optional: id, themeMode, textScale, fontSizePx, headingScale, fontStyle,
+//             textColor, headingColor, textEffect, textShadowIntensity,
+//             accentColor, cardStyle, enable3dBackground, autoShuffle3d,
+//             shuffleIntervalSec, updatedAt
+//
+// Collection: education/{docId}
+//   Public read, admin write.
+//   Required: institution, degree, department, startDate, endDate, current,
+//             description, achievements (list), order, published
+//   Optional: id, campusLogo, createdAt, updatedAt
+//
+// Collection: skills/{docId}
+//   Public read, admin write.
+//   Required: name, category, description, icon, proficiencyLabel, order, published
+//   Optional: id, createdAt, updatedAt
+//
+// Collection: projects/{docId}
+//   Public read, admin write.
+//   Required: title, slug, shortDescription, fullDescription, coverImage,
+//             galleryImages (list), category, technologies (list),
+//             hardwareComponents (list), softwareTools (list), objectives,
+//             implementationDetails, results, featured, published, order
+//   Optional: id, roadmapPhases (list), githubUrl, liveDemoUrl, videoUrl,
+//             createdAt, updatedAt
+//
+// Collection: research/{docId}
+//   Public read, admin write.
+//   Required: title, abstract, researchArea, authors, journalOrConference,
+//             publicationDate, published, order
+//   Optional: id, doi, pdfUrl, externalUrl, createdAt, updatedAt
+//
+// Collection: experience/{docId}
+//   Public read, admin write.
+//   Required: position, organization, employmentType, startDate, endDate,
+//             current, description, skillsGained (list), order, published
+//   Optional: id, createdAt, updatedAt
+//
+// Collection: certificates/{docId}
+//   Public read, admin write.
+//   Required: title, issuingOrganization, issueDate, certificateImage,
+//             description, order, published
+//   Optional: id, verificationUrl, createdAt, updatedAt
+//
+// Collection: achievements/{docId}
+//   Public read, admin write.
+//   Required: title, organization, date, description, order, published
+//   Optional: id, badgeImage, createdAt, updatedAt
+//
+// Collection: services/{docId}
+//   Public read, admin write.
+//   Required: title, description, icon, features (list), order, published
+//   Optional: id, createdAt, updatedAt
+//
+// Collection: socialLinks/{docId}
+//   Public read, admin write.
+//   Required: platform, url, icon, order, published
+//   Optional: id, createdAt, updatedAt
+//
+// Collection: sectionCustomizations/{docId}
+//   Public read, admin write.
+//   Required: none (all fields optional on customization override)
+//   Optional: id (PortfolioSectionKey), customKicker, customHeading,
+//             customSubheading, sectionBannerImage, sectionBannerCaption,
+//             headingFormat (map), subheadingFormat (map), bodyFormat (map),
+//             extraBlocks (list), updatedAt
+//
+// Collection: messages/{docId}
+//   Public CREATE ONLY (strict schema); admin READ, UPDATE, DELETE.
+//   Required: name, email, message, read (must be false on create),
+//             archived (must be false on create), createdAt (timestamp)
+//   Optional: subject (string <= 200)
+//   Immutable on update: name, email, subject, message, createdAt
+//
+// Collection: syncSettings/{docId}
+//   PRIVATE — admin READ and WRITE only. Stores sync config & notification email.
+//   Required: enabled, linkedinUrl, researchgateUrl, orcidId, authorQuery,
+//             notificationEmail, schedule, requireEmailConfirmation
+//   Optional: id, lastCheckedAt, lastCheckSummary, updatedAt
+//
+// Collection: syncProposals/{docId}
+//   PRIVATE — admin READ and WRITE only. Pending/approved/rejected/applied
+//   LinkedIn & ResearchGate sync proposals. Email approval tokens are handled
+//   server-side (only optional tokenHash may be stored, never plaintext tokens).
+//   Required: source, targetSection, action, title, summary, proposedData (map),
+//             diffFields (list), status
+//   Optional: id, externalId, sourceUrl, beforeData (map|null), emailSentAt,
+//             emailStatus, emailError, tokenHash, expiresAt, createdAt,
+//             reviewedAt, reviewedBy
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() {
+    // ===============================================================
+    // Core Auth & Utility Helpers
+    // ===============================================================
+
+    function isAuthenticated() {
       return request.auth != null;
     }
 
+    function isAdmin() {
+      return isAuthenticated() && (
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        (
+          'email_verified' in request.auth.token &&
+          request.auth.token.email_verified == true &&
+          'email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() in ['aiub.muhib@gmail.com']
+        )
+      );
+    }
+
+    function hasOnlyKeys(data, allowedKeys) {
+      return data.keys().hasOnly(allowedKeys);
+    }
+
+    function hasRequiredKeys(data, requiredKeys) {
+      return data.keys().hasAll(requiredKeys);
+    }
+
+    function isStringInRange(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isStringInRange(data[field], minLen, maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    function isOptionalList(data, field, maxSize) {
+      return !(field in data) || isValidList(data[field], maxSize);
+    }
+
+    function isValidMap(mapVal, maxSize) {
+      return mapVal is map && mapVal.size() <= maxSize;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidLinkUrl(url, maxLen) {
+      return url is string &&
+        url.size() <= maxLen &&
+        (
+          url == '' ||
+          url == '/' ||
+          url.matches("^https://.*") ||
+          url.matches("^http://.*") ||
+          url.matches("^mailto:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") ||
+          url.matches("^#[a-zA-Z0-9_/-]*$") ||
+          url.matches("^/[^/].*")
+        );
+    }
+
+    function isValidOptionalLinkUrl(data, field, maxLen) {
+      return !(field in data) || isValidLinkUrl(data[field], maxLen);
+    }
+
+    function isValidMediaUrl(url, maxLen) {
+      return url is string &&
+        url.size() <= maxLen &&
+        (
+          url == '' ||
+          url.matches("^https://.*") ||
+          url.matches("^http://.*") ||
+          url.matches("^/[^/].*") ||
+          url.matches("^data:image/(png|jpeg|jpg|webp|gif);base64,.*") ||
+          url.matches("^data:application/pdf;base64,.*")
+        );
+    }
+
+    function isValidOptionalMediaUrl(data, field, maxLen) {
+      return !(field in data) || isValidMediaUrl(data[field], maxLen);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on BOTH create and update)
+    // ===============================================================
+
+    function isValidProfile(data) {
+      return hasOnlyKeys(data, [
+          'id', 'fullName', 'professionalTitle', 'shortBio', 'detailedBio',
+          'profileImage', 'location', 'university', 'department',
+          'academicStatus', 'cgpa', 'completedCredits', 'email', 'phone',
+          'website', 'googleSitesUrl', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'fullName', 'professionalTitle', 'shortBio', 'detailedBio',
+          'profileImage', 'location', 'university', 'department',
+          'academicStatus', 'email', 'website', 'googleSitesUrl'
+        ]) &&
+        isOptionalString(data, 'id', 1, 64) &&
+        isStringInRange(data.fullName, 1, 200) &&
+        isStringInRange(data.professionalTitle, 1, 200) &&
+        isStringInRange(data.shortBio, 0, 1000) &&
+        isStringInRange(data.detailedBio, 0, 8000) &&
+        isValidMediaUrl(data.profileImage, 760000) &&
+        isStringInRange(data.location, 0, 200) &&
+        isStringInRange(data.university, 0, 300) &&
+        isStringInRange(data.department, 0, 300) &&
+        isStringInRange(data.academicStatus, 0, 150) &&
+        isOptionalString(data, 'cgpa', 0, 50) &&
+        isOptionalString(data, 'completedCredits', 0, 80) &&
+        isValidEmail(data.email) &&
+        isOptionalString(data, 'phone', 0, 60) &&
+        isValidLinkUrl(data.website, 500) &&
+        isValidLinkUrl(data.googleSitesUrl, 500) &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidHero(data) {
+      return hasOnlyKeys(data, [
+          'id', 'headline', 'subtitle', 'description', 'profileImage',
+          'primaryCtaText', 'primaryCtaLink', 'secondaryCtaText',
+          'secondaryCtaLink', 'enable3d', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'headline', 'subtitle', 'description', 'profileImage',
+          'primaryCtaText', 'primaryCtaLink', 'secondaryCtaText',
+          'secondaryCtaLink', 'enable3d'
+        ]) &&
+        isOptionalString(data, 'id', 1, 64) &&
+        isStringInRange(data.headline, 1, 200) &&
+        isStringInRange(data.subtitle, 0, 300) &&
+        isStringInRange(data.description, 0, 1500) &&
+        isValidMediaUrl(data.profileImage, 760000) &&
+        isStringInRange(data.primaryCtaText, 0, 100) &&
+        isValidLinkUrl(data.primaryCtaLink, 500) &&
+        isStringInRange(data.secondaryCtaText, 0, 100) &&
+        isValidLinkUrl(data.secondaryCtaLink, 500) &&
+        data.enable3d is bool &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidCvAutoConfig(cfg) {
+      return cfg is map &&
+        hasOnlyKeys(cfg, [
+          'includePortrait', 'includeBio', 'includeEducation', 'includeSkills',
+          'includeExperience', 'includeProjects', 'includeResearch',
+          'includeCertificates', 'includeAchievements', 'includeServices',
+          'maxProjects', 'accentHex', 'tagline'
+        ]) &&
+        hasRequiredKeys(cfg, [
+          'includePortrait', 'includeBio', 'includeEducation', 'includeSkills',
+          'includeExperience', 'includeProjects', 'includeResearch',
+          'includeCertificates', 'includeAchievements', 'includeServices',
+          'maxProjects', 'accentHex'
+        ]) &&
+        cfg.includePortrait is bool &&
+        cfg.includeBio is bool &&
+        cfg.includeEducation is bool &&
+        cfg.includeSkills is bool &&
+        cfg.includeExperience is bool &&
+        cfg.includeProjects is bool &&
+        cfg.includeResearch is bool &&
+        cfg.includeCertificates is bool &&
+        cfg.includeAchievements is bool &&
+        cfg.includeServices is bool &&
+        cfg.maxProjects is number && cfg.maxProjects >= 1 && cfg.maxProjects <= 50 &&
+        isStringInRange(cfg.accentHex, 4, 20) &&
+        isOptionalString(cfg, 'tagline', 0, 300);
+    }
+
+    function isValidResume(data) {
+      return hasOnlyKeys(data, [
+          'id', 'resumeUrl', 'lastUpdated', 'published',
+          'mode', 'cvDigest', 'lastAutoSyncedAt', 'autoConfig', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, ['resumeUrl', 'lastUpdated', 'published']) &&
+        isOptionalString(data, 'id', 1, 64) &&
+        isValidMediaUrl(data.resumeUrl, 950000) &&
+        isStringInRange(data.lastUpdated, 0, 100) &&
+        data.published is bool &&
+        (!('mode' in data) || data.mode in ['auto', 'hybrid', 'custom']) &&
+        isOptionalString(data, 'cvDigest', 0, 200) &&
+        isOptionalString(data, 'lastAutoSyncedAt', 0, 100) &&
+        (!('autoConfig' in data) || isValidCvAutoConfig(data.autoConfig)) &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidSiteSettings(data) {
+      return hasOnlyKeys(data, [
+          'id', 'siteName', 'logoText', 'footerText', 'seoTitle',
+          'seoDescription', 'maintenanceMode', 'themeColor', 'themeMode',
+          'textScale', 'fontSizePx', 'headingScale', 'fontStyle', 'textColor',
+          'headingColor', 'textEffect', 'textShadowIntensity', 'accentColor',
+          'cardStyle', 'enable3dBackground', 'autoShuffle3d',
+          'shuffleIntervalSec', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'siteName', 'logoText', 'footerText', 'seoTitle',
+          'seoDescription', 'maintenanceMode', 'themeColor'
+        ]) &&
+        isOptionalString(data, 'id', 1, 64) &&
+        isStringInRange(data.siteName, 1, 200) &&
+        isStringInRange(data.logoText, 0, 60) &&
+        isStringInRange(data.footerText, 0, 500) &&
+        isStringInRange(data.seoTitle, 0, 200) &&
+        isStringInRange(data.seoDescription, 0, 500) &&
+        data.maintenanceMode is bool &&
+        isStringInRange(data.themeColor, 0, 40) &&
+        (!('themeMode' in data) || data.themeMode in ['black', 'dark', 'day']) &&
+        (!('textScale' in data) || data.textScale in ['compact', 'standard', 'large']) &&
+        isOptionalNumber(data, 'fontSizePx', 8, 48) &&
+        (!('headingScale' in data) || data.headingScale in ['compact', 'standard', 'bold', 'display']) &&
+        (!('fontStyle' in data) || data.fontStyle in [
+          'modern', 'technical', 'classic', 'calibri', 'cambria',
+          'georgia', 'times', 'consolas', 'arial', 'editorial'
+        ]) &&
+        isOptionalString(data, 'textColor', 0, 40) &&
+        isOptionalString(data, 'headingColor', 0, 40) &&
+        (!('textEffect' in data) || data.textEffect in [
+          'none', 'word-soft-shadow', 'word-3d-shade', 'word-glow',
+          'word-gradient', 'word-outline-shade', 'word-emboss', 'word-reflection'
+        ]) &&
+        (!('textShadowIntensity' in data) || data.textShadowIntensity in ['subtle', 'medium', 'strong']) &&
+        (!('accentColor' in data) || data.accentColor in ['blue', 'cyan', 'emerald', 'amber', 'violet', 'rose']) &&
+        (!('cardStyle' in data) || data.cardStyle in ['glass', 'solid', 'minimal']) &&
+        isOptionalBool(data, 'enable3dBackground') &&
+        isOptionalBool(data, 'autoShuffle3d') &&
+        isOptionalNumber(data, 'shuffleIntervalSec', 1, 3600) &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidEducation(data) {
+      return hasOnlyKeys(data, [
+          'id', 'institution', 'degree', 'department', 'campusLogo',
+          'startDate', 'endDate', 'current', 'description', 'achievements',
+          'order', 'published', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'institution', 'degree', 'department', 'startDate', 'endDate',
+          'current', 'description', 'achievements', 'order', 'published'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isStringInRange(data.institution, 1, 300) &&
+        isStringInRange(data.degree, 1, 300) &&
+        isStringInRange(data.department, 0, 300) &&
+        isValidOptionalMediaUrl(data, 'campusLogo', 760000) &&
+        isStringInRange(data.startDate, 0, 60) &&
+        isStringInRange(data.endDate, 0, 60) &&
+        data.current is bool &&
+        isStringInRange(data.description, 0, 5000) &&
+        isValidList(data.achievements, 50) &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        data.published is bool &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidSkill(data) {
+      return hasOnlyKeys(data, [
+          'id', 'name', 'category', 'description', 'icon',
+          'proficiencyLabel', 'order', 'published', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'name', 'category', 'description', 'icon',
+          'proficiencyLabel', 'order', 'published'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isStringInRange(data.name, 1, 150) &&
+        data.category in [
+          'Electrical Engineering', 'Programming', 'Embedded Systems',
+          'Simulation Tools', 'Design Tools', 'Soft Skills'
+        ] &&
+        isStringInRange(data.description, 0, 2000) &&
+        isStringInRange(data.icon, 0, 80) &&
+        isStringInRange(data.proficiencyLabel, 0, 80) &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        data.published is bool &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidProject(data) {
+      return hasOnlyKeys(data, [
+          'id', 'title', 'slug', 'shortDescription', 'fullDescription',
+          'coverImage', 'galleryImages', 'category', 'technologies',
+          'hardwareComponents', 'softwareTools', 'objectives',
+          'implementationDetails', 'results', 'roadmapPhases', 'githubUrl',
+          'liveDemoUrl', 'videoUrl', 'featured', 'published', 'order',
+          'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'title', 'slug', 'shortDescription', 'fullDescription',
+          'coverImage', 'galleryImages', 'category', 'technologies',
+          'hardwareComponents', 'softwareTools', 'objectives',
+          'implementationDetails', 'results', 'featured', 'published', 'order'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isStringInRange(data.title, 1, 300) &&
+        isStringInRange(data.slug, 1, 160) &&
+        isStringInRange(data.shortDescription, 0, 1000) &&
+        isStringInRange(data.fullDescription, 0, 10000) &&
+        isValidMediaUrl(data.coverImage, 760000) &&
+        isValidList(data.galleryImages, 30) &&
+        isStringInRange(data.category, 0, 150) &&
+        isValidList(data.technologies, 50) &&
+        isValidList(data.hardwareComponents, 50) &&
+        isValidList(data.softwareTools, 50) &&
+        isStringInRange(data.objectives, 0, 5000) &&
+        isStringInRange(data.implementationDetails, 0, 8000) &&
+        isStringInRange(data.results, 0, 5000) &&
+        isOptionalList(data, 'roadmapPhases', 30) &&
+        isValidOptionalLinkUrl(data, 'githubUrl', 1000) &&
+        isValidOptionalLinkUrl(data, 'liveDemoUrl', 1000) &&
+        isValidOptionalLinkUrl(data, 'videoUrl', 1000) &&
+        data.featured is bool &&
+        data.published is bool &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidResearch(data) {
+      return hasOnlyKeys(data, [
+          'id', 'title', 'abstract', 'researchArea', 'authors',
+          'journalOrConference', 'publicationDate', 'doi', 'pdfUrl',
+          'published', 'externalUrl', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'title', 'abstract', 'researchArea', 'authors',
+          'journalOrConference', 'publicationDate', 'published', 'order'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isStringInRange(data.title, 1, 400) &&
+        isStringInRange(data.abstract, 0, 10000) &&
+        isStringInRange(data.researchArea, 0, 200) &&
+        isStringInRange(data.authors, 0, 500) &&
+        isStringInRange(data.journalOrConference, 0, 400) &&
+        isStringInRange(data.publicationDate, 0, 80) &&
+        isOptionalString(data, 'doi', 0, 200) &&
+        isValidOptionalMediaUrl(data, 'pdfUrl', 950000) &&
+        isValidOptionalLinkUrl(data, 'externalUrl', 1000) &&
+        data.published is bool &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidExperience(data) {
+      return hasOnlyKeys(data, [
+          'id', 'position', 'organization', 'employmentType', 'startDate',
+          'endDate', 'current', 'description', 'skillsGained', 'order',
+          'published', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'position', 'organization', 'employmentType', 'startDate',
+          'endDate', 'current', 'description', 'skillsGained', 'order',
+          'published'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isStringInRange(data.position, 1, 200) &&
+        isStringInRange(data.organization, 1, 300) &&
+        isStringInRange(data.employmentType, 0, 100) &&
+        isStringInRange(data.startDate, 0, 60) &&
+        isStringInRange(data.endDate, 0, 60) &&
+        data.current is bool &&
+        isStringInRange(data.description, 0, 6000) &&
+        isValidList(data.skillsGained, 50) &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        data.published is bool &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidCertificate(data) {
+      return hasOnlyKeys(data, [
+          'id', 'title', 'issuingOrganization', 'issueDate',
+          'certificateImage', 'verificationUrl', 'description', 'order',
+          'published', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'title', 'issuingOrganization', 'issueDate', 'certificateImage',
+          'description', 'order', 'published'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isStringInRange(data.title, 1, 300) &&
+        isStringInRange(data.issuingOrganization, 0, 300) &&
+        isStringInRange(data.issueDate, 0, 60) &&
+        isValidMediaUrl(data.certificateImage, 760000) &&
+        isValidOptionalLinkUrl(data, 'verificationUrl', 1000) &&
+        isStringInRange(data.description, 0, 4000) &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        data.published is bool &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidAchievement(data) {
+      return hasOnlyKeys(data, [
+          'id', 'title', 'organization', 'date', 'description',
+          'badgeImage', 'order', 'published', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'title', 'organization', 'date', 'description', 'order', 'published'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isStringInRange(data.title, 1, 300) &&
+        isStringInRange(data.organization, 0, 300) &&
+        isStringInRange(data.date, 0, 80) &&
+        isStringInRange(data.description, 0, 4000) &&
+        isValidOptionalMediaUrl(data, 'badgeImage', 760000) &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        data.published is bool &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidService(data) {
+      return hasOnlyKeys(data, [
+          'id', 'title', 'description', 'icon', 'features',
+          'order', 'published', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'title', 'description', 'icon', 'features', 'order', 'published'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isStringInRange(data.title, 1, 200) &&
+        isStringInRange(data.description, 0, 3000) &&
+        isStringInRange(data.icon, 0, 80) &&
+        isValidList(data.features, 50) &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        data.published is bool &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidSocialLink(data) {
+      return hasOnlyKeys(data, [
+          'id', 'platform', 'url', 'icon', 'order',
+          'published', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, ['platform', 'url', 'icon', 'order', 'published']) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        isStringInRange(data.platform, 1, 100) &&
+        isValidLinkUrl(data.url, 1000) &&
+        isStringInRange(data.icon, 0, 80) &&
+        data.order is number && data.order >= -1000 && data.order <= 10000 &&
+        data.published is bool &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidExcelTextFormat(fmt) {
+      return fmt is map &&
+        hasOnlyKeys(fmt, [
+          'fontFamily', 'fontSize', 'bold', 'italic', 'underline',
+          'strikethrough', 'uppercase', 'align', 'textColor', 'bgColor',
+          'borderStyle', 'letterSpacing', 'lineHeight', 'textEffect'
+        ]) &&
+        isOptionalString(fmt, 'fontFamily', 0, 60) &&
+        isOptionalNumber(fmt, 'fontSize', 8, 120) &&
+        isOptionalBool(fmt, 'bold') &&
+        isOptionalBool(fmt, 'italic') &&
+        isOptionalBool(fmt, 'underline') &&
+        isOptionalBool(fmt, 'strikethrough') &&
+        isOptionalBool(fmt, 'uppercase') &&
+        (!('align' in fmt) || fmt.align in ['left', 'center', 'right', 'justify']) &&
+        isOptionalString(fmt, 'textColor', 0, 40) &&
+        isOptionalString(fmt, 'bgColor', 0, 40) &&
+        (!('borderStyle' in fmt) || fmt.borderStyle in ['none', 'thin', 'thick', 'bottom', 'double']) &&
+        isOptionalNumber(fmt, 'letterSpacing', -10, 40) &&
+        isOptionalNumber(fmt, 'lineHeight', 0.5, 5) &&
+        (!('textEffect' in fmt) || fmt.textEffect in [
+          'none', 'word-soft-shadow', 'word-3d-shade', 'word-glow',
+          'word-gradient', 'word-outline-shade', 'word-emboss', 'word-reflection'
+        ]);
+    }
+
+    function isValidSectionCustomization(data) {
+      return hasOnlyKeys(data, [
+          'id', 'customKicker', 'customHeading', 'customSubheading',
+          'sectionBannerImage', 'sectionBannerCaption', 'headingFormat',
+          'subheadingFormat', 'bodyFormat', 'extraBlocks', 'updatedAt'
+        ]) &&
+        (!('id' in data) || data.id in [
+          'home', 'about', 'education', 'skills', 'projects',
+          'research', 'experience', 'achievements', 'contact', 'user-panel'
+        ]) &&
+        isOptionalString(data, 'customKicker', 0, 200) &&
+        isOptionalString(data, 'customHeading', 0, 300) &&
+        isOptionalString(data, 'customSubheading', 0, 1000) &&
+        isValidOptionalMediaUrl(data, 'sectionBannerImage', 760000) &&
+        isOptionalString(data, 'sectionBannerCaption', 0, 400) &&
+        (!('headingFormat' in data) || isValidExcelTextFormat(data.headingFormat)) &&
+        (!('subheadingFormat' in data) || isValidExcelTextFormat(data.subheadingFormat)) &&
+        (!('bodyFormat' in data) || isValidExcelTextFormat(data.bodyFormat)) &&
+        isOptionalList(data, 'extraBlocks', 30) &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidMessage(data) {
+      return hasOnlyKeys(data, [
+          'name', 'email', 'subject', 'message', 'read', 'archived', 'createdAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'name', 'email', 'message', 'read', 'archived', 'createdAt'
+        ]) &&
+        isStringInRange(data.name, 1, 120) &&
+        data.name.trim().size() >= 1 &&
+        isValidEmail(data.email) &&
+        isOptionalString(data, 'subject', 0, 200) &&
+        isStringInRange(data.message, 1, 5000) &&
+        data.message.trim().size() >= 1 &&
+        data.read is bool &&
+        data.archived is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSyncSettings(data) {
+      return hasOnlyKeys(data, [
+          'id', 'enabled', 'linkedinUrl', 'researchgateUrl', 'orcidId',
+          'authorQuery', 'notificationEmail', 'schedule', 'lastCheckedAt',
+          'lastCheckSummary', 'requireEmailConfirmation', 'updatedAt'
+        ]) &&
+        hasRequiredKeys(data, [
+          'enabled', 'linkedinUrl', 'researchgateUrl', 'orcidId',
+          'authorQuery', 'notificationEmail', 'schedule',
+          'requireEmailConfirmation'
+        ]) &&
+        isOptionalString(data, 'id', 1, 64) &&
+        data.enabled is bool &&
+        isValidLinkUrl(data.linkedinUrl, 500) &&
+        isValidLinkUrl(data.researchgateUrl, 500) &&
+        isStringInRange(data.orcidId, 0, 100) &&
+        isStringInRange(data.authorQuery, 0, 300) &&
+        (data.notificationEmail == '' || isValidEmail(data.notificationEmail)) &&
+        data.schedule in ['daily', 'weekly', 'manual'] &&
+        isOptionalString(data, 'lastCheckedAt', 0, 100) &&
+        isOptionalString(data, 'lastCheckSummary', 0, 2000) &&
+        data.requireEmailConfirmation is bool &&
+        isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidSyncProposal(data) {
+      return hasOnlyKeys(data, [
+          'id', 'source', 'targetSection', 'action', 'title', 'summary',
+          'externalId', 'sourceUrl', 'beforeData', 'proposedData',
+          'diffFields', 'status', 'emailSentAt', 'emailStatus', 'emailError',
+          'tokenHash', 'expiresAt', 'createdAt', 'reviewedAt', 'reviewedBy'
+        ]) &&
+        hasRequiredKeys(data, [
+          'source', 'targetSection', 'action', 'title', 'summary',
+          'proposedData', 'diffFields', 'status'
+        ]) &&
+        isOptionalString(data, 'id', 1, 128) &&
+        data.source in ['linkedin', 'researchgate', 'orcid', 'crossref', 'webhook'] &&
+        data.targetSection in [
+          'profile', 'experience', 'education', 'skills',
+          'research', 'certificates', 'achievements', 'projects'
+        ] &&
+        data.action in ['create', 'update'] &&
+        isStringInRange(data.title, 1, 300) &&
+        isStringInRange(data.summary, 0, 2000) &&
+        isOptionalString(data, 'externalId', 0, 300) &&
+        isValidOptionalLinkUrl(data, 'sourceUrl', 1000) &&
+        (!('beforeData' in data) || data.beforeData == null || isValidMap(data.beforeData, 50)) &&
+        isValidMap(data.proposedData, 50) &&
+        isValidList(data.diffFields, 50) &&
+        data.status in ['pending', 'approved', 'rejected', 'applied'] &&
+        isOptionalString(data, 'emailSentAt', 0, 100) &&
+        (!('emailStatus' in data) || data.emailStatus in ['sent', 'logged', 'failed', 'skipped']) &&
+        isOptionalString(data, 'emailError', 0, 1000) &&
+        isOptionalString(data, 'tokenHash', 0, 200) &&
+        isOptionalString(data, 'expiresAt', 0, 100) &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'reviewedAt') &&
+        isOptionalString(data, 'reviewedBy', 0, 254);
+    }
+
+    function isValidProposalStatusTransition() {
+      let prev = resource.data.status;
+      let next = request.resource.data.status;
+      return prev == next ||
+        (prev == 'pending' && next in ['approved', 'rejected', 'applied']) ||
+        (prev == 'approved' && next == 'applied');
+    }
+
+    // ===============================================================
+    // Public Portfolio Collections (Public Read, Admin Write Only)
+    // ===============================================================
+
     match /profile/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidProfile(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /hero/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidHero(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /resume/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidResume(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /siteSettings/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidSiteSettings(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /education/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidEducation(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /skills/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidSkill(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /projects/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidProject(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /research/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidResearch(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /experience/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidExperience(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /certificates/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidCertificate(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /achievements/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidAchievement(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /services/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidService(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /socialLinks/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidSocialLink(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /sectionCustomizations/{docId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isAdmin() && isValidSectionCustomization(request.resource.data);
+      allow delete: if isAdmin();
     }
 
+    // ===============================================================
+    // Private Contact Messages (Public Create Only, Admin Manage)
+    // ===============================================================
+
     match /messages/{docId} {
-      allow create: if true;
-      allow read, update, delete: if isSignedIn();
+      allow create: if isValidMessage(request.resource.data) &&
+        request.resource.data.read == false &&
+        request.resource.data.archived == false;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() &&
+        isValidMessage(request.resource.data) &&
+        areImmutableFieldsUnchanged(['name', 'email', 'subject', 'message', 'createdAt']);
     }
+
+    // ===============================================================
+    // Private Auto-Sync Collections (Admin Only — Never Public)
+    // ===============================================================
+
+    match /syncSettings/{docId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidSyncSettings(request.resource.data);
+    }
+
+    match /syncProposals/{docId} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && isValidSyncProposal(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidSyncProposal(request.resource.data) &&
+        isValidProposalStatusTransition();
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
 
     match /{document=**} {
       allow read, write: if false;

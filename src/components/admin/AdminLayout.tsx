@@ -34,14 +34,17 @@ import {
   Wrench,
   Compass,
   Table2,
+  RefreshCw,
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { useChatbotContextSync } from '../../services/chatbotSyncService';
+import { useLiveCvSync } from '../../services/cvSyncService';
 import { resolveThemeMode, ThemeMode } from '../../utils/themeUtils';
 
 export default function AdminLayout() {
-  const { user, logoutAdmin, siteSettings, updateSiteSettings, messages } = usePortfolio();
+  const { user, logoutAdmin, siteSettings, updateSiteSettings, messages, syncProposals } = usePortfolio();
   const { isSyncing, contextVersion, forceSync } = useChatbotContextSync();
+  const { cvDigest } = useLiveCvSync();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -49,6 +52,7 @@ export default function AdminLayout() {
 
   const themeMode = resolveThemeMode(siteSettings);
   const unreadCount = messages.filter((m) => !m.read).length;
+  const pendingSyncCount = syncProposals.filter((p) => p.status === 'pending').length;
 
   const handleLogout = async () => {
     await logoutAdmin();
@@ -73,7 +77,8 @@ export default function AdminLayout() {
     { label: 'Certificates', path: '/admin/certificates', icon: Award },
     { label: 'Achievements', path: '/admin/achievements', icon: Trophy },
     { label: 'Services Offered', path: '/admin/services', icon: Wrench },
-    { label: 'Resume & CV', path: '/admin/resume', icon: FileText },
+    { label: 'Resume & Live CV', path: '/admin/resume', icon: FileText },
+    { label: 'LinkedIn & RG Sync', path: '/admin/sync', icon: RefreshCw, badge: pendingSyncCount },
     { label: 'Contact Messages', path: '/admin/messages', icon: Mail, badge: unreadCount },
     { label: 'Social Links', path: '/admin/social-links', icon: Share2 },
     { label: 'Google Sites Import', path: '/admin/import', icon: Globe },
@@ -250,6 +255,16 @@ export default function AdminLayout() {
                 <span className="hidden md:inline">Black</span>
               </button>
             </div>
+
+            {/* Live CV Sync Pill */}
+            <Link
+              to="/admin/resume"
+              className="hidden lg:inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs font-mono transition-colors"
+              title={`Live Auto-Synced CV PDF Digest: ${cvDigest}`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>CV {cvDigest}</span>
+            </Link>
 
             {/* Chatbot Live Sync Pill */}
             <button

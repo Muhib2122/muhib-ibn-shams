@@ -22,10 +22,12 @@ import Experience from './components/public/Experience';
 import Achievements from './components/public/Achievements';
 import Contact from './components/public/Contact';
 import UserPanel from './components/public/UserPanel';
+import LiveCvPage from './components/public/LiveCvPage';
 
 // Admin Components
 import AdminLogin from './components/admin/AdminLogin';
 import AdminLayout from './components/admin/AdminLayout';
+import RequireAdmin from './components/admin/RequireAdmin';
 import AdminOverview from './components/admin/AdminOverview';
 import AdminProfile from './components/admin/AdminProfile';
 import AdminHero from './components/admin/AdminHero';
@@ -43,6 +45,7 @@ import AdminSocialLinks from './components/admin/AdminSocialLinks';
 import AdminSettings from './components/admin/AdminSettings';
 import AdminImport from './components/admin/AdminImport';
 import AdminSectionStudio from './components/admin/AdminSectionStudio';
+import AdminSyncCenter from './components/admin/AdminSyncCenter';
 
 function ChatbotContextSyncBridge() {
   useChatbotContextSync();
@@ -89,12 +92,20 @@ export default function App() {
             <Route path="experience" element={<Experience />} />
             <Route path="achievements" element={<Achievements />} />
             <Route path="contact" element={<Contact />} />
+            <Route path="cv" element={<LiveCvPage />} />
             <Route path="user-panel" element={<UserPanel />} />
           </Route>
 
-          {/* Admin CMS Routes */}
+          {/* Admin CMS Routes (Protected) */}
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin" element={<AdminLayout />}>
+          <Route
+            path="/admin"
+            element={
+              <RequireAdmin>
+                <AdminLayout />
+              </RequireAdmin>
+            }
+          >
             <Route path="dashboard" element={<AdminOverview />} />
             <Route path="profile" element={<AdminProfile />} />
             <Route path="hero" element={<AdminHero />} />
@@ -106,6 +117,7 @@ export default function App() {
             <Route path="certificates" element={<AdminCertificates />} />
             <Route path="achievements" element={<AdminAchievements />} />
             <Route path="resume" element={<AdminResume />} />
+            <Route path="sync" element={<AdminSyncCenter />} />
             <Route path="services" element={<AdminServices />} />
             <Route path="messages" element={<AdminMessages />} />
             <Route path="social-links" element={<AdminSocialLinks />} />

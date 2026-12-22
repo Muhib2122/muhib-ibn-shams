@@ -67,18 +67,42 @@ export default function Research() {
                     {res.journalOrConference}
                   </span>
 
-                  {res.doi && (
-                    <a
-                      href={`https://doi.org/${res.doi}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 font-semibold border border-blue-500/20 transition-all text-sm"
-                    >
-                      <FileText className="w-4 h-4" />
-                      <span>DOI: {res.doi}</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {res.doi && (
+                      <a
+                        href={res.doi.startsWith('http') ? res.doi : `https://doi.org/${res.doi}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 font-semibold border border-blue-500/20 transition-all text-sm"
+                      >
+                        <FileText className="w-4 h-4" />
+                        <span>DOI: {res.doi}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    {res.externalUrl && (
+                      <a
+                        href={res.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-cyan-600/10 hover:bg-cyan-600/20 text-cyan-400 font-semibold border border-cyan-500/20 transition-all text-sm"
+                      >
+                        <span>View Paper</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    {res.pdfUrl && (
+                      <a
+                        href={res.pdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-400 font-semibold border border-emerald-500/20 transition-all text-sm"
+                      >
+                        <FileText className="w-4 h-4" />
+                        <span>PDF</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
             </Tilt3DCard>

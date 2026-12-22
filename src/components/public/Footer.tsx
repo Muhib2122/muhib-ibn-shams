@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Cpu, Globe, Github, Linkedin, Mail, ArrowUpRight } from 'lucide-react';
+import { Cpu, Globe, Github, Linkedin, Mail, ArrowUpRight, BookOpen } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { resolveAccentHex, resolveThemeMode } from '../../utils/themeUtils';
 
@@ -78,6 +78,7 @@ export default function Footer() {
               <li><Link to="/skills" className="hover:text-blue-400 transition-colors">Technical Skills</Link></li>
               <li><Link to="/projects" className="hover:text-blue-400 transition-colors">Engineering Projects</Link></li>
               <li><Link to="/research" className="hover:text-blue-400 transition-colors">Research Publications</Link></li>
+              <li><Link to="/cv" className="hover:text-blue-400 transition-colors">Live Auto-Synced CV</Link></li>
             </ul>
           </div>
 
@@ -107,6 +108,8 @@ export default function Footer() {
                     <Linkedin className="w-4 h-4" />
                   ) : link.platform.toLowerCase().includes('mail') ? (
                     <Mail className="w-4 h-4" />
+                  ) : link.platform.toLowerCase().includes('research') ? (
+                    <BookOpen className="w-4 h-4" />
                   ) : (
                     <Globe className="w-4 h-4" />
                   )}

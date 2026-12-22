@@ -11,11 +11,13 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
-  addDoc
+  addDoc,
+  serverTimestamp,
 } from 'firebase/firestore';
 import { signInWithPopup, signOut, onAuthStateChanged, User } from 'firebase/auth';
 import { db, auth, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { seedDatabaseIfEmpty } from '../utils/seedDatabase';
+import { isAuthorizedAdminUser } from '../utils/adminAuth';
 import {
   ProfileData,
   HeroData,
@@ -32,7 +34,9 @@ import {
   SocialLinkData,
   SiteSettingsData,
   PortfolioSectionKey,
-  SectionCustomizationData
+  SectionCustomizationData,
+  SyncSettingsData,
+  SyncProposalData,
 } from '../types';
 import {
   initialProfile,
@@ -53,6 +57,7 @@ import {
 interface PortfolioContextType {
   user: User | null;
   isAdmin: boolean;
+  authReady: boolean;
   loading: boolean;
   profile: ProfileData | null;
   hero: HeroData | null;
@@ -69,6 +74,8 @@ interface PortfolioContextType {
   socialLinks: SocialLinkData[];
   siteSettings: SiteSettingsData | null;
   sectionCustomizations: Partial<Record<PortfolioSectionKey, SectionCustomizationData>>;
+  syncSettings: SyncSettingsData | null;
+  syncProposals: SyncProposalData[];
   loginAdmin: () => Promise<void>;
   logoutAdmin: () => Promise<void>;
   seedDataNow: () => Promise<void>;
@@ -122,6 +129,12 @@ interface PortfolioContextType {
   sendMessage: (data: Omit<MessageData, 'id' | 'createdAt' | 'read' | 'archived'>) => Promise<void>;
   updateMessageStatus: (id: string, read: boolean, archived: boolean) => Promise<void>;
   deleteMessage: (id: string) => Promise<void>;
+
+  updateSyncSettings: (data: Partial<SyncSettingsData>) => Promise<void>;
+  addSyncProposal: (data: Omit<SyncProposalData, 'id'>) => Promise<string>;
+  updateSyncProposal: (id: string, data: Partial<SyncProposalData>) => Promise<void>;
+  deleteSyncProposal: (id: string) => Promise<void>;
+  applySyncProposal: (proposal: SyncProposalData) => Promise<void>;
 }
 
 const PortfolioContext = createContext<PortfolioContextType | undefined>(undefined);
@@ -129,6 +142,7 @@ const PortfolioContext = createContext<PortfolioContextType | undefined>(undefin
 export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [authReady, setAuthReady] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
 
   const [profile, setProfile] = useState<ProfileData | null>(initialProfile);
@@ -148,34 +162,72 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [sectionCustomizations, setSectionCustomizations] = useState<
     Partial<Record<PortfolioSectionKey, SectionCustomizationData>>
   >({});
+  const [syncSettings, setSyncSettings] = useState<SyncSettingsData | null>(null);
+  const [syncProposals, setSyncProposals] = useState<SyncProposalData[]>([]);
 
   useEffect(() => {
-    // Initialize seed data if empty
-    seedDatabaseIfEmpty().catch(err => console.error("Seeding error:", err));
-
     let unsubMessages: (() => void) | null = null;
+    let unsubSyncSettings: (() => void) | null = null;
+    let unsubSyncProposals: (() => void) | null = null;
+
+    const cleanupPrivateListeners = () => {
+      if (unsubMessages) {
+        unsubMessages();
+        unsubMessages = null;
+      }
+      if (unsubSyncSettings) {
+        unsubSyncSettings();
+        unsubSyncSettings = null;
+      }
+      if (unsubSyncProposals) {
+        unsubSyncProposals();
+        unsubSyncProposals = null;
+      }
+    };
 
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      if (currentUser) {
-        setIsAdmin(true);
+      const authorized = isAuthorizedAdminUser(currentUser);
+      setIsAdmin(authorized);
+      setAuthReady(true);
+
+      if (authorized) {
+        seedDatabaseIfEmpty().catch((err) => console.error('Seeding error:', err));
+
         if (!unsubMessages) {
           unsubMessages = onSnapshot(collection(db, 'messages'), (snapshot) => {
             const items: MessageData[] = [];
-            snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as MessageData));
+            snapshot.forEach((d) => items.push({ id: d.id, ...d.data() } as MessageData));
             items.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
             setMessages(items);
           }, (error) => {
-            console.error("Messages listener error:", error);
+            console.error('Messages listener error:', error);
+          });
+        }
+        if (!unsubSyncSettings) {
+          unsubSyncSettings = onSnapshot(doc(db, 'syncSettings', 'main'), (docSnap) => {
+            if (docSnap.exists()) {
+              setSyncSettings({ id: docSnap.id, ...docSnap.data() } as SyncSettingsData);
+            }
+          }, (error) => {
+            console.warn('syncSettings listener note:', error);
+          });
+        }
+        if (!unsubSyncProposals) {
+          unsubSyncProposals = onSnapshot(collection(db, 'syncProposals'), (snapshot) => {
+            const items: SyncProposalData[] = [];
+            snapshot.forEach((d) => items.push({ id: d.id, ...d.data() } as SyncProposalData));
+            items.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+            setSyncProposals(items);
+          }, (error) => {
+            console.warn('syncProposals listener note:', error);
           });
         }
       } else {
-        setIsAdmin(false);
         setMessages([]);
-        if (unsubMessages) {
-          unsubMessages();
-          unsubMessages = null;
-        }
+        setSyncSettings(null);
+        setSyncProposals([]);
+        cleanupPrivateListeners();
       }
     });
 
@@ -300,7 +352,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       unsubServices();
       unsubSocial();
       unsubSectionCustomizations();
-      if (unsubMessages) unsubMessages();
+      cleanupPrivateListeners();
     };
   }, []);
 
@@ -620,10 +672,13 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const sendMessage = async (data: Omit<MessageData, 'id' | 'createdAt' | 'read' | 'archived'>) => {
     try {
       await addDoc(collection(db, 'messages'), {
-        ...data,
+        name: data.name.trim(),
+        email: data.email.trim(),
+        subject: (data.subject || '').trim(),
+        message: data.message.trim(),
         read: false,
         archived: false,
-        createdAt: new Date()
+        createdAt: serverTimestamp(),
       });
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, 'messages');
@@ -646,11 +701,198 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // LinkedIn & ResearchGate Sync Actions (Admin Only)
+  const stripUndefined = (obj: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
+
+  const updateSyncSettings = async (data: Partial<SyncSettingsData>) => {
+    try {
+      await setDoc(
+        doc(db, 'syncSettings', 'main'),
+        stripUndefined({
+          enabled: true,
+          linkedinUrl: '',
+          researchgateUrl: '',
+          orcidId: '',
+          authorQuery: '',
+          notificationEmail: profile?.email || 'aiub.muhib@gmail.com',
+          schedule: 'daily',
+          requireEmailConfirmation: true,
+          ...(syncSettings || {}),
+          ...data,
+          updatedAt: serverTimestamp(),
+        }),
+        { merge: true }
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, 'syncSettings/main');
+    }
+  };
+
+  const addSyncProposal = async (data: Omit<SyncProposalData, 'id'>): Promise<string> => {
+    try {
+      const ref = await addDoc(
+        collection(db, 'syncProposals'),
+        stripUndefined({
+          ...data,
+          createdAt: serverTimestamp(),
+        })
+      );
+      return ref.id;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, 'syncProposals');
+      throw error;
+    }
+  };
+
+  const updateSyncProposal = async (id: string, data: Partial<SyncProposalData>) => {
+    try {
+      await updateDoc(doc(db, 'syncProposals', id), stripUndefined(data as Record<string, unknown>));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `syncProposals/${id}`);
+    }
+  };
+
+  const deleteSyncProposal = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'syncProposals', id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `syncProposals/${id}`);
+    }
+  };
+
+  const applySyncProposal = async (proposal: SyncProposalData) => {
+    const payload = proposal.proposedData || {};
+    switch (proposal.targetSection) {
+      case 'profile':
+        await updateProfile(payload);
+        break;
+      case 'experience':
+        await addExperience({
+          position: String(payload.position || proposal.title),
+          organization: String(payload.organization || ''),
+          employmentType: String(payload.employmentType || 'Role'),
+          startDate: String(payload.startDate || ''),
+          endDate: String(payload.endDate || 'Present'),
+          current: Boolean(payload.current),
+          description: String(payload.description || ''),
+          skillsGained: Array.isArray(payload.skillsGained) ? payload.skillsGained.map(String) : [],
+          order: typeof payload.order === 'number' ? payload.order : experience.length + 1,
+          published: true,
+        });
+        break;
+      case 'education':
+        await addEducation({
+          institution: String(payload.institution || ''),
+          degree: String(payload.degree || proposal.title),
+          department: String(payload.department || ''),
+          startDate: String(payload.startDate || ''),
+          endDate: String(payload.endDate || 'Present'),
+          current: Boolean(payload.current),
+          description: String(payload.description || ''),
+          achievements: Array.isArray(payload.achievements) ? payload.achievements.map(String) : [],
+          order: typeof payload.order === 'number' ? payload.order : education.length + 1,
+          published: true,
+        });
+        break;
+      case 'skills':
+        await addSkill({
+          name: String(payload.name || proposal.title),
+          category: (payload.category as any) || 'Electrical Engineering',
+          description: String(payload.description || ''),
+          icon: String(payload.icon || 'Cpu'),
+          proficiencyLabel: String(payload.proficiencyLabel || 'Proficient'),
+          order: typeof payload.order === 'number' ? payload.order : skills.length + 1,
+          published: true,
+        });
+        break;
+      case 'research':
+        await addResearch({
+          title: String(payload.title || proposal.title),
+          abstract: String(payload.abstract || ''),
+          researchArea: String(payload.researchArea || 'Electrical & Electronic Engineering'),
+          authors: String(payload.authors || profile?.fullName || 'Muhib Ibn Shams'),
+          journalOrConference: String(payload.journalOrConference || 'Publication'),
+          publicationDate: String(payload.publicationDate || ''),
+          doi: payload.doi ? String(payload.doi) : '',
+          pdfUrl: payload.pdfUrl ? String(payload.pdfUrl) : '',
+          externalUrl: payload.externalUrl ? String(payload.externalUrl) : proposal.sourceUrl || '',
+          published: true,
+          order: typeof payload.order === 'number' ? payload.order : research.length + 1,
+        });
+        break;
+      case 'certificates':
+        await addCertificate({
+          title: String(payload.title || proposal.title),
+          issuingOrganization: String(payload.issuingOrganization || ''),
+          issueDate: String(payload.issueDate || ''),
+          certificateImage: String(payload.certificateImage || ''),
+          verificationUrl: payload.verificationUrl ? String(payload.verificationUrl) : '',
+          description: String(payload.description || ''),
+          order: typeof payload.order === 'number' ? payload.order : certificates.length + 1,
+          published: true,
+        });
+        break;
+      case 'achievements':
+        await addAchievement({
+          title: String(payload.title || proposal.title),
+          organization: String(payload.organization || ''),
+          date: String(payload.date || ''),
+          description: String(payload.description || ''),
+          badgeImage: payload.badgeImage ? String(payload.badgeImage) : '',
+          order: typeof payload.order === 'number' ? payload.order : achievements.length + 1,
+          published: true,
+        });
+        break;
+      case 'projects': {
+        const slug =
+          String(payload.slug || proposal.title)
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '') || `proj-${Date.now()}`;
+        await addProject({
+          title: String(payload.title || proposal.title),
+          slug,
+          shortDescription: String(payload.shortDescription || ''),
+          fullDescription: String(payload.fullDescription || ''),
+          coverImage: String(payload.coverImage || ''),
+          galleryImages: Array.isArray(payload.galleryImages) ? payload.galleryImages.map(String) : [],
+          category: String(payload.category || 'Engineering'),
+          technologies: Array.isArray(payload.technologies) ? payload.technologies.map(String) : [],
+          hardwareComponents: Array.isArray(payload.hardwareComponents)
+            ? payload.hardwareComponents.map(String)
+            : [],
+          softwareTools: Array.isArray(payload.softwareTools) ? payload.softwareTools.map(String) : [],
+          objectives: String(payload.objectives || ''),
+          implementationDetails: String(payload.implementationDetails || ''),
+          results: String(payload.results || ''),
+          liveDemoUrl: payload.liveDemoUrl ? String(payload.liveDemoUrl) : '',
+          githubUrl: payload.githubUrl ? String(payload.githubUrl) : '',
+          featured: false,
+          published: true,
+          order: typeof payload.order === 'number' ? payload.order : projects.length + 1,
+        });
+        break;
+      }
+      default:
+        break;
+    }
+
+    if (proposal.id) {
+      await updateSyncProposal(proposal.id, {
+        status: 'applied',
+        reviewedAt: new Date().toISOString(),
+        reviewedBy: user?.email || 'admin',
+      });
+    }
+  };
+
   return (
     <PortfolioContext.Provider
       value={{
         user,
         isAdmin,
+        authReady,
         loading,
         profile,
         hero,
@@ -667,6 +909,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         socialLinks,
         siteSettings,
         sectionCustomizations,
+        syncSettings,
+        syncProposals,
         loginAdmin,
         logoutAdmin,
         seedDataNow,
@@ -705,7 +949,12 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         deleteSocialLink,
         sendMessage,
         updateMessageStatus,
-        deleteMessage
+        deleteMessage,
+        updateSyncSettings,
+        addSyncProposal,
+        updateSyncProposal,
+        deleteSyncProposal,
+        applySyncProposal,
       }}
     >
       {children}

@@ -169,16 +169,14 @@ export default function Home() {
               <span>3D User Panel (24 Scenes)</span>
             </Link>
 
-            {resume?.published !== false && resume?.resumeUrl && (
-              <a
-                href={resume.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+            {resume?.published !== false && (
+              <Link
+                to="/cv"
                 className="w-full sm:w-auto inline-flex items-center justify-center space-x-3 px-8 py-4 rounded-2xl bg-gray-900/90 hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-700/80 font-semibold transition-all shadow-lg"
               >
                 <Download className="w-5 h-5 text-blue-400" />
                 <span>{hero?.secondaryCtaText || 'Download CV'}</span>
-              </a>
+              </Link>
             )}
           </div>
 

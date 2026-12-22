@@ -63,6 +63,17 @@ export default function Achievements() {
                       </span>
                     </div>
 
+                    {cert.certificateImage && (
+                      <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900">
+                        <img
+                          src={cert.certificateImage}
+                          alt={cert.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-44 object-cover"
+                        />
+                      </div>
+                    )}
+
                     <h3 className="text-xl font-bold text-white">
                       {cert.title}
                     </h3>
@@ -124,6 +135,17 @@ export default function Achievements() {
                       {ach.date}
                     </span>
                   </div>
+
+                  {ach.badgeImage && (
+                    <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900">
+                      <img
+                        src={ach.badgeImage}
+                        alt={ach.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-40 object-cover"
+                      />
+                    </div>
+                  )}
 
                   <h3 className="text-xl font-bold text-white">{ach.title}</h3>
                   <p className="text-cyan-400 text-sm font-medium">

@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { StatusBanner, FeedbackState } from './AdminFeedback';
 import { resolveThemeMode, ACCENT_PALETTES } from '../../utils/themeUtils';
+import { useLiveCvSync } from '../../services/cvSyncService';
 
 export default function AdminOverview() {
   const {
@@ -45,9 +46,11 @@ export default function AdminOverview() {
     socialLinks,
     messages,
     siteSettings,
+    syncProposals,
     seedDataNow,
   } = usePortfolio();
   const { contextVersion, lastSyncedAt, forceSync, isSyncing } = useChatbotContextSync();
+  const { cvDigest } = useLiveCvSync();
 
   const [confirmSeed, setConfirmSeed] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -56,6 +59,7 @@ export default function AdminOverview() {
   const publishedProjects = projects.filter((p) => p.published).length;
   const draftProjects = projects.filter((p) => !p.published).length;
   const unreadMessages = messages.filter((m) => !m.read).length;
+  const pendingSyncs = syncProposals.filter((p) => p.status === 'pending').length;
 
   const themeMode = resolveThemeMode(siteSettings);
   const accentLabel =
@@ -85,7 +89,8 @@ export default function AdminOverview() {
     { label: 'Certificates', count: `${certificates.length} items`, path: '/admin/certificates', icon: Award },
     { label: 'Achievements', count: `${achievements.length} items`, path: '/admin/achievements', icon: Trophy },
     { label: 'Services Offered', count: `${services.length} items`, path: '/admin/services', icon: Wrench },
-    { label: 'Resume / CV', count: 'PDF / URL', path: '/admin/resume', icon: FileText },
+    { label: 'Resume / Live CV', count: `Synced (${cvDigest})`, path: '/admin/resume', icon: FileText },
+    { label: 'LinkedIn & RG Sync', count: `${pendingSyncs} pending`, path: '/admin/sync', icon: RefreshCw },
     { label: 'Social Links', count: `${socialLinks.length} links`, path: '/admin/social-links', icon: Share2 },
     { label: 'Contact Messages', count: `${messages.length} (${unreadMessages} new)`, path: '/admin/messages', icon: Mail },
     { label: 'Appearance & Settings', count: `${themeMode.toUpperCase()}`, path: '/admin/settings', icon: Palette },

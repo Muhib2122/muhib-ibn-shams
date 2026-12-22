@@ -11,9 +11,9 @@ import ProjectRoadmapTimeline from './ProjectRoadmapTimeline';
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const { projects } = usePortfolio();
+  const { projects, isAdmin } = usePortfolio();
 
-  const project = projects.find(p => p.slug === slug);
+  const project = projects.find((p) => p.slug === slug && (p.published !== false || isAdmin));
 
   if (!project) {
     return (
