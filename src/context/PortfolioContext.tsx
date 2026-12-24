@@ -14,7 +14,14 @@ import {
   addDoc,
   serverTimestamp,
 } from 'firebase/firestore';
-import { signInWithPopup, signOut, onAuthStateChanged, User } from 'firebase/auth';
+import {
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut,
+  onAuthStateChanged,
+  User,
+} from 'firebase/auth';
 import { db, auth, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { seedDatabaseIfEmpty } from '../utils/seedDatabase';
 import { isAuthorizedAdminUser } from '../utils/adminAuth';
@@ -356,11 +363,25 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    getRedirectResult(auth).catch((error) => {
+      console.error('Redirect sign-in result error:', error);
+    });
+  }, []);
+
   const loginAdmin = async () => {
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      console.error("Login failed:", error);
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
+      console.error('Login failed:', error);
       throw error;
     }
   };
