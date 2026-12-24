@@ -405,16 +405,26 @@ html[data-theme="day"] .peaceful-auth .text-gray-500 {
 /* Tactile 3D warm surfaces instead of flat slate/gray-950/900 */
 html[data-theme="day"] main .bg-gray-900,
 html[data-theme="day"] main .bg-gray-900\/80,
+html[data-theme="day"] main .bg-gray-900\/85,
 html[data-theme="day"] main .bg-gray-900\/90,
 html[data-theme="day"] main .bg-gray-900\/95,
+html[data-theme="day"] main .bg-gray-900\/75,
+html[data-theme="day"] main .bg-gray-900\/70,
+html[data-theme="day"] main .bg-gray-900\/60,
 html[data-theme="day"] main .bg-gray-950,
+html[data-theme="day"] main .bg-gray-950\/96,
 html[data-theme="day"] main .bg-gray-950\/95,
 html[data-theme="day"] main .bg-gray-950\/94,
 html[data-theme="day"] main .bg-gray-950\/90,
 html[data-theme="day"] main .bg-gray-950\/88,
 html[data-theme="day"] main .bg-gray-950\/85,
+html[data-theme="day"] main .bg-gray-950\/80,
 html[data-theme="day"] main .bg-gray-950\/75,
+html[data-theme="day"] main .bg-gray-950\/60,
 html[data-theme="day"] main .bg-gray-950\/50,
+html[data-theme="day"] main .bg-gray-950\/40,
+html[data-theme="day"] main .bg-slate-900,
+html[data-theme="day"] main .bg-slate-950,
 html[data-theme="day"] aside.bg-gray-900,
 html[data-theme="day"] aside .bg-gray-950,
 html[data-theme="day"] aside .bg-gray-950\/50,
@@ -423,7 +433,7 @@ html[data-theme="day"] header .bg-gray-950,
 html[data-theme="day"] footer.bg-gray-950\/90,
 html[data-theme="day"] .peaceful-auth .bg-gray-900,
 html[data-theme="day"] .peaceful-auth .bg-gray-950 {
-  background-color: var(--app-surface);
+  background-color: var(--app-surface) !important;
   box-shadow: var(--shadow-3d-rest);
 }
 
@@ -432,7 +442,7 @@ html[data-theme="day"] main .bg-gray-800\/80,
 html[data-theme="day"] main .bg-gray-800\/60,
 html[data-theme="day"] aside .bg-gray-800,
 html[data-theme="day"] .peaceful-auth .bg-gray-800 {
-  background-color: var(--app-surface-muted);
+  background-color: var(--app-surface-muted) !important;
 }
 
 html[data-theme="day"] main .border-gray-800,
@@ -448,7 +458,7 @@ html[data-theme="day"] header .border-gray-800,
 html[data-theme="day"] footer.border-gray-800\/80,
 html[data-theme="day"] .peaceful-auth .border-gray-800,
 html[data-theme="day"] .peaceful-auth .border-gray-800\/80 {
-  border-color: var(--app-border);
+  border-color: var(--app-border) !important;
 }
 
 html[data-theme="day"] input,
@@ -479,12 +489,21 @@ html[data-theme="day"] select:focus {
 }
 .bg-blue-600\/10,
 .bg-blue-600\/15,
+.bg-blue-600\/20,
+.bg-blue-600\/25,
+.bg-blue-600\/30,
+.hover\:bg-blue-600\/25:hover,
+.hover\:bg-blue-600\/30:hover,
 .bg-blue-500\/10,
 .bg-blue-500\/15,
-.bg-blue-500\/20,
-.bg-cyan-500\/10,
-.bg-cyan-500\/15 {
+.bg-blue-500\/20 {
   background-color: var(--accent-soft) !important;
+}
+.bg-cyan-600\/10,
+.bg-cyan-500\/10,
+.bg-cyan-500\/15,
+.bg-cyan-500\/20 {
+  background-color: var(--accent-sage-soft) !important;
 }
 .text-blue-400,
 .text-blue-500,

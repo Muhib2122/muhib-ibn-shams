@@ -165,7 +165,7 @@ export const initialProjects: ProjectData[] = [
     slug: 'sky-pilot-3d',
     shortDescription: 'An advanced 3D aerial telemetry and photovoltaic monitoring system designed for precision renewable energy tracking.',
     fullDescription: 'SKY PILOT 3D is a cutting-edge engineering project integrating IoT telemetry with solar array optimization. It monitors environmental irradiance, panel temperature, tilt orientation, and power output in real time, visualizing telemetry data in a 3D dashboard interface.',
-    coverImage: 'https://images.unsplash.com/photo-1509391365360-e975fb9c36d7?auto=format&fit=crop&w=1000&q=80',
+    coverImage: '/images/solar-telemetry.jpg',
     galleryImages: [
       'https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=800&q=80'
@@ -225,9 +225,9 @@ export const initialProjects: ProjectData[] = [
     slug: 'arduino-automatic-solar-tracking-system',
     shortDescription: 'Dual-axis active solar tracker utilizing LDR sensors and servo motors to maintain optimal perpendicular sun alignment.',
     fullDescription: 'A precision-engineered dual-axis solar tracking prototype designed to maximize photovoltaic panel energy yield throughout daylight hours by continuously following solar azimuth and elevation angles.',
-    coverImage: 'https://images.unsplash.com/photo-1559302504-64aae6ca6b6f?auto=format&fit=crop&w=1000&q=80',
+    coverImage: '/images/smart-microgrid.jpg',
     galleryImages: [
-      'https://images.unsplash.com/photo-1509391365360-e975fb9c36d7?auto=format&fit=crop&w=800&q=80'
+      '/images/solar-telemetry.jpg'
     ],
     category: 'Embedded Systems & Solar',
     technologies: ['Arduino', 'C++', 'Servo Motors', 'LDR Sensors'],

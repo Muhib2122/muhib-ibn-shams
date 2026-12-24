@@ -53,10 +53,10 @@ export default function Home() {
   const accentHex = resolveAccentHex(siteSettings);
 
   const heroGradient = isDay
-    ? 'linear-gradient(to bottom, rgba(238, 243, 249, 0.12) 0%, rgba(238, 243, 249, 0.45) 60%, rgba(238, 243, 249, 0.85) 100%)'
+    ? 'linear-gradient(to bottom, rgba(251, 245, 238, 0.16) 0%, rgba(251, 245, 238, 0.56) 62%, rgba(251, 245, 238, 0.94) 100%)'
     : themeMode === 'black'
-    ? 'linear-gradient(to bottom, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.9) 100%)'
-    : 'linear-gradient(to bottom, rgba(4, 8, 20, 0.15) 0%, rgba(4, 8, 20, 0.45) 60%, rgba(4, 8, 20, 0.85) 100%)';
+    ? 'linear-gradient(to bottom, rgba(17, 15, 14, 0.16) 0%, rgba(17, 15, 14, 0.54) 60%, rgba(17, 15, 14, 0.92) 100%)'
+    : 'linear-gradient(to bottom, rgba(27, 23, 20, 0.16) 0%, rgba(27, 23, 20, 0.52) 60%, rgba(27, 23, 20, 0.9) 100%)';
 
   const portraitSrc = hero?.profileImage || profile?.profileImage;
   const primaryRoute =
@@ -77,7 +77,9 @@ export default function Home() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 max-w-5xl mx-auto text-center space-y-4 sm:space-y-4"
+          className={`relative z-10 max-w-5xl mx-auto text-center space-y-4 sm:space-y-4 rounded-[32px] px-4 py-5 sm:px-8 sm:py-6 backdrop-blur-[4px] ${
+            isDay ? 'bg-[#fbf5ee]/62' : 'bg-[#1b1714]/50'
+          }`}
         >
           <div className="flex flex-col items-center gap-3">
             {portraitSrc && (
@@ -156,10 +158,7 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
             <Link
               to={primaryRoute}
-              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-3 rounded-2xl text-white font-semibold shadow-xl transition-all transform hover:-translate-y-0.5 keep-white"
-              style={{
-                background: `linear-gradient(90deg, ${accentHex}, #06b6d4)`,
-              }}
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-3 rounded-2xl peaceful-btn-primary font-semibold keep-white"
             >
               <span>{hero?.primaryCtaText || 'Explore My Work'}</span>
               <ArrowRight className="w-5 h-5" />
@@ -167,7 +166,16 @@ export default function Home() {
 
             <Link
               to="/user-panel"
-              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-2xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 font-semibold transition-all shadow-lg"
+              className={`w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-2xl border font-semibold transition-all ${
+                isDay
+                  ? 'bg-[#e7f0eb]/92 hover:bg-[#d8e7df] text-[#356152] border-[#9bbcaf]'
+                  : 'bg-[#2a3832]/90 hover:bg-[#35463f] text-[#b4d6c8] border-[#4f7f6e]/50'
+              }`}
+              style={{
+                boxShadow: isDay
+                  ? '0 10px 24px -12px rgba(79, 127, 110, 0.35), inset 0 1px 0 rgba(255,255,255,0.8)'
+                  : '0 10px 24px -12px rgba(0, 0, 0, 0.4)',
+              }}
             >
               <Compass className="w-5 h-5" />
               <span>3D User Panel (24 Scenes)</span>
@@ -176,9 +184,9 @@ export default function Home() {
             {resume?.published !== false && (
               <Link
                 to="/cv"
-                className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-3 rounded-2xl bg-gray-900/90 hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-700/80 font-semibold transition-all shadow-lg"
+                className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-3 rounded-2xl bg-gray-900/90 hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-700/80 font-semibold transition-all"
               >
-                <Download className="w-5 h-5 text-blue-400" />
+                <Download className="w-5 h-5 text-[var(--accent-primary)]" />
                 <span>{hero?.secondaryCtaText || 'Download CV'}</span>
               </Link>
             )}
@@ -187,13 +195,13 @@ export default function Home() {
           {/* 3D Tilt Quick Stats Grid */}
           <Stagger3DGrid className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-12 max-w-4xl mx-auto">
             <Stagger3DItem>
-              <Tilt3DCard maxTilt={9}>
-                <div className="portfolio-card h-full p-6 rounded-2xl bg-gray-950/88 border border-gray-800/90">
-                  <span className="block text-3xl sm:text-4xl font-extrabold text-blue-400">
-                    {profile?.cgpa || '3.78'}
+              <Tilt3DCard maxTilt={6}>
+                <div className="portfolio-card h-full p-5 sm:p-6 rounded-2xl bg-gray-950/88 border border-gray-800/90">
+                  <span className="block text-2xl sm:text-3xl font-bold text-blue-400 whitespace-nowrap">
+                    {profile?.cgpa || '3.28 / 4.00'}
                   </span>
-                  <span className="text-xs text-gray-400 font-mono mt-1 block">
-                    CGPA / 4.00
+                  <span className="text-xs text-gray-400 mt-1 block">
+                    {profile?.cgpa?.includes('/') ? 'Cumulative GPA' : 'CGPA / 4.00'}
                   </span>
                 </div>
               </Tilt3DCard>

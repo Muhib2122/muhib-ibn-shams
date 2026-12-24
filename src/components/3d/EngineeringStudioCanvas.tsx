@@ -344,43 +344,43 @@ export default function EngineeringStudioCanvas({
               <ChevronRight className="w-4 h-4" />
             </button>
 
-            <div className={`h-5 w-px ${isDay ? 'bg-slate-200' : 'bg-gray-800'}`} />
+            <div className={`h-5 w-px shrink-0 ${isDay ? 'bg-[#dfd0c0]' : 'bg-[#3d342e]'}`} />
 
             <button
               type="button"
               onClick={() => setGalleryOpen((v) => !v)}
-              className={`inline-flex items-center space-x-1 px-2 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
+              className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 galleryOpen
-                  ? 'bg-blue-600 text-white border-blue-500 keep-white'
+                  ? 'peaceful-btn-primary keep-white'
                   : isDay
-                  ? 'bg-slate-100 border-slate-200 text-slate-700 hover:border-blue-400'
-                  : 'bg-gray-900 border-gray-800 text-gray-300 hover:text-white'
+                  ? 'bg-[#f4ebe1] border-[#dfd0c0] text-[#3f3730] hover:border-[var(--accent-primary)]'
+                  : 'bg-[#2a231f] border-[#3d342e] text-[#d5c9bc] hover:text-[#faf2e8]'
               }`}
               title="Browse All 24 3D Models"
             >
-              <Grid className="w-3.5 h-3.5" />
+              <Grid className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden md:inline">24 Scenes</span>
             </button>
 
             <button
               type="button"
               onClick={handleShuffle}
-              className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-500 border border-blue-500/30 text-xs font-mono transition-colors"
+              className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--accent-soft)] hover:bg-[var(--accent-primary)] hover:text-white text-[var(--accent-primary)] border border-[var(--accent-border)] text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
               title="Shuffle 3D Engineering Scene"
             >
-              <Shuffle className="w-3.5 h-3.5" />
+              <Shuffle className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">Shuffle</span>
             </button>
 
             <button
               type="button"
               onClick={onToggleAutoShuffle}
-              className={`p-1.5 rounded-lg border text-xs transition-colors ${
+              className={`p-1.5 rounded-xl border text-xs shrink-0 transition-colors ${
                 autoShuffle
-                  ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-500'
+                  ? 'bg-[var(--accent-sage-soft)] border-[#4f7f6e]/35 text-[var(--accent-secondary)]'
                   : isDay
-                  ? 'bg-slate-100 border-slate-200 text-slate-500'
-                  : 'bg-gray-900 border-gray-800 text-gray-400 hover:text-white'
+                  ? 'bg-[#f4ebe1] border-[#dfd0c0] text-[#7f7368]'
+                  : 'bg-[#2a231f] border-[#3d342e] text-[#a49587] hover:text-[#faf2e8]'
               }`}
               title={autoShuffle ? 'Pause Auto-Shuffle' : 'Resume Auto-Shuffle'}
             >
@@ -394,12 +394,12 @@ export default function EngineeringStudioCanvas({
             <button
               type="button"
               onClick={onToggleInspectMode}
-              className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
+              className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 inspectMode
-                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-500'
+                  ? 'bg-[var(--accent-sage-soft)] border-[#4f7f6e]/40 text-[var(--accent-secondary)]'
                   : isDay
-                  ? 'bg-slate-100 border-slate-200 text-slate-700 hover:text-slate-900'
-                  : 'bg-gray-900 border-gray-800 text-gray-300 hover:text-white'
+                  ? 'bg-[#f4ebe1] border-[#dfd0c0] text-[#3f3730] hover:border-[var(--accent-secondary)]'
+                  : 'bg-[#2a231f] border-[#3d342e] text-[#d5c9bc] hover:text-[#faf2e8]'
               }`}
               title={
                 inspectMode
@@ -408,9 +408,9 @@ export default function EngineeringStudioCanvas({
               }
             >
               {inspectMode ? (
-                <EyeOff className="w-3.5 h-3.5" />
+                <EyeOff className="w-3.5 h-3.5 shrink-0" />
               ) : (
-                <Eye className="w-3.5 h-3.5" />
+                <Eye className="w-3.5 h-3.5 shrink-0" />
               )}
               <span className="hidden md:inline">
                 {inspectMode ? 'Show UI' : '3D View'}
