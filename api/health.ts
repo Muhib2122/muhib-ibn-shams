@@ -3,26 +3,24 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-interface VercelReq {
-  method?: string;
-}
-
-interface VercelRes {
-  status: (code: number) => VercelRes;
-  json: (body: unknown) => void;
-  setHeader: (name: string, value: string) => void;
-}
-
-export default function handler(req: VercelReq, res: VercelRes) {
+export default function handler(_req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method && req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
-  return res.status(200).json({
+  const emailProvider = process.env.RESEND_API_KEY?.trim()
+    ? 'resend'
+    : process.env.SMTP_HOST?.trim() &&
+      process.env.SMTP_USER?.trim() &&
+      process.env.SMTP_PASS?.trim()
+    ? 'smtp'
+    : 'none';
+
+  res.status(200).json({
     ok: true,
     runtime: 'vercel',
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    emailConfigured: emailProvider !== 'none',
+    emailProvider,
     timestamp: new Date().toISOString(),
   });
 }

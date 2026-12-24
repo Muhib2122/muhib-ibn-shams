@@ -20,15 +20,26 @@ import {
   ExternalLink,
   AlertCircle,
   Save,
+  Link2,
+  FilePlus2,
+  Database,
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { SyncProposalData, SyncSettingsData } from '../../types';
 import { parseBibtexToProposals, parseLinkedInCsv } from '../../utils/syncParsers';
 import { FeedbackState, StatusBanner } from './AdminFeedback';
 
+const FIRESTORE_SETUP_URL =
+  'https://console.firebase.google.com/project/gen-lang-client-0957335843/firestore';
+
+function isFirestoreMissingError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return /not.?found|does not exist|database \(default\)|permission.?denied|unavailable/i.test(msg);
+}
+
 const DEFAULT_SYNC_SETTINGS: SyncSettingsData = {
   enabled: true,
-  linkedinUrl: 'https://www.linkedin.com',
+  linkedinUrl: 'https://www.linkedin.com/in/muhib-ibn-shams-main',
   researchgateUrl: 'https://www.researchgate.net',
   orcidId: '',
   authorQuery: 'Muhib Ibn Shams AIUB',
@@ -57,6 +68,18 @@ export default function AdminSyncCenter() {
   const [testingEmail, setTestingEmail] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
+  const [dbMissing, setDbMissing] = useState(false);
+  const [emailProvider, setEmailProvider] = useState<'resend' | 'smtp' | 'none' | 'checking'>('checking');
+
+  // Link & Quick Post sync helpers
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkSection, setLinkSection] = useState<'auto' | 'research' | 'projects' | 'experience'>('auto');
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [postTitle, setPostTitle] = useState('');
+  const [postText, setPostText] = useState('');
+  const [postSourceUrl, setPostSourceUrl] = useState('');
+  const [postSection, setPostSection] = useState<'experience' | 'research' | 'projects'>('experience');
+  const [postBusy, setPostBusy] = useState(false);
 
   // Import helpers
   const [csvType, setCsvType] = useState<
@@ -65,6 +88,21 @@ export default function AdminSyncCenter() {
   const [bibtexText, setBibtexText] = useState('');
   const [importing, setImporting] = useState(false);
   const csvInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/health', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d: { emailProvider?: 'resend' | 'smtp' | 'none' }) => {
+        if (active && d?.emailProvider) setEmailProvider(d.emailProvider);
+      })
+      .catch(() => {
+        if (active) setEmailProvider('none');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     setForm({
@@ -106,11 +144,188 @@ export default function AdminSyncCenter() {
     setFeedback(null);
     try {
       await updateSyncSettings(form);
+      setDbMissing(false);
       setFeedback({ type: 'success', message: 'LinkedIn & ResearchGate sync settings saved!' });
-    } catch {
-      setFeedback({ type: 'error', message: 'Failed to save sync settings.' });
+    } catch (err) {
+      if (isFirestoreMissingError(err)) {
+        setDbMissing(true);
+        setFeedback({
+          type: 'error',
+          message:
+            'Firestore (default) database is not created yet in gen-lang-client-0957335843. Click "Create Database" in Firebase Console (link above) so settings & proposals persist.',
+        });
+      } else {
+        setFeedback({ type: 'error', message: 'Failed to save sync settings.' });
+      }
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const handleSyncFromLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!linkUrl.trim()) return;
+    setLinkBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/sync/from-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: linkUrl.trim(),
+          targetSection: linkSection === 'auto' ? undefined : linkSection,
+          notificationEmail: form.notificationEmail.trim(),
+          sendEmail: form.requireEmailConfirmation,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        blockedReason?: string;
+        emailResult?: { status?: string; provider?: string; error?: string };
+        proposals?: Array<Omit<SyncProposalData, 'id'> & { id?: string }>;
+      };
+
+      if (!res.ok || !data.ok || !data.proposals?.length) {
+        setFeedback({
+          type: 'info',
+          message:
+            data.blockedReason ||
+            data.error ||
+            'Could not extract details from that link. Use the Quick Post Draft box beside it!',
+        });
+        return;
+      }
+
+      let savedCount = 0;
+      let saveFailed = false;
+      for (const item of data.proposals) {
+        try {
+          await addSyncProposal({
+            source: item.source,
+            targetSection: item.targetSection,
+            action: item.action || 'create',
+            title: item.title,
+            summary: item.summary,
+            externalId: item.externalId,
+            sourceUrl: item.sourceUrl,
+            beforeData: null,
+            proposedData: item.proposedData,
+            diffFields: item.diffFields || [],
+            status: 'pending',
+            emailSentAt: data.emailResult?.status === 'sent' ? new Date().toISOString() : undefined,
+            emailStatus:
+              data.emailResult?.status === 'sent'
+                ? 'sent'
+                : data.emailResult?.status === 'logged'
+                ? 'logged'
+                : 'skipped',
+            emailError: data.emailResult?.error,
+          });
+          savedCount++;
+        } catch (err) {
+          saveFailed = true;
+          if (isFirestoreMissingError(err)) setDbMissing(true);
+        }
+      }
+
+      setLinkUrl('');
+      const emailNote =
+        data.emailResult?.status === 'sent'
+          ? `Confirmation email sent to ${form.notificationEmail}!`
+          : `Email status: ${data.emailResult?.status || 'skipped'}.`;
+
+      if (saveFailed) {
+        setFeedback({
+          type: 'info',
+          message: `Found "${data.proposals[0].title}". ${emailNote} (Note: Create Firestore (default) DB to save it in the Pending queue.)`,
+        });
+      } else {
+        setFeedback({
+          type: 'success',
+          message: `Queued ${savedCount} update${savedCount > 1 ? 's' : ''} from link! ${emailNote}`,
+        });
+      }
+    } catch {
+      setFeedback({ type: 'error', message: 'Network error calling /api/sync/from-link.' });
+    } finally {
+      setLinkBusy(false);
+    }
+  };
+
+  const handleQuickPostSync = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!postTitle.trim() && !postText.trim()) return;
+    setPostBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/sync/from-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: postSourceUrl.trim(),
+          manualTitle: postTitle.trim(),
+          manualText: postText.trim(),
+          targetSection: postSection,
+          notificationEmail: form.notificationEmail.trim(),
+          sendEmail: form.requireEmailConfirmation,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        emailResult?: { status?: string; error?: string };
+        proposals?: Array<Omit<SyncProposalData, 'id'> & { id?: string }>;
+      };
+
+      if (!res.ok || !data.ok || !data.proposals?.length) {
+        setFeedback({ type: 'error', message: data.error || 'Could not queue post draft.' });
+        return;
+      }
+
+      const item = data.proposals[0];
+      let saveFailed = false;
+      try {
+        await addSyncProposal({
+          source: item.source,
+          targetSection: item.targetSection,
+          action: 'create',
+          title: item.title,
+          summary: item.summary,
+          externalId: item.externalId,
+          sourceUrl: item.sourceUrl,
+          beforeData: null,
+          proposedData: item.proposedData,
+          diffFields: item.diffFields || [],
+          status: 'pending',
+          emailSentAt: data.emailResult?.status === 'sent' ? new Date().toISOString() : undefined,
+          emailStatus: data.emailResult?.status === 'sent' ? 'sent' : 'skipped',
+          emailError: data.emailResult?.error,
+        });
+      } catch (err) {
+        saveFailed = true;
+        if (isFirestoreMissingError(err)) setDbMissing(true);
+      }
+
+      setPostTitle('');
+      setPostText('');
+      setPostSourceUrl('');
+
+      const emailNote =
+        data.emailResult?.status === 'sent'
+          ? `Confirmation email sent to ${form.notificationEmail}!`
+          : `Email status: ${data.emailResult?.status || 'skipped'}.`;
+
+      setFeedback({
+        type: saveFailed ? 'info' : 'success',
+        message: saveFailed
+          ? `Prepared "${item.title}". ${emailNote} (Create Firestore (default) DB to save inside Pending Approvals.)`
+          : `Queued "${item.title}" for confirmation! ${emailNote}`,
+      });
+    } catch {
+      setFeedback({ type: 'error', message: 'Network error queueing post draft.' });
+    } finally {
+      setPostBusy(false);
     }
   };
 
@@ -187,53 +402,64 @@ export default function AdminSyncCenter() {
       );
 
       let addedCount = 0;
+      let dbFailed = false;
       for (const item of data.proposals || []) {
         const key = `${item.source}:${(item.externalId || item.title).toLowerCase()}`;
         if (existingKeys.has(key)) continue;
-        await addSyncProposal({
-          source: item.source,
-          targetSection: item.targetSection,
-          action: item.action || 'create',
-          title: item.title,
-          summary: item.summary,
-          externalId: item.externalId,
-          sourceUrl: item.sourceUrl,
-          beforeData: null,
-          proposedData: item.proposedData,
-          diffFields: item.diffFields || Object.keys(item.proposedData || {}),
-          status: 'pending',
-          emailSentAt: data.emailResult?.status === 'sent' ? new Date().toISOString() : undefined,
-          emailStatus:
-            data.emailResult?.status === 'sent'
-              ? 'sent'
-              : data.emailResult?.status === 'logged'
-              ? 'logged'
-              : 'skipped',
-          emailError: data.emailResult?.error,
-        });
+        try {
+          await addSyncProposal({
+            source: item.source,
+            targetSection: item.targetSection,
+            action: item.action || 'create',
+            title: item.title,
+            summary: item.summary,
+            externalId: item.externalId,
+            sourceUrl: item.sourceUrl,
+            beforeData: null,
+            proposedData: item.proposedData,
+            diffFields: item.diffFields || Object.keys(item.proposedData || {}),
+            status: 'pending',
+            emailSentAt: data.emailResult?.status === 'sent' ? new Date().toISOString() : undefined,
+            emailStatus:
+              data.emailResult?.status === 'sent'
+                ? 'sent'
+                : data.emailResult?.status === 'logged'
+                ? 'logged'
+                : 'skipped',
+            emailError: data.emailResult?.error,
+          });
+        } catch (err) {
+          dbFailed = true;
+          if (isFirestoreMissingError(err)) setDbMissing(true);
+        }
         addedCount++;
       }
 
       const summaryMsg =
         addedCount > 0
-          ? `Found ${addedCount} new candidate update${addedCount > 1 ? 's' : ''}! Queued for your confirmation${
-              data.emailResult?.status === 'sent' ? ' and emailed to you.' : '.'
+          ? `Found ${addedCount} new candidate update${addedCount > 1 ? 's' : ''}!${
+              data.emailResult?.status === 'sent' ? ` Confirmation email sent to ${form.notificationEmail}.` : ''
             }`
-          : 'No new unimported publications found right now. You can also import LinkedIn CSV or ResearchGate BibTeX below.';
+          : 'Auto-check complete: 0 new unimported ORCID/OpenAlex papers matched yet. You can paste a DOI/arXiv/GitHub link, LinkedIn post draft, or CSV/BibTeX below!';
 
-      await updateSyncSettings({
-        lastCheckedAt: data.checkedAt || new Date().toISOString(),
-        lastCheckSummary: summaryMsg,
-      });
+      try {
+        await updateSyncSettings({
+          lastCheckedAt: data.checkedAt || new Date().toISOString(),
+          lastCheckSummary: summaryMsg,
+        });
+      } catch (err) {
+        dbFailed = true;
+        if (isFirestoreMissingError(err)) setDbMissing(true);
+      }
 
       setFeedback({
-        type: data.emailResult?.status === 'logged' && addedCount > 0 ? 'info' : 'success',
-        message:
-          data.emailResult?.status === 'logged' && addedCount > 0
-            ? `${summaryMsg} (Note: Add RESEND_API_KEY or SMTP creds in Vercel to send live emails.)`
-            : summaryMsg,
+        type: dbFailed ? 'info' : data.emailResult?.status === 'logged' && addedCount > 0 ? 'info' : 'success',
+        message: dbFailed
+          ? `${summaryMsg} (Note: Create Firestore (default) DB to save check history & pending approvals.)`
+          : summaryMsg,
       });
     } catch (err) {
+      if (isFirestoreMissingError(err)) setDbMissing(true);
       setFeedback({
         type: 'error',
         message: err instanceof Error ? err.message : 'Sync check failed. Please verify API endpoint.',
@@ -300,18 +526,27 @@ export default function AdminSyncCenter() {
       }
 
       const created: SyncProposalData[] = [];
+      let dbFailed = false;
       for (const p of parsed.slice(0, 20)) {
-        const id = await addSyncProposal(p);
-        created.push({ ...p, id });
+        try {
+          const id = await addSyncProposal(p);
+          created.push({ ...p, id });
+        } catch (err) {
+          dbFailed = true;
+          if (isFirestoreMissingError(err)) setDbMissing(true);
+          created.push({ ...p, id: p.externalId || `csv-${Date.now()}-${created.length}` });
+        }
       }
       const emailRes = await notifyByEmail(created);
       setFeedback({
-        type: 'success',
-        message: `Queued ${created.length} LinkedIn "${csvType}" item${created.length > 1 ? 's' : ''} for approval! ${
-          emailRes?.status === 'sent'
-            ? 'Confirmation email sent.'
-            : 'Approve them below to push live to Portfolio & CV PDF.'
-        }`,
+        type: dbFailed ? 'info' : 'success',
+        message: dbFailed
+          ? `Parsed ${created.length} LinkedIn "${csvType}" item${created.length > 1 ? 's' : ''}. Email: ${emailRes?.status || 'skipped'}. (Create Firestore (default) DB to save them in Pending Approvals.)`
+          : `Queued ${created.length} LinkedIn "${csvType}" item${created.length > 1 ? 's' : ''} for approval! ${
+              emailRes?.status === 'sent'
+                ? 'Confirmation email sent.'
+                : 'Approve them below to push live to Portfolio & CV PDF.'
+            }`,
       });
     } catch {
       setFeedback({ type: 'error', message: 'Failed to parse LinkedIn CSV file.' });
@@ -335,19 +570,28 @@ export default function AdminSyncCenter() {
         return;
       }
       const created: SyncProposalData[] = [];
+      let dbFailed = false;
       for (const p of parsed.slice(0, 15)) {
-        const id = await addSyncProposal(p);
-        created.push({ ...p, id });
+        try {
+          const id = await addSyncProposal(p);
+          created.push({ ...p, id });
+        } catch (err) {
+          dbFailed = true;
+          if (isFirestoreMissingError(err)) setDbMissing(true);
+          created.push({ ...p, id: p.externalId || `bib-${Date.now()}-${created.length}` });
+        }
       }
       setBibtexText('');
       const emailRes = await notifyByEmail(created);
       setFeedback({
-        type: 'success',
-        message: `Queued ${created.length} ResearchGate paper${created.length > 1 ? 's' : ''} for confirmation! ${
-          emailRes?.status === 'sent'
-            ? 'Confirmation email sent.'
-            : 'Review & approve below to update Research page & CV PDF.'
-        }`,
+        type: dbFailed ? 'info' : 'success',
+        message: dbFailed
+          ? `Parsed ${created.length} ResearchGate paper${created.length > 1 ? 's' : ''}. Email: ${emailRes?.status || 'skipped'}. (Create Firestore (default) DB to save them in Pending Approvals.)`
+          : `Queued ${created.length} ResearchGate paper${created.length > 1 ? 's' : ''} for confirmation! ${
+              emailRes?.status === 'sent'
+                ? 'Confirmation email sent.'
+                : 'Review & approve below to update Research page & CV PDF.'
+            }`,
       });
     } catch {
       setFeedback({ type: 'error', message: 'Failed to import BibTeX entries.' });
@@ -434,6 +678,31 @@ export default function AdminSyncCenter() {
       </div>
 
       <StatusBanner feedback={feedback} onClose={() => setFeedback(null)} />
+
+      {dbMissing && (
+        <div className="p-5 rounded-2xl border border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Database className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-amber-300">
+                Firestore Database Not Created Yet (<code className="font-mono">gen-lang-client-0957335843</code>)
+              </p>
+              <p className="text-xs text-amber-200 leading-relaxed">
+                Emails work via Resend, but saving messages, sync settings, pending proposals, and viewers requires creating the <code className="font-mono">(default)</code> Firestore database and publishing <code className="font-mono">firestore.rules</code>.
+              </p>
+            </div>
+          </div>
+          <a
+            href={FIRESTORE_SETUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl peaceful-btn-primary text-xs font-semibold whitespace-nowrap shrink-0 keep-white"
+          >
+            <span>Open Firestore Console</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+      )}
 
       {/* Pending Approvals Queue */}
       <section className="p-6 sm:p-8 rounded-3xl bg-gray-900 border border-gray-800 space-y-5 shadow-xl">
@@ -542,6 +811,104 @@ export default function AdminSyncCenter() {
           </div>
         )}
       </section>
+
+      {/* Sync from Link & Quick Post Draft (with instant email confirmation) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <form
+          onSubmit={handleSyncFromLink}
+          className="p-6 rounded-3xl bg-gray-900 border border-gray-800 space-y-4"
+        >
+          <div className="flex items-center gap-2.5">
+            <Link2 className="w-5 h-5 text-[var(--accent-primary)]" />
+            <h2 className="text-lg font-bold text-white">Sync from Post / Paper / Repo Link</h2>
+          </div>
+          <p className="text-xs text-gray-400 leading-relaxed">
+            Paste a <strong>DOI</strong>, <strong>arXiv</strong>, <strong>ORCID</strong>, <strong>GitHub repo</strong>, or public post URL. Details are extracted automatically and emailed to <span className="font-mono text-[var(--accent-primary)]">{form.notificationEmail}</span> for approval.
+          </p>
+          <input
+            type="url"
+            required
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.target.value)}
+            placeholder="https://doi.org/10.xxxx/... or https://github.com/Muhib2122/..."
+            className="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm font-mono focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              value={linkSection}
+              onChange={(e) => setLinkSection(e.target.value as typeof linkSection)}
+              className="px-3.5 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-sm text-white"
+            >
+              <option value="auto">Auto-detect section</option>
+              <option value="research">Research Paper</option>
+              <option value="projects">Project</option>
+              <option value="experience">Experience / Milestone</option>
+            </select>
+            <button
+              type="submit"
+              disabled={linkBusy || !linkUrl.trim()}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl peaceful-btn-primary text-sm font-semibold disabled:opacity-60 keep-white"
+            >
+              <Link2 className="w-4 h-4" />
+              <span>{linkBusy ? 'Fetching & Emailing...' : 'Sync Link + Send Email'}</span>
+            </button>
+          </div>
+        </form>
+
+        <form
+          onSubmit={handleQuickPostSync}
+          className="p-6 rounded-3xl bg-gray-900 border border-gray-800 space-y-4"
+        >
+          <div className="flex items-center gap-2.5">
+            <FilePlus2 className="w-5 h-5 text-[var(--accent-secondary)]" />
+            <h2 className="text-lg font-bold text-white">Quick LinkedIn / ResearchGate Post Draft</h2>
+          </div>
+          <p className="text-xs text-gray-400 leading-relaxed">
+            When LinkedIn or ResearchGate blocks automated scraping, paste the post title &amp; text here to queue it and get an instant confirmation email.
+          </p>
+          <input
+            type="text"
+            required
+            value={postTitle}
+            onChange={(e) => setPostTitle(e.target.value)}
+            placeholder="Post / Paper / Achievement title"
+            className="w-full px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm focus:outline-none"
+          />
+          <textarea
+            rows={2}
+            value={postText}
+            onChange={(e) => setPostText(e.target.value)}
+            placeholder="Paste post text, summary, or abstract..."
+            className="w-full px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <input
+              type="url"
+              value={postSourceUrl}
+              onChange={(e) => setPostSourceUrl(e.target.value)}
+              placeholder="Optional post link"
+              className="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs font-mono text-white"
+            />
+            <select
+              value={postSection}
+              onChange={(e) => setPostSection(e.target.value as typeof postSection)}
+              className="px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white"
+            >
+              <option value="experience">Experience</option>
+              <option value="research">Research</option>
+              <option value="projects">Project</option>
+            </select>
+            <button
+              type="submit"
+              disabled={postBusy || !postTitle.trim()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-60 keep-white"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{postBusy ? 'Sending...' : 'Queue & Email'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
 
       {/* Import Tools: LinkedIn CSV & ResearchGate BibTeX */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -716,10 +1083,32 @@ export default function AdminSyncCenter() {
           </label>
         </div>
 
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-200 text-xs flex items-start gap-2.5 leading-relaxed">
-          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-400" />
+        <div
+          className={`p-4 rounded-2xl border text-xs flex items-start gap-2.5 leading-relaxed ${
+            emailProvider === 'resend' || emailProvider === 'smtp'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : 'bg-amber-500/10 border-amber-500/35 text-amber-300'
+          }`}
+        >
+          {emailProvider === 'resend' || emailProvider === 'smtp' ? (
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-emerald-400" />
+          ) : (
+            <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-400" />
+          )}
           <span>
-            For live email delivery, configure <code className="font-mono">RESEND_API_KEY</code> (or <code className="font-mono">SMTP_HOST</code>, <code className="font-mono">SMTP_USER</code>, <code className="font-mono">SMTP_PASS</code>), <code className="font-mono">SYNC_CONFIRMATION_EMAIL</code>, and <code className="font-mono">SYNC_TOKEN_SECRET</code> in Vercel Environment Variables. For automated LinkedIn pushes (Zapier/Make/n8n), POST to <code className="font-mono">/api/sync/webhook</code> with Bearer <code className="font-mono">SYNC_WEBHOOK_SECRET</code>.
+            {emailProvider === 'resend' || emailProvider === 'smtp' ? (
+              <>
+                <strong>Live Email Delivery Active ({emailProvider.toUpperCase()}):</strong> Confirmation emails are delivered to{' '}
+                <code className="font-mono">{form.notificationEmail}</code>. Automated LinkedIn/RG pushes (Zapier/Make/n8n) can POST to{' '}
+                <code className="font-mono">/api/sync/webhook</code> with Bearer <code className="font-mono">SYNC_WEBHOOK_SECRET</code>.
+              </>
+            ) : emailProvider === 'checking' ? (
+              <span>Checking live email provider status...</span>
+            ) : (
+              <>
+                For live email delivery, configure <code className="font-mono">RESEND_API_KEY</code> (or <code className="font-mono">SMTP_HOST</code>, <code className="font-mono">SMTP_USER</code>, <code className="font-mono">SMTP_PASS</code>), <code className="font-mono">SYNC_CONFIRMATION_EMAIL</code>, and <code className="font-mono">SYNC_TOKEN_SECRET</code> in Vercel Environment Variables.
+              </>
+            )}
           </span>
         </div>
 

@@ -54,7 +54,28 @@ export default function Contact() {
     setError('');
 
     try {
-      await sendMessage(formData);
+      const [emailOutcome, dbOutcome] = await Promise.allSettled([
+        fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        }).then(async (r) => {
+          const data = (await r.json().catch(() => ({}))) as { ok?: boolean; status?: string; error?: string };
+          if (!r.ok || data.ok === false) {
+            throw new Error(data.error || `HTTP ${r.status}`);
+          }
+          return data;
+        }),
+        sendMessage(formData),
+      ]);
+
+      const emailOk = emailOutcome.status === 'fulfilled';
+      const dbOk = dbOutcome.status === 'fulfilled';
+
+      if (!emailOk && !dbOk) {
+        throw new Error('Both email and database delivery failed.');
+      }
+
       setSubmitting(false);
       setSuccess(true);
       setFormData({ name: '', email: '', subject: '', message: '' });
@@ -65,7 +86,7 @@ export default function Contact() {
       });
     } catch {
       setSubmitting(false);
-      setError('Failed to send message. Please try again later.');
+      setError('Failed to send message. Please email directly at aiub.muhib@gmail.com or try again shortly.');
     }
   };
 

@@ -24,8 +24,11 @@ export default function AdminMessages() {
 
       <div className="space-y-4">
         {messages.length === 0 ? (
-          <div className="p-12 text-center rounded-3xl bg-gray-900 border border-gray-800 text-gray-400">
-            No contact messages received yet.
+          <div className="p-12 text-center rounded-3xl bg-gray-900 border border-gray-800 text-gray-400 space-y-2">
+            <p className="font-semibold text-white">No contact messages stored in Firestore yet.</p>
+            <p className="text-xs max-w-lg mx-auto leading-relaxed">
+              Visitor messages are delivered straight to <span className="font-mono text-[var(--accent-primary)]">aiub58muhib@gmail.com</span> via Resend and saved here once your Firestore <code className="font-mono">(default)</code> database is created in <a href="https://console.firebase.google.com/project/gen-lang-client-0957335843/firestore" target="_blank" rel="noopener noreferrer" className="underline text-[var(--accent-secondary)]">Firebase Console</a>.
+            </p>
           </div>
         ) : (
           messages.map((msg) => (
@@ -77,7 +80,7 @@ export default function AdminMessages() {
               </div>
 
               {msg.subject && (
-                <p className="text-sm font-semibold text-blue-300">Subject: {msg.subject}</p>
+                <p className="text-sm font-semibold text-[var(--accent-primary)]">Subject: {msg.subject}</p>
               )}
 
               <p className="text-sm font-light leading-relaxed bg-gray-950 p-4 rounded-2xl border border-gray-800">

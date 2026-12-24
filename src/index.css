@@ -505,6 +505,33 @@ html[data-theme="day"] select:focus {
 .bg-cyan-500\/20 {
   background-color: var(--accent-sage-soft) !important;
 }
+html[data-theme="day"] .text-amber-200,
+html[data-theme="day"] .text-amber-300,
+html[data-theme="day"] .text-yellow-200,
+html[data-theme="day"] .text-yellow-300 {
+  color: #8a4b08 !important;
+}
+html[data-theme="day"] .text-amber-400,
+html[data-theme="day"] .text-yellow-400 {
+  color: #a15807 !important;
+}
+html[data-theme="day"] .text-red-200,
+html[data-theme="day"] .text-red-300 {
+  color: #991b1b !important;
+}
+html[data-theme="day"] .text-red-400 {
+  color: #b91c1c !important;
+}
+html[data-theme="day"] .text-emerald-200,
+html[data-theme="day"] .text-emerald-300,
+html[data-theme="day"] .text-green-200,
+html[data-theme="day"] .text-green-300 {
+  color: #245746 !important;
+}
+html[data-theme="day"] .text-blue-200,
+html[data-theme="day"] .text-cyan-200 {
+  color: #3b4b54 !important;
+}
 .text-blue-400,
 .text-blue-500,
 .text-blue-300,
