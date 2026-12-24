@@ -44,6 +44,7 @@ import {
   SectionCustomizationData,
   SyncSettingsData,
   SyncProposalData,
+  ViewerEventData,
 } from '../types';
 import {
   initialProfile,
@@ -83,6 +84,7 @@ interface PortfolioContextType {
   sectionCustomizations: Partial<Record<PortfolioSectionKey, SectionCustomizationData>>;
   syncSettings: SyncSettingsData | null;
   syncProposals: SyncProposalData[];
+  viewers: ViewerEventData[];
   loginAdmin: () => Promise<void>;
   logoutAdmin: () => Promise<void>;
   seedDataNow: () => Promise<void>;
@@ -142,6 +144,7 @@ interface PortfolioContextType {
   updateSyncProposal: (id: string, data: Partial<SyncProposalData>) => Promise<void>;
   deleteSyncProposal: (id: string) => Promise<void>;
   applySyncProposal: (proposal: SyncProposalData) => Promise<void>;
+  deleteViewerEvent: (id: string) => Promise<void>;
 }
 
 const PortfolioContext = createContext<PortfolioContextType | undefined>(undefined);
@@ -171,11 +174,13 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   >({});
   const [syncSettings, setSyncSettings] = useState<SyncSettingsData | null>(null);
   const [syncProposals, setSyncProposals] = useState<SyncProposalData[]>([]);
+  const [viewers, setViewers] = useState<ViewerEventData[]>([]);
 
   useEffect(() => {
     let unsubMessages: (() => void) | null = null;
     let unsubSyncSettings: (() => void) | null = null;
     let unsubSyncProposals: (() => void) | null = null;
+    let unsubViewers: (() => void) | null = null;
 
     const cleanupPrivateListeners = () => {
       if (unsubMessages) {
@@ -189,6 +194,10 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       if (unsubSyncProposals) {
         unsubSyncProposals();
         unsubSyncProposals = null;
+      }
+      if (unsubViewers) {
+        unsubViewers();
+        unsubViewers = null;
       }
     };
 
@@ -230,10 +239,21 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
             console.warn('syncProposals listener note:', error);
           });
         }
+        if (!unsubViewers) {
+          unsubViewers = onSnapshot(collection(db, 'portfolioViewers'), (snapshot) => {
+            const items: ViewerEventData[] = [];
+            snapshot.forEach((d) => items.push({ id: d.id, ...d.data() } as ViewerEventData));
+            items.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+            setViewers(items);
+          }, (error) => {
+            console.warn('portfolioViewers listener note:', error);
+          });
+        }
       } else {
         setMessages([]);
         setSyncSettings(null);
         setSyncProposals([]);
+        setViewers([]);
         cleanupPrivateListeners();
       }
     });
@@ -782,6 +802,14 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const deleteViewerEvent = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'portfolioViewers', id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `portfolioViewers/${id}`);
+    }
+  };
+
   const applySyncProposal = async (proposal: SyncProposalData) => {
     const payload = proposal.proposedData || {};
     switch (proposal.targetSection) {
@@ -932,6 +960,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         sectionCustomizations,
         syncSettings,
         syncProposals,
+        viewers,
         loginAdmin,
         logoutAdmin,
         seedDataNow,
@@ -976,6 +1005,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         updateSyncProposal,
         deleteSyncProposal,
         applySyncProposal,
+        deleteViewerEvent,
       }}
     >
       {children}

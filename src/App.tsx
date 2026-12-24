@@ -46,8 +46,8 @@ import AdminSettings from './components/admin/AdminSettings';
 import AdminImport from './components/admin/AdminImport';
 import AdminSectionStudio from './components/admin/AdminSectionStudio';
 import AdminSyncCenter from './components/admin/AdminSyncCenter';
+import AdminViewers from './components/admin/AdminViewers';
 import {
-  ADMIN_PANEL_URL,
   APP_PANEL_MODE,
   PUBLIC_PANEL_URL,
 } from './utils/panelUrls';
@@ -103,6 +103,7 @@ export default function App() {
               }
             >
               <Route path="dashboard" element={<AdminOverview />} />
+              <Route path="viewers" element={<AdminViewers />} />
               <Route path="profile" element={<AdminProfile />} />
               <Route path="hero" element={<AdminHero />} />
               <Route path="education" element={<AdminEducation />} />
@@ -129,7 +130,7 @@ export default function App() {
           </Routes>
         ) : (
           <Routes>
-            {/* Public Website & 3D User Panel Routes */}
+            {/* Public Website & 3D Studio Routes (NO Google Auth required) */}
             <Route path="/" element={<PublicLayout />}>
               <Route index element={<Home />} />
               <Route path="about" element={<About />} />
@@ -145,22 +146,7 @@ export default function App() {
               <Route path="user-panel" element={<UserPanel />} />
             </Route>
 
-            {APP_PANEL_MODE === 'public' ? (
-              <>
-                <Route
-                  path="/admin/sync"
-                  element={<ExternalRedirect to={`${ADMIN_PANEL_URL}/admin/sync`} label="Admin Sync Center" />}
-                />
-                <Route
-                  path="/admin/*"
-                  element={<ExternalRedirect to={`${ADMIN_PANEL_URL}/admin/dashboard`} label="Admin Panel" />}
-                />
-                <Route
-                  path="/admin"
-                  element={<ExternalRedirect to={`${ADMIN_PANEL_URL}/admin/dashboard`} label="Admin Panel" />}
-                />
-              </>
-            ) : (
+            {APP_PANEL_MODE !== 'public' && (
               <>
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route
@@ -172,6 +158,7 @@ export default function App() {
                   }
                 >
                   <Route path="dashboard" element={<AdminOverview />} />
+                  <Route path="viewers" element={<AdminViewers />} />
                   <Route path="profile" element={<AdminProfile />} />
                   <Route path="hero" element={<AdminHero />} />
                   <Route path="education" element={<AdminEducation />} />

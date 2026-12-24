@@ -5,15 +5,14 @@
 
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Shield, Cpu, Download, Compass } from 'lucide-react';
+import { Menu, X, Cpu, Download, Compass } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { resolveAccentHex, resolveThemeMode } from '../../utils/themeUtils';
-import { APP_PANEL_MODE, getAdminDashboardHref } from '../../utils/panelUrls';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
-  const { siteSettings, resume, isAdmin } = usePortfolio();
+  const { siteSettings, resume } = usePortfolio();
 
   const themeMode = resolveThemeMode(siteSettings);
   const isDay = themeMode === 'day';
@@ -32,12 +31,6 @@ export default function Navbar() {
   ];
 
   const isUserHub = location.pathname === '/user-panel';
-  const isExternalAdmin = APP_PANEL_MODE === 'public';
-  const adminTarget = isExternalAdmin
-    ? getAdminDashboardHref()
-    : isAdmin
-    ? '/admin/dashboard'
-    : '/admin/login';
 
   return (
     <header
@@ -125,56 +118,19 @@ export default function Navbar() {
               </Link>
             )}
 
-            {/* 2-Panel Switcher */}
-            <div
-              className={`inline-flex items-center p-1 rounded-2xl border shrink-0 ${
-                isDay
-                  ? 'bg-[#f4ebe1] border-[#dfd0c0]'
-                  : 'bg-[#26201c] border-[#3d342e]'
+            {/* Visitor 3D Studio button */}
+            <Link
+              to="/user-panel"
+              className={`inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+                isUserHub
+                  ? 'peaceful-btn-primary keep-white'
+                  : 'bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white'
               }`}
-              role="navigation"
-              aria-label="Panel Switcher"
             >
-              <Link
-                to="/user-panel"
-                className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                  isUserHub
-                    ? 'peaceful-btn-primary keep-white'
-                    : 'bg-[var(--accent-soft)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white'
-                }`}
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span className="hidden 2xl:inline">User Panel</span>
-                <span className="2xl:hidden">User</span>
-              </Link>
-              {isExternalAdmin ? (
-                <a
-                  href={adminTarget}
-                  className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                    isDay
-                      ? 'text-[#564c44] hover:text-[#2b241f] hover:bg-[#fffbf6]'
-                      : 'text-[#d5c9bc] hover:text-[#faf2e8] hover:bg-[#322a25]'
-                  }`}
-                >
-                  <Shield className="w-3.5 h-3.5" />
-                  <span className="hidden 2xl:inline">Admin Panel</span>
-                  <span className="2xl:hidden">Admin</span>
-                </a>
-              ) : (
-                <Link
-                  to={adminTarget}
-                  className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                    isDay
-                      ? 'text-[#564c44] hover:text-[#2b241f] hover:bg-[#fffbf6]'
-                      : 'text-[#d5c9bc] hover:text-[#faf2e8] hover:bg-[#322a25]'
-                  }`}
-                >
-                  <Shield className="w-3.5 h-3.5" />
-                  <span className="hidden 2xl:inline">Admin Panel</span>
-                  <span className="2xl:hidden">Admin</span>
-                </Link>
-              )}
-            </div>
+              <Compass className="w-3.5 h-3.5" />
+              <span className="hidden 2xl:inline">3D Studio</span>
+              <span className="2xl:hidden">Studio</span>
+            </Link>
           </div>
 
           {/* Mobile Menu Button */}
@@ -183,30 +139,13 @@ export default function Navbar() {
               to="/user-panel"
               className={`sm:hidden p-2 rounded-lg border ${
                 isUserHub
-                  ? 'bg-blue-600 text-white border-blue-500 keep-white'
-                  : 'bg-blue-600/15 text-blue-500 border-blue-500/30'
+                  ? 'peaceful-btn-primary keep-white'
+                  : 'bg-[var(--accent-soft)] text-[var(--accent-primary)] border-[var(--accent-border)]'
               }`}
-              title="User Panel"
+              title="3D Studio"
             >
               <Compass className="w-5 h-5" />
             </Link>
-            {isExternalAdmin ? (
-              <a
-                href={adminTarget}
-                className="sm:hidden p-2 rounded-lg bg-gray-900 text-gray-300 border border-gray-800"
-                title="Admin Panel"
-              >
-                <Shield className="w-5 h-5" />
-              </a>
-            ) : (
-              <Link
-                to={adminTarget}
-                className="sm:hidden p-2 rounded-lg bg-gray-900 text-gray-300 border border-gray-800"
-                title="Admin Panel"
-              >
-                <Shield className="w-5 h-5" />
-              </Link>
-            )}
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
@@ -223,46 +162,19 @@ export default function Navbar() {
       {isOpen && (
         <div
           className={`xl:hidden border-b px-4 pt-3 pb-6 space-y-2 ${
-            isDay ? 'bg-white border-slate-200' : 'bg-gray-950/98 border-gray-800'
+            isDay ? 'bg-[#fbf5ee] border-[#e2d4c5]' : 'bg-[#1b1714] border-[#38302a]'
           }`}
         >
-          {/* Mobile 2-Panel Switcher */}
-          <div className="grid grid-cols-2 gap-2 pb-2 border-b border-gray-800/40">
+          {/* Mobile 3D Studio shortcut */}
+          <div className="pb-2 border-b border-gray-800/30">
             <Link
               to="/user-panel"
               onClick={() => setIsOpen(false)}
-              className="flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold keep-white"
+              className="flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl peaceful-btn-primary text-sm font-semibold keep-white"
             >
               <Compass className="w-4 h-4" />
-              <span>User Panel</span>
+              <span>Interactive 3D Studio</span>
             </Link>
-            {isExternalAdmin ? (
-              <a
-                href={adminTarget}
-                onClick={() => setIsOpen(false)}
-                className={`flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl border text-sm font-semibold ${
-                  isDay
-                    ? 'bg-slate-100 text-slate-800 border-slate-300'
-                    : 'bg-gray-900 text-gray-200 border-gray-800'
-                }`}
-              >
-                <Shield className="w-4 h-4 text-blue-500" />
-                <span>Admin Panel</span>
-              </a>
-            ) : (
-              <Link
-                to={adminTarget}
-                onClick={() => setIsOpen(false)}
-                className={`flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl border text-sm font-semibold ${
-                  isDay
-                    ? 'bg-slate-100 text-slate-800 border-slate-300'
-                    : 'bg-gray-900 text-gray-200 border-gray-800'
-                }`}
-              >
-                <Shield className="w-4 h-4 text-blue-500" />
-                <span>Admin Panel</span>
-              </Link>
-            )}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">

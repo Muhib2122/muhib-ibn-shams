@@ -124,6 +124,17 @@ rules_version = '2';
 //             emailStatus, emailError, tokenHash, expiresAt, createdAt,
 //             reviewedAt, reviewedBy
 //
+// Collection: portfolioViewers/{eventId}
+//   PRIVATE — Public CREATE ONLY (strict flat schema); admin GET, LIST,
+//   UPDATE, DELETE only. Stores visitor IP/country/time/CV-download logs.
+//   Required: sessionId (string 4..100), eventType ('visit'|'cv_download'),
+//             path (string 1..200 starting with '/'), ip (string 1..64),
+//             country (string 2..8), createdAt (string 1..40)
+//   Optional: countryName, city, region, device, browser, os (strings <= 120),
+//             referrer (string <= 300), userAgent (string <= 300),
+//             cvMethod ('pdf'|'print'|'uploaded_pdf'),
+//             timestamp (timestamp; must equal request.time on create)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -741,6 +752,38 @@ service cloud.firestore {
         (prev == 'approved' && next == 'applied');
     }
 
+    function isValidPortfolioViewer(data) {
+      return hasOnlyKeys(data, [
+          'sessionId', 'eventType', 'path', 'ip', 'country',
+          'countryName', 'city', 'region', 'device', 'browser', 'os',
+          'referrer', 'cvMethod', 'userAgent', 'createdAt', 'timestamp'
+        ]) &&
+        hasRequiredKeys(data, [
+          'sessionId', 'eventType', 'path', 'ip', 'country', 'createdAt'
+        ]) &&
+        isStringInRange(data.sessionId, 4, 100) &&
+        data.sessionId.trim().size() >= 4 &&
+        data.eventType in ['visit', 'cv_download'] &&
+        isStringInRange(data.path, 1, 200) &&
+        data.path.matches("^/.*") &&
+        isStringInRange(data.ip, 1, 64) &&
+        data.ip.trim().size() >= 1 &&
+        isStringInRange(data.country, 2, 8) &&
+        data.country.trim().size() >= 2 &&
+        isStringInRange(data.createdAt, 1, 40) &&
+        data.createdAt.trim().size() >= 1 &&
+        isOptionalString(data, 'countryName', 0, 120) &&
+        isOptionalString(data, 'city', 0, 120) &&
+        isOptionalString(data, 'region', 0, 120) &&
+        isOptionalString(data, 'device', 0, 120) &&
+        isOptionalString(data, 'browser', 0, 120) &&
+        isOptionalString(data, 'os', 0, 120) &&
+        isOptionalString(data, 'referrer', 0, 300) &&
+        isOptionalString(data, 'userAgent', 0, 300) &&
+        (!('cvMethod' in data) || data.cvMethod in ['pdf', 'print', 'uploaded_pdf']) &&
+        isOptionalTimestamp(data, 'timestamp');
+    }
+
     // ===============================================================
     // Public Portfolio Collections (Public Read, Admin Write Only)
     // ===============================================================
@@ -858,6 +901,17 @@ service cloud.firestore {
       allow update: if isAdmin() &&
         isValidSyncProposal(request.resource.data) &&
         isValidProposalStatusTransition();
+    }
+
+    // ===============================================================
+    // Private Viewer & CV Download Logs (Public Create Only, Admin Manage)
+    // ===============================================================
+
+    match /portfolioViewers/{eventId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isValidPortfolioViewer(request.resource.data) &&
+        (!('timestamp' in request.resource.data) || request.resource.data.timestamp == request.time);
+      allow update: if isAdmin() && isValidPortfolioViewer(request.resource.data);
     }
 
     // ===============================================================

@@ -35,6 +35,7 @@ import {
   Compass,
   Table2,
   RefreshCw,
+  Eye,
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { useChatbotContextSync } from '../../services/chatbotSyncService';
@@ -47,7 +48,7 @@ import {
 } from '../../utils/panelUrls';
 
 export default function AdminLayout() {
-  const { user, logoutAdmin, siteSettings, updateSiteSettings, messages, syncProposals } = usePortfolio();
+  const { user, logoutAdmin, siteSettings, updateSiteSettings, messages, syncProposals, viewers } = usePortfolio();
   const { isSyncing, contextVersion, forceSync } = useChatbotContextSync();
   const { cvDigest } = useLiveCvSync();
   const navigate = useNavigate();
@@ -58,6 +59,7 @@ export default function AdminLayout() {
   const themeMode = resolveThemeMode(siteSettings);
   const unreadCount = messages.filter((m) => !m.read).length;
   const pendingSyncCount = syncProposals.filter((p) => p.status === 'pending').length;
+  const uniqueViewerCount = new Set(viewers.map((v) => v.sessionId || v.id)).size;
 
   const handleLogout = async () => {
     await logoutAdmin();
@@ -70,6 +72,7 @@ export default function AdminLayout() {
 
   const navItems = [
     { label: 'Dashboard Overview', path: '/admin/dashboard', icon: LayoutDashboard },
+    { label: 'Viewers', path: '/admin/viewers', icon: Eye, badge: uniqueViewerCount },
     { label: 'Section & Excel Studio', path: '/admin/sections', icon: Table2 },
     { label: 'Appearance & Settings', path: '/admin/settings', icon: Settings },
     { label: 'Profile & Bio', path: '/admin/profile', icon: User },

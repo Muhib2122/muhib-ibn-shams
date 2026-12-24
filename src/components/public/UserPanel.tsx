@@ -260,30 +260,13 @@ export default function UserPanel() {
             <div className="portfolio-card h-full p-7 sm:p-10 rounded-3xl bg-gray-950/90 border border-gray-800 shadow-2xl flex flex-col justify-between space-y-7">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-400 text-xs font-mono uppercase tracking-wider">
+                  <span className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-400 text-xs font-medium tracking-wide">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>
                       {panelCustom?.customKicker?.trim() ||
-                        'Interactive 3D User Panel'}
+                        'Interactive 3D Portfolio Studio'}
                     </span>
                   </span>
-                  {import.meta.env.VITE_APP_PANEL === 'public' || import.meta.env.VITE_APP_PANEL === 'user-panel' ? (
-                    <a
-                      href={`${String(import.meta.env.VITE_ADMIN_PANEL_URL || 'https://muhib-ibn-shams-admin.vercel.app').replace(/\/+$/, '')}/admin/dashboard`}
-                      className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-blue-500/50 text-xs font-mono text-gray-300 hover:text-white transition-colors"
-                    >
-                      <Shield className="w-3.5 h-3.5 text-blue-400" />
-                      <span>Open Admin Site</span>
-                    </a>
-                  ) : (
-                    <Link
-                      to={isAdmin ? '/admin/dashboard' : '/admin/login'}
-                      className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-blue-500/50 text-xs font-mono text-gray-300 hover:text-white transition-colors"
-                    >
-                      <Shield className="w-3.5 h-3.5 text-blue-400" />
-                      <span>Switch to Admin Panel</span>
-                    </Link>
-                  )}
                 </div>
 
                 <h1

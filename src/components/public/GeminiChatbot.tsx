@@ -79,7 +79,7 @@ export default function GeminiChatbot() {
       setMessages([
         {
           role: 'model',
-          text: `Hello! I am ${stats.profileName}'s live-synced EEE Assistant (${stats.publishedProjects} projects, ${stats.publishedSkills} skills, ${stats.publishedResearch} papers).\nAsk in English or Banglish — instant answers synced with every Admin CMS update!`,
+          text: `Hello! I am ${stats.profileName}'s portfolio assistant (${stats.publishedProjects} projects, ${stats.publishedSkills} skills, ${stats.publishedResearch} papers).\nAsk in English or Banglish about projects, skills, education, research, or CV!`,
           suggestedRoute: '/cv',
           suggestedLabel: 'Open Live CV',
         },
@@ -207,7 +207,7 @@ export default function GeminiChatbot() {
               <div>
                 <h3 className="font-semibold text-[#faf2e8] text-sm flex items-center gap-1.5" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
                   <span>{stats.profileName.split(' ')[0] || 'Muhib'}&rsquo;s Assistant</span>
-                  <span className="inline-flex items-center gap-0.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                  <span className="inline-flex items-center gap-0.5 text-[9px] font-medium px-1.5 py-0.5 rounded bg-[#4f7f6e]/20 text-[#9dc4b3] border border-[#4f7f6e]/30">
                     <Zap className="w-2.5 h-2.5" />
                     {geminiEnabled ? 'Gemini' : 'Live'}
                   </span>
@@ -215,14 +215,13 @@ export default function GeminiChatbot() {
                 <button
                   type="button"
                   onClick={() => void forceSync()}
-                  className="text-[10px] font-mono text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition-colors"
-                  title={`Digest: ${contextVersion} • Synced ${new Date(lastSyncedAt).toLocaleTimeString()}`}
+                  className="text-[10px] text-[#9dc4b3] hover:text-[#faf2e8] flex items-center gap-1 transition-colors"
                 >
                   <RefreshCw className={`w-2.5 h-2.5 ${isSyncing ? 'animate-spin' : ''}`} />
                   <span>
                     {isSyncing
-                      ? 'Syncing...'
-                      : `${contextVersion} • ${stats.publishedProjects}P • ${stats.publishedSkills}S • ${stats.publishedResearch}R`}
+                      ? 'Updating...'
+                      : `${stats.publishedProjects} Projects · ${stats.publishedSkills} Skills · ${stats.publishedResearch} Papers`}
                   </span>
                 </button>
               </div>

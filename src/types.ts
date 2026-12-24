@@ -390,3 +390,24 @@ export interface SectionCustomizationData {
   updatedAt?: any;
 }
 
+export interface ViewerEventData {
+  id?: string;
+  sessionId: string;
+  eventType: 'visit' | 'cv_download';
+  path: string;
+  ip: string;
+  country: string;
+  countryName?: string;
+  city?: string;
+  region?: string;
+  device?: string;
+  browser?: string;
+  os?: string;
+  referrer?: string;
+  cvMethod?: 'pdf' | 'print' | 'uploaded_pdf';
+  userAgent?: string;
+  createdAt: string;
+  timestamp?: any;
+}
+
+

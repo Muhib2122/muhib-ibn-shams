@@ -15,6 +15,7 @@ import {
   getRouteDefaultModel,
 } from '../../three/types';
 import { usePortfolio } from '../../context/PortfolioContext';
+import { trackPortfolioVisit } from '../../services/viewerTrackingService';
 import { AlertTriangle } from 'lucide-react';
 import {
   Page3DTransition,
@@ -48,11 +49,12 @@ export default function PublicLayout() {
   const show3d =
     !isCvRoute && hero?.enable3d !== false && siteSettings?.enable3dBackground !== false;
 
-  // Sync default 3D apparatus when navigating across pages & scroll to top smoothly
+  // Sync default 3D apparatus when navigating across pages, track anonymous visit & scroll smoothly
   useEffect(() => {
     setActiveModelState(routeModel);
     setInspectMode(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    void trackPortfolioVisit(location.pathname);
   }, [location.pathname, routeModel]);
 
   useEffect(() => {

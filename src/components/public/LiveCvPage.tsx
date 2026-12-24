@@ -17,15 +17,13 @@ import {
   CheckCircle2,
   FileText,
   ArrowLeft,
-  Shield,
 } from 'lucide-react';
 import { useLiveCvSync } from '../../services/cvSyncService';
 import { downloadLiveCvPdf } from '../../utils/cvPdfGenerator';
-import { usePortfolio } from '../../context/PortfolioContext';
+import { trackCvDownload } from '../../services/viewerTrackingService';
 
 export default function LiveCvPage() {
-  const { isAdmin } = usePortfolio();
-  const { snapshot, cvConfig, cvDigest, counts, mode, hasCustomPdf } = useLiveCvSync();
+  const { snapshot, cvConfig, counts, mode, hasCustomPdf } = useLiveCvSync();
   const [downloading, setDownloading] = useState(false);
   const [downloadedNote, setDownloadedNote] = useState<string | null>(null);
 
@@ -52,7 +50,8 @@ export default function LiveCvPage() {
     setDownloadedNote(null);
     try {
       const res = await downloadLiveCvPdf(snapshot, cvConfig);
-      setDownloadedNote(`Downloaded ${res.filename} (${res.pageCount} page${res.pageCount > 1 ? 's' : ''}) — synced with digest ${cvDigest}`);
+      void trackCvDownload('pdf', '/cv');
+      setDownloadedNote(`Downloaded ${res.filename} (${res.pageCount} page${res.pageCount > 1 ? 's' : ''})`);
     } catch {
       setDownloadedNote('Failed to generate PDF. Please try Print / Save as PDF instead.');
     } finally {
@@ -63,24 +62,24 @@ export default function LiveCvPage() {
   return (
     <div className="relative py-12 sm:py-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
       {/* Top Action Bar (hidden when printing) */}
-      <div className="print:hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl keep-white">
+      <div className="print:hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-3xl bg-[#241e1b] border border-[#443831] shadow-2xl keep-white">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-            <Link to="/" className="inline-flex items-center gap-1 text-slate-300 hover:text-white">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Link to="/" className="inline-flex items-center gap-1 text-[#d5c9bc] hover:text-white">
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Portfolio</span>
             </Link>
-            <span className="text-slate-500">/</span>
-            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+            <span className="text-[#7f7368]">/</span>
+            <span className="inline-flex items-center gap-1.5 text-[#7eb09b]">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Live Auto-Synced CV ({cvDigest})</span>
+              <span>Official Curriculum Vitae</span>
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-            Interactive Resume / CV
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#faf2e8]">
+            Curriculum Vitae / Resume
           </h1>
-          <p className="text-xs text-slate-300 font-mono">
-            Auto-compiled from live CMS data: {counts.projects} projects • {counts.skills} skills • {counts.research} papers • {counts.experience} roles
+          <p className="text-xs text-[#cfc4b8]">
+            {counts.projects} projects • {counts.skills} skills • {counts.research} papers • {counts.experience} roles
           </p>
         </div>
 
@@ -90,10 +89,10 @@ export default function LiveCvPage() {
               type="button"
               onClick={handleDownloadAutoPdf}
               disabled={downloading}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-lg shadow-blue-600/25 transition-all disabled:opacity-60 keep-white"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl peaceful-btn-primary text-sm font-semibold transition-all disabled:opacity-60 keep-white"
             >
               {downloading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              <span>{downloading ? 'Generating PDF...' : 'Download Live CV (PDF)'}</span>
+              <span>{downloading ? 'Generating PDF...' : 'Download CV (PDF)'}</span>
             </button>
           )}
 
@@ -102,31 +101,25 @@ export default function LiveCvPage() {
               href={resume.resumeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-sm font-medium transition-colors"
+              onClick={() => void trackCvDownload('uploaded_pdf', '/cv')}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#322a25] hover:bg-[#3f352e] text-[#faf2e8] border border-[#4a3e36] text-sm font-medium transition-colors"
             >
-              <FileText className="w-4 h-4 text-cyan-300" />
-              <span>Uploaded PDF</span>
+              <FileText className="w-4 h-4 text-[#e09876]" />
+              <span>Original PDF</span>
             </a>
           )}
 
           <button
             type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-sm font-medium transition-colors"
+            onClick={() => {
+              void trackCvDownload('print', '/cv');
+              window.print();
+            }}
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#322a25] hover:bg-[#3f352e] text-[#faf2e8] border border-[#4a3e36] text-sm font-medium transition-colors"
           >
-            <Printer className="w-4 h-4 text-slate-200" />
+            <Printer className="w-4 h-4 text-[#d5c9bc]" />
             <span>Print</span>
           </button>
-
-          {isAdmin && (
-            <Link
-              to="/admin/resume"
-              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 border border-blue-500/30 text-sm font-medium transition-colors"
-            >
-              <Shield className="w-4 h-4" />
-              <span>Configure CV</span>
-            </Link>
-          )}
         </div>
       </div>
 
@@ -464,8 +457,8 @@ export default function LiveCvPage() {
         </div>
 
         <footer className="px-8 sm:px-10 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
-          <span>{profile?.fullName || 'Muhib Ibn Shams'} • Live Auto-Synced CV</span>
-          <span>Version: {cvDigest} {resume?.lastUpdated ? `• Published ${resume.lastUpdated}` : ''}</span>
+          <span>{profile?.fullName || 'Muhib Ibn Shams'} • Curriculum Vitae</span>
+          <span>{resume?.lastUpdated ? `Updated ${resume.lastUpdated}` : 'Official Portfolio CV'}</span>
         </footer>
       </article>
     </div>

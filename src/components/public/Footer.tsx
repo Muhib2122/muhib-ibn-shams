@@ -78,7 +78,7 @@ export default function Footer() {
               <li><Link to="/skills" className="hover:text-blue-400 transition-colors">Technical Skills</Link></li>
               <li><Link to="/projects" className="hover:text-blue-400 transition-colors">Engineering Projects</Link></li>
               <li><Link to="/research" className="hover:text-blue-400 transition-colors">Research Publications</Link></li>
-              <li><Link to="/cv" className="hover:text-blue-400 transition-colors">Live Auto-Synced CV</Link></li>
+              <li><Link to="/cv" className="hover:text-blue-400 transition-colors">Curriculum Vitae (PDF)</Link></li>
             </ul>
           </div>
 
