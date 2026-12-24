@@ -8,8 +8,8 @@ import {
   resolveSiteBaseUrl,
   signSyncActionToken,
   verifyBearerSecret,
-} from './lib/security.js';
-import { sendSyncConfirmationEmail } from './lib/email.js';
+} from './_lib/security.js';
+import { sendSyncConfirmationEmail } from './_lib/email.js';
 
 interface VercelReq {
   method?: string;

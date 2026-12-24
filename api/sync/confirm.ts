@@ -7,7 +7,7 @@ import {
   escapeHtml,
   resolveAdminBaseUrl,
   verifySyncActionToken,
-} from './lib/security.js';
+} from './_lib/security.js';
 
 interface VercelReq {
   method?: string;

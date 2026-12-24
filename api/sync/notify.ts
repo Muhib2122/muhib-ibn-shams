@@ -8,12 +8,12 @@ import {
   resolveAdminBaseUrl,
   resolveSiteBaseUrl,
   signSyncActionToken,
-} from './lib/security.js';
+} from './_lib/security.js';
 import {
   getConfiguredEmailProvider,
   sendSyncConfirmationEmail,
   type SyncEmailProposalSummary,
-} from './lib/email.js';
+} from './_lib/email.js';
 
 interface VercelReq {
   method?: string;

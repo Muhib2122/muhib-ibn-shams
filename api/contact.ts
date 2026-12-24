@@ -4,8 +4,8 @@
  */
 
 import nodemailer from 'nodemailer';
-import { escapeHtml, isValidEmail, resolveAdminBaseUrl } from './sync/lib/security.js';
-import { getConfiguredEmailProvider } from './sync/lib/email.js';
+import { escapeHtml, isValidEmail, resolveAdminBaseUrl } from './sync/_lib/security.js';
+import { getConfiguredEmailProvider } from './sync/_lib/email.js';
 import {
   BLOB_PATHS,
   isBlobConfigured,
