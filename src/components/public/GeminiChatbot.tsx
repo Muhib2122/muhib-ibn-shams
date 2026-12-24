@@ -187,20 +187,25 @@ export default function GeminiChatbot() {
       {!isOpen ? (
         <button
           onClick={() => setIsOpen(true)}
-          className="flex items-center space-x-2 px-4 sm:px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-600 text-white text-sm font-semibold shadow-2xl hover:from-blue-500 hover:to-cyan-500 transition-colors keep-white"
+          className="flex items-center space-x-2 px-4 sm:px-5 py-3 rounded-2xl peaceful-btn-primary text-sm font-semibold keep-white"
         >
           <Sparkles className="w-4 h-4" />
-          <span>Ask AI</span>
+          <span>Ask Muhib</span>
         </button>
       ) : (
-        <div className="w-[340px] sm:w-[410px] h-[540px] rounded-3xl bg-gray-900 border border-gray-800 shadow-2xl flex flex-col overflow-hidden keep-white">
-          <div className="p-4 bg-gray-950 border-b border-gray-800 flex items-center justify-between">
+        <div
+          className="w-[340px] sm:w-[410px] h-[540px] rounded-3xl bg-[#241e1b] border border-[#443831] shadow-2xl flex flex-col overflow-hidden keep-white"
+          style={{
+            boxShadow: '0 28px 60px -18px rgba(43, 36, 31, 0.45)',
+          }}
+        >
+          <div className="p-4 bg-[#1a1613] border-b border-[#3a302a] flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-600/25 border border-blue-500/30 flex items-center justify-center text-blue-400">
+              <div className="w-9 h-9 rounded-xl bg-[#d17b56]/20 border border-[#d17b56]/40 flex items-center justify-center text-[#e6a07f]">
                 <Bot className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-sm flex items-center gap-1.5">
+                <h3 className="font-semibold text-[#faf2e8] text-sm flex items-center gap-1.5" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
                   <span>{stats.profileName.split(' ')[0] || 'Muhib'}&rsquo;s Assistant</span>
                   <span className="inline-flex items-center gap-0.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
                     <Zap className="w-2.5 h-2.5" />

@@ -444,8 +444,8 @@ export const initialSiteSettings: SiteSettingsData = {
   seoTitle: 'Muhib Ibn Shams | EEE Student & Engineer at AIUB',
   seoDescription: 'Official portfolio and CMS of Muhib Ibn Shams, Electrical and Electronic Engineering student at AIUB specializing in renewable energy and smart grids.',
   maintenanceMode: false,
-  themeColor: '#3b82f6',
-  themeMode: 'dark',
+  themeColor: '#d17b56',
+  themeMode: 'day',
   textScale: 'standard',
   fontSizePx: 16,
   headingScale: 'standard',
@@ -454,11 +454,11 @@ export const initialSiteSettings: SiteSettingsData = {
   headingColor: 'auto',
   textEffect: 'word-soft-shadow',
   textShadowIntensity: 'subtle',
-  accentColor: 'blue',
+  accentColor: 'amber',
   cardStyle: 'glass',
   enable3dBackground: true,
   autoShuffle3d: true,
-  shuffleIntervalSec: 10
+  shuffleIntervalSec: 12
 };
 
 export const initialNavigation: NavigationLink[] = [

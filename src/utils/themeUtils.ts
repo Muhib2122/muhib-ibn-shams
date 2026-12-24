@@ -60,86 +60,86 @@ export interface WordTextEffectOption {
 export const ACCENT_PALETTES: Record<AccentColorKey, AccentPalette> = {
   blue: {
     key: 'blue',
-    label: 'Electric Blue',
-    primary: '#3b82f6',
-    secondary: '#06b6d4',
-    softBg: 'rgba(59, 130, 246, 0.14)',
-    border: 'rgba(59, 130, 246, 0.35)',
+    label: 'Misty Horizon',
+    primary: '#4E748C',
+    secondary: '#7BA3A0',
+    softBg: 'rgba(78, 116, 140, 0.12)',
+    border: 'rgba(78, 116, 140, 0.28)',
   },
   cyan: {
     key: 'cyan',
-    label: 'Cyber Cyan',
-    primary: '#06b6d4',
-    secondary: '#38bdf8',
-    softBg: 'rgba(6, 182, 212, 0.14)',
-    border: 'rgba(6, 182, 212, 0.35)',
+    label: 'Coastal Sage',
+    primary: '#4C857E',
+    secondary: '#D89171',
+    softBg: 'rgba(76, 133, 126, 0.12)',
+    border: 'rgba(76, 133, 126, 0.28)',
   },
   emerald: {
     key: 'emerald',
-    label: 'Solar Emerald',
-    primary: '#10b981',
-    secondary: '#14b8a6',
-    softBg: 'rgba(16, 185, 129, 0.14)',
-    border: 'rgba(16, 185, 129, 0.35)',
+    label: 'Eucalyptus Sage',
+    primary: '#4D7C68',
+    secondary: '#D17B56',
+    softBg: 'rgba(77, 124, 104, 0.12)',
+    border: 'rgba(77, 124, 104, 0.28)',
   },
   amber: {
     key: 'amber',
-    label: 'High-Voltage Amber',
-    primary: '#f59e0b',
-    secondary: '#f97316',
-    softBg: 'rgba(245, 158, 11, 0.14)',
-    border: 'rgba(245, 158, 11, 0.35)',
+    label: 'Warm Peach Clay',
+    primary: '#D17B56',
+    secondary: '#4F7F6E',
+    softBg: 'rgba(209, 123, 86, 0.13)',
+    border: 'rgba(209, 123, 86, 0.30)',
   },
   violet: {
     key: 'violet',
-    label: 'Quantum Violet',
-    primary: '#8b5cf6',
-    secondary: '#6366f1',
-    softBg: 'rgba(139, 92, 246, 0.14)',
-    border: 'rgba(139, 92, 246, 0.35)',
+    label: 'Sunset Peach Mist',
+    primary: '#C97B5E',
+    secondary: '#5D8779',
+    softBg: 'rgba(201, 123, 94, 0.13)',
+    border: 'rgba(201, 123, 94, 0.30)',
   },
   rose: {
     key: 'rose',
-    label: 'Laser Rose',
-    primary: '#f43f5e',
-    secondary: '#ec4899',
-    softBg: 'rgba(244, 63, 94, 0.14)',
-    border: 'rgba(244, 63, 94, 0.35)',
+    label: 'Soft Terracotta Rose',
+    primary: '#C47169',
+    secondary: '#6B9285',
+    softBg: 'rgba(196, 113, 105, 0.12)',
+    border: 'rgba(196, 113, 105, 0.28)',
   },
 };
 
 export const WORD_FONT_STYLES: WordFontOption[] = [
   {
     id: 'modern',
-    label: 'Modern Plus',
-    wordEquivalent: 'Segoe UI / Modern',
+    label: 'Sanctuary Editorial',
+    wordEquivalent: 'Fraunces + DM Sans',
     category: 'Sans-Serif',
-    stack: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
-    headingStack: "'Outfit', 'Plus Jakarta Sans', sans-serif",
+    stack: "'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    headingStack: "'Fraunces', 'Lora', Georgia, serif",
   },
   {
     id: 'calibri',
-    label: 'Calibri Clean',
-    wordEquivalent: 'MS Word Calibri',
+    label: 'Calm Humanist',
+    wordEquivalent: 'Manrope + Lora',
     category: 'Sans-Serif',
-    stack: "'Manrope', Calibri, 'Segoe UI', sans-serif",
-    headingStack: "'Manrope', Calibri, sans-serif",
+    stack: "'Manrope', 'DM Sans', sans-serif",
+    headingStack: "'Lora', 'Fraunces', Georgia, serif",
   },
   {
     id: 'arial',
-    label: 'Corporate Sans',
-    wordEquivalent: 'MS Word Arial / Helvetica',
+    label: 'Clean Studio',
+    wordEquivalent: 'IBM Plex Sans',
     category: 'Sans-Serif',
-    stack: "'IBM Plex Sans', Arial, Helvetica, sans-serif",
-    headingStack: "'Archivo', 'IBM Plex Sans', Arial, sans-serif",
+    stack: "'IBM Plex Sans', 'DM Sans', sans-serif",
+    headingStack: "'Fraunces', 'IBM Plex Sans', Georgia, serif",
   },
   {
     id: 'technical',
-    label: 'Engineering Mono',
-    wordEquivalent: 'Tech Spec / CAD',
-    category: 'Monospace / Engineering',
-    stack: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
-    headingStack: "'Archivo', 'JetBrains Mono', sans-serif",
+    label: 'Warm Architectural',
+    wordEquivalent: 'Editorial Craft',
+    category: 'Serif / Book',
+    stack: "'DM Sans', 'Plus Jakarta Sans', sans-serif",
+    headingStack: "'Fraunces', 'Playfair Display', Georgia, serif",
   },
   {
     id: 'consolas',
@@ -243,29 +243,46 @@ export const WORD_TEXT_EFFECTS: WordTextEffectOption[] = [
 ];
 
 export const TEXT_COLOR_PRESETS = [
-  { label: 'Auto (Theme Smart)', value: 'auto' },
-  { label: 'Pure White', value: '#ffffff' },
-  { label: 'Ice Slate', value: '#e2e8f0' },
-  { label: 'Deep Ink', value: '#0f172a' },
-  { label: 'Electric Blue', value: '#60a5fa' },
-  { label: 'Cyber Cyan', value: '#22d3ee' },
-  { label: 'Solar Gold', value: '#fbbf24' },
-  { label: 'Emerald Mint', value: '#34d399' },
+  { label: 'Auto (Sanctuary Smart)', value: 'auto' },
+  { label: 'Warm Espresso Ink', value: '#2b241f' },
+  { label: 'Soft Umber', value: '#564c44' },
+  { label: 'Warm Ivory', value: '#faf2e8' },
+  { label: 'Terracotta Peach', value: '#d17b56' },
+  { label: 'Eucalyptus Sage', value: '#4f7f6e' },
+  { label: 'Misty Slate', value: '#4e748c' },
+  { label: 'Honey Ochre', value: '#c98a4b' },
 ];
 
+const LEGACY_NEON_HEX_MAP = new Set([
+  '#3b82f6',
+  '#06b6d4',
+  '#8b5cf6',
+  '#6366f1',
+  '#10b981',
+  '#f59e0b',
+  '#f43f5e',
+  '#22d3ee',
+  '#60a5fa',
+]);
+
 export function resolveAccentHex(settings?: SiteSettingsData | null): string {
+  const key = settings?.accentColor || 'amber';
+  const paletteHex = ACCENT_PALETTES[key]?.primary || '#d17b56';
   if (settings?.themeColor && /^#[0-9a-fA-F]{6}$/.test(settings.themeColor)) {
-    return settings.themeColor;
+    const normalized = settings.themeColor.toLowerCase();
+    // Soften old harsh neon defaults automatically into the calm sanctuary palette
+    if (!LEGACY_NEON_HEX_MAP.has(normalized)) {
+      return settings.themeColor;
+    }
   }
-  const key = settings?.accentColor || 'blue';
-  return ACCENT_PALETTES[key]?.primary || '#3b82f6';
+  return paletteHex;
 }
 
 export function resolveThemeMode(settings?: SiteSettingsData | null): ThemeMode {
   if (settings?.themeMode === 'day' || settings?.themeMode === 'black' || settings?.themeMode === 'dark') {
     return settings.themeMode;
   }
-  return 'dark';
+  return 'day';
 }
 
 export function resolveBaseFontPx(settings?: SiteSettingsData | null): number {
@@ -288,12 +305,9 @@ export function applySiteThemeToDocument(settings?: SiteSettingsData | null): vo
   const card: CardStyle = settings?.cardStyle || 'glass';
   const textEffect: TextEffectStyle = settings?.textEffect || 'word-soft-shadow';
   const shadowIntensity: TextShadowIntensity = settings?.textShadowIntensity || 'subtle';
-  const accentKey: AccentColorKey = settings?.accentColor || 'blue';
-  const palette = ACCENT_PALETTES[accentKey] || ACCENT_PALETTES.blue;
-  const customPrimary =
-    settings?.themeColor && /^#[0-9a-fA-F]{6}$/.test(settings.themeColor)
-      ? settings.themeColor
-      : palette.primary;
+  const accentKey: AccentColorKey = settings?.accentColor || 'amber';
+  const palette = ACCENT_PALETTES[accentKey] || ACCENT_PALETTES.amber;
+  const customPrimary = resolveAccentHex(settings);
 
   const fontConfig = WORD_FONT_STYLES.find((f) => f.id === font) || WORD_FONT_STYLES[0];
   const basePx = resolveBaseFontPx(settings);

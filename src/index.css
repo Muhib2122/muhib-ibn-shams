@@ -1,116 +1,253 @@
 @import "tailwindcss";
 
-:root {
-  --app-bg: #040814;
-  --app-surface: #0b1224;
-  --app-card: rgba(15, 23, 42, 0.84);
-  --app-border: rgba(31, 41, 55, 0.9);
-  --app-text: #f3f4f6;
-  --app-muted: #9ca3af;
-  --accent-primary: #3b82f6;
-  --accent-secondary: #06b6d4;
-  --accent-soft: rgba(59, 130, 246, 0.14);
-  --accent-border: rgba(59, 130, 246, 0.35);
-  --font-body-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-heading-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-  --word-shade-alpha: 0.45;
+/* =========================================================================
+   Peaceful Warm-Peach & Eucalyptus-Sage 3D Sanctuary Design System
+   Human-crafted daylight architectural aesthetic for Public + Admin Portals
+   ========================================================================= */
+
+:root,
+html[data-theme="day"] {
+  --app-bg: #fbf5ee;
+  --app-bg-deep: #f2e8dc;
+  --app-surface: rgba(255, 251, 246, 0.9);
+  --app-surface-solid: #fffbf6;
+  --app-surface-muted: #f4ebe1;
+  --app-border: rgba(206, 187, 169, 0.62);
+  --app-border-strong: rgba(186, 163, 141, 0.78);
+  --app-text: #564c44;
+  --app-heading: #2b241f;
+  --app-muted: #7f7368;
+
+  --accent-primary: #d17b56;
+  --accent-primary-deep: #b8633f;
+  --accent-secondary: #4f7f6e;
+  --accent-soft: rgba(209, 123, 86, 0.13);
+  --accent-sage-soft: rgba(79, 127, 110, 0.12);
+  --accent-border: rgba(209, 123, 86, 0.32);
+
+  --shadow-3d-rest:
+    0 22px 46px -22px rgba(74, 53, 38, 0.18),
+    0 8px 18px -10px rgba(74, 53, 38, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-3d-hover:
+    0 30px 60px -22px rgba(74, 53, 38, 0.24),
+    0 12px 24px -10px rgba(209, 123, 86, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --shadow-3d-btn:
+    0 10px 22px -8px rgba(184, 99, 63, 0.42),
+    0 3px 0 #a95735,
+    inset 0 1px 0 rgba(255, 238, 226, 0.5);
+
+  --font-body-family: 'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading-family: 'Fraunces', 'Lora', Georgia, serif;
+  --word-shade-alpha: 0.16;
   --word-heading-scale: 1;
 }
 
-html[data-theme="black"] {
-  --app-bg: #000000;
-  --app-surface: #070709;
-  --app-card: rgba(10, 10, 14, 0.9);
-  --app-border: rgba(38, 38, 46, 0.92);
-  --app-text: #fafafa;
-  --app-muted: #a1a1aa;
-}
-
 html[data-theme="dark"] {
-  --app-bg: #040814;
-  --app-surface: #0b1224;
-  --app-card: rgba(15, 23, 42, 0.84);
-  --app-border: rgba(31, 41, 55, 0.9);
-  --app-text: #f3f4f6;
-  --app-muted: #9ca3af;
+  --app-bg: #1b1714;
+  --app-bg-deep: #14110f;
+  --app-surface: rgba(38, 32, 28, 0.9);
+  --app-surface-solid: #26201c;
+  --app-surface-muted: #2f2823;
+  --app-border: rgba(232, 211, 192, 0.15);
+  --app-border-strong: rgba(232, 211, 192, 0.25);
+  --app-text: #d5c9bc;
+  --app-heading: #faf2e8;
+  --app-muted: #a49587;
+
+  --accent-primary: #e09876;
+  --accent-primary-deep: #c97b59;
+  --accent-secondary: #7eb09b;
+  --accent-soft: rgba(224, 152, 118, 0.16);
+  --accent-sage-soft: rgba(126, 176, 155, 0.14);
+  --accent-border: rgba(224, 152, 118, 0.34);
+
+  --shadow-3d-rest:
+    0 24px 50px -22px rgba(0, 0, 0, 0.58),
+    0 8px 18px -10px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 240, 224, 0.08);
+  --shadow-3d-hover:
+    0 32px 64px -22px rgba(0, 0, 0, 0.68),
+    0 12px 28px -10px rgba(224, 152, 118, 0.18),
+    inset 0 1px 0 rgba(255, 240, 224, 0.14);
+  --shadow-3d-btn:
+    0 10px 24px -8px rgba(201, 123, 89, 0.48),
+    0 3px 0 #9f593b,
+    inset 0 1px 0 rgba(255, 232, 214, 0.35);
+
+  --word-shade-alpha: 0.38;
 }
 
-html[data-theme="day"] {
-  --app-bg: #eef3f9;
-  --app-surface: #ffffff;
-  --app-card: rgba(255, 255, 255, 0.92);
-  --app-border: rgba(203, 213, 225, 0.95);
-  --app-text: #0f172a;
-  --app-muted: #475569;
-}
+html[data-theme="black"] {
+  --app-bg: #110f0e;
+  --app-bg-deep: #0b0a09;
+  --app-surface: rgba(25, 22, 20, 0.94);
+  --app-surface-solid: #191614;
+  --app-surface-muted: #221e1b;
+  --app-border: rgba(232, 211, 192, 0.13);
+  --app-border-strong: rgba(232, 211, 192, 0.22);
+  --app-text: #d7cbc0;
+  --app-heading: #fbf4ec;
+  --app-muted: #9e9083;
 
-/* Text Scale controls */
-html[data-text-scale="compact"] {
-  font-size: 14.5px;
-}
+  --accent-primary: #e09876;
+  --accent-primary-deep: #c97b59;
+  --accent-secondary: #7eb09b;
+  --accent-soft: rgba(224, 152, 118, 0.15);
+  --accent-sage-soft: rgba(126, 176, 155, 0.13);
+  --accent-border: rgba(224, 152, 118, 0.32);
 
-html[data-text-scale="standard"] {
-  font-size: 16px;
-}
+  --shadow-3d-rest:
+    0 24px 52px -20px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 238, 222, 0.06);
+  --shadow-3d-hover:
+    0 34px 66px -22px rgba(0, 0, 0, 0.8),
+    0 12px 26px -12px rgba(224, 152, 118, 0.16),
+    inset 0 1px 0 rgba(255, 238, 222, 0.1);
+  --shadow-3d-btn:
+    0 10px 24px -8px rgba(201, 123, 89, 0.45),
+    0 3px 0 #8f4e32,
+    inset 0 1px 0 rgba(255, 232, 214, 0.3);
 
-html[data-text-scale="large"] {
-  font-size: 17.5px;
+  --word-shade-alpha: 0.45;
 }
 
 /* Shadow depth multipliers */
 html[data-shadow-intensity="subtle"] {
-  --word-shade-alpha: 0.32;
+  --word-shade-alpha: 0.2;
 }
 html[data-shadow-intensity="medium"] {
-  --word-shade-alpha: 0.58;
+  --word-shade-alpha: 0.34;
 }
 html[data-shadow-intensity="strong"] {
-  --word-shade-alpha: 0.85;
+  --word-shade-alpha: 0.48;
 }
 
 /* Heading scale presets */
 html[data-heading-scale="compact"] {
-  --word-heading-scale: 0.9;
+  --word-heading-scale: 0.92;
 }
 html[data-heading-scale="standard"] {
   --word-heading-scale: 1;
 }
 html[data-heading-scale="bold"] {
-  --word-heading-scale: 1.08;
+  --word-heading-scale: 1.06;
 }
 html[data-heading-scale="display"] {
-  --word-heading-scale: 1.16;
-}
-
-/* Font Style controls driven by CSS variables set by themeUtils */
-body {
-  font-family: var(--font-body-family);
-}
-
-main h1,
-main h2,
-main h3,
-.word-heading {
-  font-family: var(--font-heading-family);
-}
-
-html[data-heading-scale="bold"] main h1,
-html[data-heading-scale="display"] main h1 {
-  letter-spacing: -0.025em;
+  --word-heading-scale: 1.12;
 }
 
 @layer base {
+  html,
   body {
     font-family: var(--font-body-family);
     background-color: var(--app-bg);
     color: var(--app-text);
     overflow-x: hidden;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition: background-color 0.35s ease, color 0.35s ease;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+  h1,
+  h2,
+  h3,
+  .word-heading {
+    font-family: var(--font-heading-family);
+    letter-spacing: -0.02em;
   }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  ::selection {
+    background: rgba(209, 123, 86, 0.28);
+    color: var(--app-heading);
+  }
+}
+
+/* Subtle serene sunlight ambience for shells (Public & Admin) */
+.theme-shell {
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  background-image:
+    radial-gradient(ellipse 80% 55% at 10% 0%, rgba(244, 211, 186, 0.36), transparent 62%),
+    radial-gradient(ellipse 70% 50% at 92% 95%, rgba(196, 220, 208, 0.32), transparent 60%);
+}
+
+html[data-theme="dark"] .theme-shell {
+  background-color: var(--app-bg);
+  background-image:
+    radial-gradient(ellipse 80% 55% at 12% 0%, rgba(209, 123, 86, 0.14), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 96%, rgba(79, 127, 110, 0.12), transparent 58%);
+}
+
+html[data-theme="black"] .theme-shell {
+  background-color: var(--app-bg);
+  background-image:
+    radial-gradient(ellipse 75% 50% at 15% 0%, rgba(209, 123, 86, 0.09), transparent 58%),
+    radial-gradient(ellipse 65% 45% at 88% 92%, rgba(79, 127, 110, 0.08), transparent 56%);
+}
+
+/* =========================================================================
+   Tactile Physical 3D Utilities (Replaces flat neon AI boxes)
+   ========================================================================= */
+
+.peaceful-card-3d {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--shadow-3d-rest);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease;
+}
+
+.peaceful-card-3d:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-3d-hover);
+  border-color: var(--accent-border);
+}
+
+.peaceful-btn-primary {
+  background: linear-gradient(180deg, #dc8b67 0%, #c8704a 100%);
+  color: #fffbf6 !important;
+  border: 1px solid rgba(255, 240, 228, 0.32);
+  box-shadow: var(--shadow-3d-btn);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.peaceful-btn-primary:hover {
+  filter: brightness(1.04);
+  transform: translateY(-2px);
+}
+
+.peaceful-btn-primary:active {
+  transform: translateY(1px);
+  box-shadow:
+    0 4px 12px -4px rgba(184, 99, 63, 0.36),
+    0 1px 0 #a95735;
+}
+
+.peaceful-dock-3d {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-strong);
+  box-shadow:
+    0 20px 44px -18px rgba(74, 53, 38, 0.28),
+    0 6px 14px -8px rgba(74, 53, 38, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme="dark"] .peaceful-dock-3d,
+html[data-theme="black"] .peaceful-dock-3d {
+  box-shadow:
+    0 22px 48px -18px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 240, 224, 0.1);
 }
 
 /* Custom User Body & Heading Colors from Admin Studio */
@@ -126,7 +263,7 @@ html[data-custom-heading-color="true"] main h3 {
 }
 
 /* =========================================================================
-   MS Word Standard Text Effects & WordArt Shades
+   Serene Editorial Text Effects (Calm, organic depth — no harsh neon halos)
    ========================================================================= */
 
 .word-effect-preview,
@@ -138,169 +275,164 @@ html:not([data-text-effect="none"]) main h2 {
 html[data-text-effect="word-soft-shadow"] main h1,
 html[data-text-effect="word-soft-shadow"] main h2,
 .word-effect-soft-shadow {
-  text-shadow: 0 4px 14px rgba(2, 6, 23, var(--word-shade-alpha)), 0 2px 4px rgba(0, 0, 0, 0.28);
+  text-shadow: 0 3px 12px rgba(74, 53, 38, 0.14), 0 1px 2px rgba(74, 53, 38, 0.08);
 }
 
-html[data-theme="day"][data-text-effect="word-soft-shadow"] main h1,
-html[data-theme="day"][data-text-effect="word-soft-shadow"] main h2 {
-  text-shadow: 0 3px 10px rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.12);
+html[data-theme="dark"][data-text-effect="word-soft-shadow"] main h1,
+html[data-theme="dark"][data-text-effect="word-soft-shadow"] main h2,
+html[data-theme="black"][data-text-effect="word-soft-shadow"] main h1,
+html[data-theme="black"][data-text-effect="word-soft-shadow"] main h2 {
+  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 html[data-text-effect="word-3d-shade"] main h1,
 html[data-text-effect="word-3d-shade"] main h2,
 .word-effect-3d-shade {
   text-shadow:
-    0 1px 0 rgba(15, 23, 42, 0.45),
-    0 2px 0 rgba(15, 23, 42, 0.4),
-    0 3px 0 rgba(15, 23, 42, 0.35),
-    0 4px 0 rgba(15, 23, 42, 0.3),
-    0 8px 18px rgba(0, 0, 0, var(--word-shade-alpha));
+    0 1px 0 rgba(206, 187, 169, 0.8),
+    0 2px 0 rgba(190, 168, 148, 0.65),
+    0 3px 0 rgba(173, 150, 129, 0.48),
+    0 8px 18px rgba(74, 53, 38, 0.18);
 }
 
-html[data-theme="day"][data-text-effect="word-3d-shade"] main h1,
-html[data-theme="day"][data-text-effect="word-3d-shade"] main h2 {
+html[data-theme="dark"][data-text-effect="word-3d-shade"] main h1,
+html[data-theme="dark"][data-text-effect="word-3d-shade"] main h2 {
   text-shadow:
-    0 1px 0 rgba(148, 163, 184, 0.8),
-    0 2px 0 rgba(148, 163, 184, 0.6),
-    0 3px 0 rgba(148, 163, 184, 0.45),
-    0 6px 14px rgba(15, 23, 42, 0.18);
+    0 1px 0 rgba(15, 11, 9, 0.7),
+    0 2px 0 rgba(15, 11, 9, 0.55),
+    0 3px 0 rgba(15, 11, 9, 0.4),
+    0 8px 18px rgba(0, 0, 0, 0.52);
 }
 
 html[data-text-effect="word-glow"] main h1,
 html[data-text-effect="word-glow"] main h2,
 .word-effect-glow {
   text-shadow:
-    0 0 18px color-mix(in srgb, var(--accent-primary) 55%, transparent),
-    0 0 36px color-mix(in srgb, var(--accent-secondary) 35%, transparent),
-    0 4px 10px rgba(0, 0, 0, var(--word-shade-alpha));
+    0 0 18px color-mix(in srgb, var(--accent-primary) 28%, transparent),
+    0 4px 12px rgba(74, 53, 38, 0.14);
 }
 
 html[data-text-effect="word-gradient"] main h1,
 .word-effect-gradient {
-  background-image: linear-gradient(135deg, var(--accent-primary) 0%, #ffffff 48%, var(--accent-secondary) 100%);
+  background-image: linear-gradient(135deg, var(--app-heading) 0%, var(--accent-primary) 55%, var(--accent-secondary) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent !important;
-  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, var(--word-shade-alpha)));
-}
-
-html[data-theme="day"][data-text-effect="word-gradient"] main h1 {
-  background-image: linear-gradient(135deg, #0f172a 0%, var(--accent-primary) 52%, var(--accent-secondary) 100%);
-  filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.18));
+  filter: drop-shadow(0 3px 10px rgba(74, 53, 38, 0.14));
 }
 
 html[data-text-effect="word-outline-shade"] main h1,
 html[data-text-effect="word-outline-shade"] main h2,
 .word-effect-outline-shade {
-  -webkit-text-stroke: 0.8px color-mix(in srgb, var(--accent-primary) 65%, transparent);
-  text-shadow: 2px 3px 0 rgba(0, 0, 0, 0.6), 0 8px 16px rgba(0, 0, 0, var(--word-shade-alpha));
-}
-
-html[data-theme="day"][data-text-effect="word-outline-shade"] main h1,
-html[data-theme="day"][data-text-effect="word-outline-shade"] main h2 {
-  -webkit-text-stroke: 0.7px color-mix(in srgb, var(--accent-primary) 55%, #0f172a);
-  text-shadow: 2px 2px 0 rgba(148, 163, 184, 0.45), 0 5px 12px rgba(15, 23, 42, 0.14);
+  -webkit-text-stroke: 0.6px color-mix(in srgb, var(--accent-primary) 42%, var(--app-heading));
+  text-shadow: 2px 2px 0 rgba(206, 187, 169, 0.4), 0 6px 14px rgba(74, 53, 38, 0.12);
 }
 
 html[data-text-effect="word-emboss"] main h1,
 html[data-text-effect="word-emboss"] main h2,
 .word-effect-emboss {
   text-shadow:
-    -1px -1px 0 rgba(255, 255, 255, 0.26),
-    1px 2px 0 rgba(0, 0, 0, 0.72),
-    0 5px 12px rgba(0, 0, 0, var(--word-shade-alpha));
-}
-
-html[data-theme="day"][data-text-effect="word-emboss"] main h1,
-html[data-theme="day"][data-text-effect="word-emboss"] main h2 {
-  text-shadow:
-    -1px -1px 0 rgba(255, 255, 255, 0.95),
-    1px 2px 0 rgba(100, 116, 139, 0.45),
-    0 4px 10px rgba(15, 23, 42, 0.14);
+    -1px -1px 0 rgba(255, 255, 255, 0.9),
+    1px 2px 0 rgba(168, 146, 126, 0.38),
+    0 4px 10px rgba(74, 53, 38, 0.1);
 }
 
 html[data-text-effect="word-reflection"] main h1,
 html[data-text-effect="word-reflection"] main h2,
 .word-effect-reflection {
   text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.25),
-    0 10px 14px color-mix(in srgb, var(--accent-primary) 35%, rgba(0, 0, 0, var(--word-shade-alpha)));
+    0 1px 0 rgba(255, 255, 255, 0.3),
+    0 9px 14px color-mix(in srgb, var(--accent-primary) 26%, rgba(74, 53, 38, 0.12));
 }
 
-/* Global Day Theme compatibility layer for portfolio & admin views */
-html[data-theme="day"] .theme-shell {
-  background-color: #eef3f9;
-  color: #0f172a;
-}
+/* =========================================================================
+   Unified Portal Palette Adaptation (Public + Admin — Removes AI Blue/Gray)
+   ========================================================================= */
 
-html[data-theme="black"] .theme-shell {
-  background-color: #000000;
-  color: #fafafa;
-}
-
-html[data-theme="dark"] .theme-shell {
-  background-color: #040814;
-  color: #f3f4f6;
-}
-
-/* Clean high-contrast surface adaptation when Day mode is active */
+/* --- DAY MODE (Warm Peach-Alabaster & Sage Sanctuary) --- */
 html[data-theme="day"] main .text-white,
 html[data-theme="day"] header .text-white,
 html[data-theme="day"] footer .text-white,
-html[data-theme="day"] aside .text-white {
-  color: #0f172a;
+html[data-theme="day"] aside .text-white,
+html[data-theme="day"] .peaceful-auth .text-white {
+  color: var(--app-heading);
 }
 
-/* Preserve white text inside bright accent buttons and dark image overlays */
-html[data-theme="day"] .bg-gradient-to-r.text-white,
+/* Preserve crisp ivory/white ink on filled accent buttons and dark toolbars */
+html[data-theme="day"] .keep-white,
+html[data-theme="day"] .keep-white .text-white,
+html[data-theme="day"] .peaceful-btn-primary,
 html[data-theme="day"] .bg-blue-600.text-white,
 html[data-theme="day"] .bg-emerald-600.text-white,
 html[data-theme="day"] .bg-red-600.text-white,
 html[data-theme="day"] .bg-amber-600.text-white,
-html[data-theme="day"] .keep-white,
-html[data-theme="day"] .keep-white .text-white {
-  color: #ffffff;
+html[data-theme="day"] .bg-amber-500.text-white,
+html[data-theme="day"] .bg-zinc-700.text-white,
+html[data-theme="day"] .bg-gradient-to-r.text-white,
+html[data-theme="day"] .bg-gradient-to-br.text-white {
+  color: #fffbf6 !important;
 }
 
+/* Typography warmth */
 html[data-theme="day"] main .text-gray-100,
 html[data-theme="day"] main .text-gray-200,
 html[data-theme="day"] main .text-gray-300,
 html[data-theme="day"] header .text-gray-200,
 html[data-theme="day"] header .text-gray-300,
 html[data-theme="day"] footer .text-gray-300,
-html[data-theme="day"] aside .text-gray-300 {
-  color: #334155;
+html[data-theme="day"] aside .text-gray-200,
+html[data-theme="day"] aside .text-gray-300,
+html[data-theme="day"] .peaceful-auth .text-gray-200,
+html[data-theme="day"] .peaceful-auth .text-gray-300 {
+  color: #4f463e;
 }
 
 html[data-theme="day"] main .text-gray-400,
 html[data-theme="day"] header .text-gray-400,
 html[data-theme="day"] footer .text-gray-400,
-html[data-theme="day"] aside .text-gray-400 {
-  color: #475569;
+html[data-theme="day"] aside .text-gray-400,
+html[data-theme="day"] .peaceful-auth .text-gray-400 {
+  color: #6d6258;
 }
 
 html[data-theme="day"] main .text-gray-500,
-html[data-theme="day"] footer .text-gray-500 {
-  color: #64748b;
+html[data-theme="day"] footer .text-gray-500,
+html[data-theme="day"] aside .text-gray-500,
+html[data-theme="day"] .peaceful-auth .text-gray-500 {
+  color: #84776b;
 }
 
+/* Tactile 3D warm surfaces instead of flat slate/gray-950/900 */
 html[data-theme="day"] main .bg-gray-900,
 html[data-theme="day"] main .bg-gray-900\/80,
 html[data-theme="day"] main .bg-gray-900\/90,
+html[data-theme="day"] main .bg-gray-900\/95,
 html[data-theme="day"] main .bg-gray-950,
-html[data-theme="day"] main .bg-gray-950\/85,
+html[data-theme="day"] main .bg-gray-950\/95,
+html[data-theme="day"] main .bg-gray-950\/94,
+html[data-theme="day"] main .bg-gray-950\/90,
 html[data-theme="day"] main .bg-gray-950\/88,
+html[data-theme="day"] main .bg-gray-950\/85,
 html[data-theme="day"] main .bg-gray-950\/75,
 html[data-theme="day"] main .bg-gray-950\/50,
 html[data-theme="day"] aside.bg-gray-900,
-html[data-theme="day"] footer.bg-gray-950\/90 {
-  background-color: rgba(255, 255, 255, 0.92);
+html[data-theme="day"] aside .bg-gray-950,
+html[data-theme="day"] aside .bg-gray-950\/50,
+html[data-theme="day"] header.bg-gray-900\/95,
+html[data-theme="day"] header .bg-gray-950,
+html[data-theme="day"] footer.bg-gray-950\/90,
+html[data-theme="day"] .peaceful-auth .bg-gray-900,
+html[data-theme="day"] .peaceful-auth .bg-gray-950 {
+  background-color: var(--app-surface);
+  box-shadow: var(--shadow-3d-rest);
 }
 
 html[data-theme="day"] main .bg-gray-800,
 html[data-theme="day"] main .bg-gray-800\/80,
-html[data-theme="day"] main .bg-gray-800\/60 {
-  background-color: #f1f5f9;
+html[data-theme="day"] main .bg-gray-800\/60,
+html[data-theme="day"] aside .bg-gray-800,
+html[data-theme="day"] .peaceful-auth .bg-gray-800 {
+  background-color: var(--app-surface-muted);
 }
 
 html[data-theme="day"] main .border-gray-800,
@@ -310,20 +442,155 @@ html[data-theme="day"] main .border-gray-800\/70,
 html[data-theme="day"] main .border-gray-700,
 html[data-theme="day"] main .border-gray-700\/80,
 html[data-theme="day"] aside.border-gray-800,
+html[data-theme="day"] aside .border-gray-800,
+html[data-theme="day"] header.border-gray-800,
+html[data-theme="day"] header .border-gray-800,
 html[data-theme="day"] footer.border-gray-800\/80,
-html[data-theme="day"] header.border-gray-800 {
-  border-color: rgba(203, 213, 225, 0.9);
+html[data-theme="day"] .peaceful-auth .border-gray-800,
+html[data-theme="day"] .peaceful-auth .border-gray-800\/80 {
+  border-color: var(--app-border);
 }
 
 html[data-theme="day"] input,
 html[data-theme="day"] textarea,
 html[data-theme="day"] select {
-  background-color: #ffffff;
-  color: #0f172a;
-  border-color: #cbd5e1;
+  background-color: #fffdf9;
+  color: #2b241f;
+  border-color: var(--app-border-strong);
+  box-shadow: inset 0 2px 4px rgba(74, 53, 38, 0.04);
 }
 
-/* Pure OLED Black overrides */
+html[data-theme="day"] input:focus,
+html[data-theme="day"] textarea:focus,
+html[data-theme="day"] select:focus {
+  border-color: var(--accent-primary) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Re-tint legacy harsh AI electric-blue / cyan / violet accents into Peaceful Terracotta Peach & Sage */
+.bg-blue-600 {
+  background-color: var(--accent-primary) !important;
+  box-shadow: 0 8px 20px -8px rgba(184, 99, 63, 0.45), inset 0 1px 0 rgba(255, 240, 226, 0.35);
+}
+.hover\:bg-blue-500:hover,
+.hover\:bg-blue-600:hover {
+  background-color: var(--accent-primary-deep) !important;
+}
+.bg-blue-600\/10,
+.bg-blue-600\/15,
+.bg-blue-500\/10,
+.bg-blue-500\/15,
+.bg-blue-500\/20,
+.bg-cyan-500\/10,
+.bg-cyan-500\/15 {
+  background-color: var(--accent-soft) !important;
+}
+.text-blue-400,
+.text-blue-500,
+.text-blue-300,
+.hover\:text-blue-400:hover,
+.hover\:text-blue-300:hover {
+  color: var(--accent-primary) !important;
+}
+.text-cyan-400,
+.text-cyan-500,
+.text-cyan-300 {
+  color: var(--accent-secondary) !important;
+}
+.border-blue-500,
+.border-blue-500\/20,
+.border-blue-500\/30,
+.border-blue-500\/40,
+.border-blue-500\/50,
+.border-blue-400,
+.hover\:border-blue-400:hover,
+.hover\:border-blue-500:hover,
+.hover\:border-blue-500\/50:hover,
+.hover\:border-blue-500\/60:hover,
+.border-cyan-500\/30,
+.border-cyan-500\/40 {
+  border-color: var(--accent-border) !important;
+}
+.bg-emerald-500\/10,
+.bg-emerald-500\/15,
+.bg-emerald-500\/20 {
+  background-color: var(--accent-sage-soft) !important;
+}
+.text-emerald-400,
+.text-emerald-500,
+.text-green-400 {
+  color: var(--accent-secondary) !important;
+}
+.border-emerald-500\/30,
+.border-emerald-500\/40,
+.border-emerald-500\/20 {
+  border-color: rgba(79, 127, 110, 0.32) !important;
+}
+.bg-emerald-600 {
+  background-color: var(--accent-secondary) !important;
+}
+.from-blue-600 {
+  --tw-gradient-from: var(--accent-primary) var(--tw-gradient-from-position) !important;
+}
+.to-cyan-500,
+.to-cyan-400 {
+  --tw-gradient-to: var(--accent-secondary) var(--tw-gradient-to-position) !important;
+}
+.via-cyan-400 {
+  --tw-gradient-via: #d89b79 var(--tw-gradient-via-position) !important;
+}
+.shadow-blue-600\/25,
+.shadow-blue-600\/30,
+.shadow-blue-500\/25,
+.shadow-blue-500\/30 {
+  --tw-shadow-color: rgba(209, 123, 86, 0.28) !important;
+}
+
+/* Warm Dusk Cedar Dark Mode surface adaptation */
+html[data-theme="dark"] .bg-gray-950,
+html[data-theme="dark"] .bg-gray-950\/94,
+html[data-theme="dark"] .bg-gray-950\/95,
+html[data-theme="dark"] .bg-gray-950\/96,
+html[data-theme="dark"] .bg-gray-950\/98,
+html[data-theme="dark"] .bg-gray-950\/90,
+html[data-theme="dark"] .bg-gray-950\/88,
+html[data-theme="dark"] .bg-gray-950\/85,
+html[data-theme="dark"] .bg-gray-950\/75 {
+  background-color: rgba(27, 23, 20, 0.94) !important;
+}
+html[data-theme="dark"] .bg-gray-900,
+html[data-theme="dark"] .bg-gray-900\/95,
+html[data-theme="dark"] .bg-gray-900\/90,
+html[data-theme="dark"] .bg-gray-900\/85,
+html[data-theme="dark"] .bg-gray-900\/80 {
+  background-color: rgba(38, 32, 28, 0.92) !important;
+  box-shadow: var(--shadow-3d-rest);
+}
+html[data-theme="dark"] .bg-gray-800,
+html[data-theme="dark"] .bg-gray-800\/80,
+html[data-theme="dark"] .bg-gray-800\/60 {
+  background-color: #322a25 !important;
+}
+html[data-theme="dark"] .border-gray-800,
+html[data-theme="dark"] .border-gray-800\/90,
+html[data-theme="dark"] .border-gray-800\/80,
+html[data-theme="dark"] .border-gray-800\/70,
+html[data-theme="dark"] .border-gray-700 {
+  border-color: var(--app-border) !important;
+}
+html[data-theme="dark"] .text-white {
+  color: #faf2e8;
+}
+html[data-theme="dark"] .text-gray-300,
+html[data-theme="dark"] .text-gray-200 {
+  color: #d5c9bc;
+}
+html[data-theme="dark"] .text-gray-400 {
+  color: #aa9b8d;
+}
+
+/* Warm Obsidian Tea House Black Mode */
 html[data-theme="black"] main .bg-gray-900,
 html[data-theme="black"] main .bg-gray-900\/80,
 html[data-theme="black"] main .bg-gray-900\/90,
@@ -332,19 +599,19 @@ html[data-theme="black"] main .bg-gray-950\/88,
 html[data-theme="black"] main .bg-gray-950\/75,
 html[data-theme="black"] aside.bg-gray-900,
 html[data-theme="black"] footer.bg-gray-950\/90 {
-  background-color: rgba(8, 8, 11, 0.92);
+  background-color: rgba(24, 20, 18, 0.94);
+  box-shadow: var(--shadow-3d-rest);
 }
-
 html[data-theme="black"] main .border-gray-800,
 html[data-theme="black"] main .border-gray-800\/90,
 html[data-theme="black"] main .border-gray-800\/80 {
-  border-color: rgba(39, 39, 46, 0.95);
+  border-color: rgba(232, 211, 192, 0.14);
 }
 
 /* Card surface presets */
 html[data-card-style="solid"] .portfolio-card {
-  background-color: var(--app-surface) !important;
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45);
+  background-color: var(--app-surface-solid) !important;
+  box-shadow: var(--shadow-3d-rest);
 }
 
 html[data-card-style="minimal"] .portfolio-card {
@@ -352,7 +619,7 @@ html[data-card-style="minimal"] .portfolio-card {
   border-style: dashed !important;
 }
 
-/* Custom scrollbar */
+/* Custom warm scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
 }
@@ -360,9 +627,9 @@ html[data-card-style="minimal"] .portfolio-card {
   background: var(--app-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 4px;
+  background: rgba(168, 146, 126, 0.45);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: rgba(209, 123, 86, 0.65);
 }

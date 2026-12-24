@@ -103,12 +103,20 @@ export default function AdminLayout() {
       >
         <div className="p-5 border-b border-gray-800 flex items-center justify-between">
           <Link to="/admin/dashboard" className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/30 keep-white">
+            <div
+              className="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-bold keep-white"
+              style={{
+                background: 'linear-gradient(145deg, #d88764 0%, #4f7f6e 100%)',
+                boxShadow: '0 10px 22px -10px rgba(184, 99, 63, 0.48), inset 0 1px 0 rgba(255,245,236,0.45)',
+              }}
+            >
               <Shield className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-bold text-base text-white block">Admin CMS Studio</span>
-              <span className="text-xs text-blue-400 font-mono">Muhib Ibn Shams</span>
+              <span className="font-bold text-base text-white block" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                Admin Studio
+              </span>
+              <span className="text-xs text-[var(--accent-primary)]">Muhib Ibn Shams</span>
             </div>
           </Link>
           <button
@@ -130,7 +138,7 @@ export default function AdminLayout() {
               value={navSearch}
               onChange={(e) => setNavSearch(e.target.value)}
               placeholder="Jump to any CMS tool..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs text-gray-200 focus:outline-none focus:border-blue-500"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs text-gray-200 focus:outline-none"
             />
           </div>
         </div>
@@ -147,7 +155,7 @@ export default function AdminLayout() {
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 keep-white'
+                    ? 'peaceful-btn-primary keep-white'
                     : 'text-gray-400 hover:text-white hover:bg-gray-800/60'
                 }`}
               >
@@ -156,7 +164,7 @@ export default function AdminLayout() {
                   <span className="truncate">{item.label}</span>
                 </div>
                 {typeof item.badge === 'number' && item.badge > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-red-500 text-white">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#c47169] text-white keep-white">
                     {item.badge}
                   </span>
                 )}
@@ -168,22 +176,22 @@ export default function AdminLayout() {
         {/* Footer User Info */}
         <div className="p-4 border-t border-gray-800 bg-gray-950/50 space-y-3">
           <div className="flex items-center space-x-3 px-2">
-            <div className="w-9 h-9 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-sm">
+            <div className="w-9 h-9 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center font-bold text-sm border border-[var(--accent-border)]">
               {user?.email?.[0]?.toUpperCase() || 'A'}
             </div>
             <div className="overflow-hidden">
               <span className="block text-xs font-semibold text-white truncate">
                 {user?.email || 'Administrator'}
               </span>
-              <span className="block text-[10px] text-emerald-400 font-mono">
-                Live Portfolio + Bot Sync
+              <span className="block text-[10px] text-[var(--accent-secondary)]">
+                Live Portfolio & CV Sync
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-red-600/10 hover:bg-red-600/20 text-red-400 border border-red-500/20 text-sm font-semibold transition-all"
+            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-[#c47169]/12 hover:bg-[#c47169]/22 text-[#c47169] border border-[#c47169]/25 text-sm font-semibold transition-all"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -194,7 +202,7 @@ export default function AdminLayout() {
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-72 flex flex-col min-h-screen">
         {/* Top bar */}
-        <header className="sticky top-0 z-40 h-20 bg-gray-900/95 border-b border-gray-800 px-4 sm:px-8 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-40 h-20 bg-gray-900/95 backdrop-blur-md border-b border-gray-800 px-4 sm:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center space-x-4">
             <button
               type="button"
@@ -205,59 +213,59 @@ export default function AdminLayout() {
               <Menu className="w-6 h-6" />
             </button>
             <div>
-              <h1 className="text-lg sm:text-xl font-bold text-white hidden sm:block">
-                Portfolio Control Center
+              <h1 className="text-lg sm:text-xl font-semibold text-white hidden sm:block" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                Portfolio Sanctuary
               </h1>
-              <span className="text-[11px] font-mono text-gray-400 hidden md:block">
-                Edits sync instantaneously to Main Portfolio & AI Assistant
+              <span className="text-[11px] text-gray-400 hidden md:block">
+                Edits sync peacefully to your live portfolio, CV PDF & assistant
               </span>
             </div>
           </div>
 
           <div className="flex items-center space-x-2 sm:space-x-3">
-            {/* Quick Day / Dark / Pure Black Theme Switcher */}
+            {/* Quick Morning / Dusk / Obsidian Theme Switcher */}
             <div
-              className="inline-flex items-center p-1 rounded-xl bg-gray-950 border border-gray-800"
-              title="Switch Portfolio & Admin Background Theme"
+              className="inline-flex items-center p-1 rounded-2xl bg-gray-950 border border-gray-800"
+              title="Switch Peaceful Theme Atmosphere"
             >
               <button
                 type="button"
                 onClick={() => handleQuickTheme('day')}
-                className={`inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
                   themeMode === 'day'
-                    ? 'bg-amber-500 text-white keep-white'
+                    ? 'peaceful-btn-primary keep-white'
                     : 'text-gray-400 hover:text-white'
                 }`}
-                title="Day Mode (Light Background)"
+                title="Morning Peach (Light)"
               >
                 <Sun className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Day</span>
+                <span className="hidden md:inline">Peach</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickTheme('dark')}
-                className={`inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
                   themeMode === 'dark'
-                    ? 'bg-blue-600 text-white keep-white'
+                    ? 'bg-[#4f7f6e] text-white keep-white'
                     : 'text-gray-400 hover:text-white'
                 }`}
-                title="Slate Dark Mode"
+                title="Evening Cedar (Dark)"
               >
                 <Moon className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Dark</span>
+                <span className="hidden md:inline">Dusk</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickTheme('black')}
-                className={`inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
                   themeMode === 'black'
-                    ? 'bg-zinc-700 text-white keep-white'
+                    ? 'bg-[#2b241f] text-white keep-white'
                     : 'text-gray-400 hover:text-white'
                 }`}
-                title="Pure Black OLED Mode"
+                title="Quiet Night (Deep)"
               >
                 <Contrast className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Black</span>
+                <span className="hidden md:inline">Quiet</span>
               </button>
             </div>
 

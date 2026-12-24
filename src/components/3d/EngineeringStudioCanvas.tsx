@@ -141,10 +141,10 @@ export default function EngineeringStudioCanvas({
   const isDay = themeMode === 'day';
 
   const vignetteBackground = isDay
-    ? 'radial-gradient(circle at 50% 42%, rgba(238, 243, 249, 0.08) 0%, rgba(226, 232, 240, 0.55) 100%)'
+    ? 'radial-gradient(circle at 50% 40%, rgba(251, 245, 238, 0.04) 0%, rgba(242, 229, 214, 0.44) 68%, rgba(226, 215, 203, 0.62) 100%)'
     : themeMode === 'black'
-    ? 'radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.76) 100%)'
-    : 'radial-gradient(circle at 50% 42%, rgba(4, 8, 20, 0.15) 0%, rgba(4, 8, 20, 0.72) 100%)';
+    ? 'radial-gradient(circle at 50% 42%, rgba(17, 15, 14, 0.08) 0%, rgba(11, 10, 9, 0.72) 100%)'
+    : 'radial-gradient(circle at 50% 42%, rgba(27, 23, 20, 0.12) 0%, rgba(20, 17, 15, 0.68) 100%)';
 
   return (
     <>
@@ -157,10 +157,10 @@ export default function EngineeringStudioCanvas({
         aria-label={`Interactive 3D Scene: ${currentMeta.label}`}
       />
 
-      {/* Subtle atmospheric vignette for legible typography without backdrop-filter */}
+      {/* Subtle atmospheric sunlight vignette for peaceful legible typography */}
       <div
         className={`fixed inset-0 z-[1] pointer-events-none transition-opacity duration-500 ${
-          inspectMode ? 'opacity-10' : 'opacity-70'
+          inspectMode ? 'opacity-10' : 'opacity-72'
         }`}
         style={{ background: vignetteBackground }}
       />
@@ -294,10 +294,10 @@ export default function EngineeringStudioCanvas({
           </button>
         ) : (
           <div
-            className={`flex items-center gap-1.5 sm:gap-2.5 px-3 py-2 rounded-2xl border shadow-2xl ${
+            className={`flex items-center gap-1.5 sm:gap-2.5 px-3 py-2 rounded-2xl border backdrop-blur-md peaceful-dock-3d ${
               isDay
-                ? 'bg-white/95 border-slate-300/90 text-slate-900'
-                : 'bg-gray-950/94 border-gray-800/90 text-white'
+                ? 'bg-[#fffbf6]/92 border-[#dfd0c0] text-[#2b241f]'
+                : 'bg-[#211c19]/92 border-[#3d342e] text-[#faf2e8]'
             }`}
           >
             <button

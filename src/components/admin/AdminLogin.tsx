@@ -110,13 +110,13 @@ export default function AdminLogin() {
   if (user) {
     const authorized = isAdmin && isAuthorizedAdminUser(user);
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
-        <div className="max-w-md w-full p-8 rounded-3xl bg-gray-900 border border-gray-800 text-center space-y-6">
+      <div className="min-h-screen theme-shell peaceful-auth flex items-center justify-center p-4">
+        <div className="max-w-md w-full p-8 rounded-3xl peaceful-card-3d text-center space-y-6">
           <div
             className={`w-16 h-16 rounded-2xl border flex items-center justify-center mx-auto ${
               authorized
-                ? 'bg-blue-600/10 border-blue-500/30 text-blue-400'
-                : 'bg-red-500/10 border-red-500/30 text-red-400'
+                ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                : 'bg-red-500/10 border-red-500/30 text-red-500'
             }`}
           >
             <Shield className="w-8 h-8" />
@@ -129,7 +129,7 @@ export default function AdminLogin() {
               <>You are logged in as <span className="font-mono text-white">{user.email}</span>.</>
             ) : (
               <>
-                Signed in as <span className="font-mono text-white">{user.email}</span>, which is not authorized. Please sign out and sign in with <span className="font-mono text-blue-400">aiub58muhib@gmail.com</span>.
+                Signed in as <span className="font-mono text-white">{user.email}</span>, which is not authorized. Please sign out and sign in with <span className="font-mono text-[var(--accent-primary)]">aiub58muhib@gmail.com</span>.
               </>
             )}
           </p>
@@ -137,7 +137,7 @@ export default function AdminLogin() {
             {authorized ? (
               <Link
                 to="/admin/dashboard"
-                className="flex-1 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-500 transition-all text-center"
+                className="flex-1 py-3 rounded-xl peaceful-btn-primary font-semibold transition-all text-center keep-white"
               >
                 Go to Dashboard
               </Link>
@@ -145,7 +145,7 @@ export default function AdminLogin() {
               <button
                 type="button"
                 onClick={() => void logoutAdmin()}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-500 transition-all"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-500 transition-all keep-white"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>
@@ -173,32 +173,38 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
-      <div className="max-w-md w-full p-8 rounded-3xl bg-gray-900 border border-gray-800/80 shadow-2xl space-y-8">
+    <div className="min-h-screen theme-shell peaceful-auth flex items-center justify-center p-4">
+      <div className="max-w-md w-full p-8 sm:p-10 rounded-[28px] peaceful-card-3d space-y-8">
         <div className="flex items-center justify-between">
           {APP_PANEL_MODE === 'admin' ? (
-            <a href={publicHome} className="text-sm text-gray-400 hover:text-white inline-flex items-center space-x-1">
+            <a href={publicHome} className="text-sm text-gray-400 hover:text-[var(--accent-primary)] inline-flex items-center space-x-1.5 transition-colors">
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Portfolio</span>
             </a>
           ) : (
-            <Link to="/" className="text-sm text-gray-400 hover:text-white inline-flex items-center space-x-1">
+            <Link to="/" className="text-sm text-gray-400 hover:text-[var(--accent-primary)] inline-flex items-center space-x-1.5 transition-colors">
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Portfolio</span>
             </Link>
           )}
-          <span className="text-xs font-mono text-blue-400 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20">
-            Secure CMS
+          <span className="text-xs font-medium text-[var(--accent-secondary)] bg-[var(--accent-sage-soft)] px-3 py-1 rounded-full border border-[#4f7f6e]/25">
+            Admin Studio
           </span>
         </div>
 
         <div className="text-center space-y-3">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white mx-auto shadow-lg shadow-blue-500/25">
-            <Lock className="w-8 h-8" />
+          <div
+            className="w-16 h-16 rounded-2xl flex items-center justify-center text-white mx-auto keep-white"
+            style={{
+              background: 'linear-gradient(145deg, #d88764 0%, #4f7f6e 100%)',
+              boxShadow: '0 14px 28px -10px rgba(184, 99, 63, 0.48), inset 0 1px 0 rgba(255,245,236,0.45)',
+            }}
+          >
+            <Lock className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Admin Authentication</h1>
-          <p className="text-gray-400 text-sm">
-            Sign in with authorized Google account (<span className="font-mono text-gray-200">aiub58muhib@gmail.com</span>).
+          <h1 className="text-3xl font-semibold text-white tracking-tight">Welcome Back</h1>
+          <p className="text-gray-400 text-sm leading-relaxed">
+            Sign in with your authorized Google account (<span className="font-medium text-white">aiub58muhib@gmail.com</span>).
           </p>
         </div>
 

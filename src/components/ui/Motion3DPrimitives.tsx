@@ -6,12 +6,11 @@
 import React, { useRef, useState } from 'react';
 import {
   motion,
-  AnimatePresence,
   useMotionValue,
+  useReducedMotion,
+  useScroll,
   useSpring,
   useTransform,
-  useScroll,
-  useReducedMotion,
 } from 'motion/react';
 
 interface Tilt3DCardProps {
@@ -19,263 +18,93 @@ interface Tilt3DCardProps {
   className?: string;
   maxTilt?: number;
   glowColor?: string;
+  accentColor?: string;
+  secondaryColor?: string;
+  /** Kept optional for backwards compatibility with existing callers */
+  orbitEffect?: boolean;
 }
 
 /**
- * Interactive GPU-composited 3D perspective tilt card with spring physics and specular cursor sheen.
+ * Tactile Architectural 3D Card:
+ * Replaces flashy neon spinners with physical depth, gentle parallax tilt,
+ * warm sunlit specular sheen, and soft layered sanctuary shadows.
  */
 export function Tilt3DCard({
   children,
   className = '',
-  maxTilt = 7,
-  glowColor = 'rgba(56, 189, 248, 0.16)',
+  maxTilt = 6.5,
+  accentColor = '#d17b56',
 }: Tilt3DCardProps) {
   const prefersReduced = useReducedMotion();
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  const mouseX = useMotionValue(0.5);
-  const mouseY = useMotionValue(0.5);
+  const ref = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
 
-  const smoothX = useSpring(mouseX, { stiffness: 260, damping: 24, mass: 0.5 });
-  const smoothY = useSpring(mouseY, { stiffness: 260, damping: 24, mass: 0.5 });
+  const normX = useMotionValue(0);
+  const normY = useMotionValue(0);
 
-  const rotateX = useTransform(smoothY, [0, 1], [maxTilt, -maxTilt]);
-  const rotateY = useTransform(smoothX, [0, 1], [-maxTilt, maxTilt]);
-  const glareX = useTransform(smoothX, [0, 1], ['0%', '100%']);
-  const glareY = useTransform(smoothY, [0, 1], ['0%', '100%']);
+  const springConfig = { stiffness: 210, damping: 24, mass: 0.6 };
+  const rotateX = useSpring(
+    useTransform(normY, [-0.5, 0.5], [maxTilt, -maxTilt]),
+    springConfig
+  );
+  const rotateY = useSpring(
+    useTransform(normX, [-0.5, 0.5], [-maxTilt, maxTilt]),
+    springConfig
+  );
+
+  const glareX = useSpring(
+    useTransform(normX, [-0.5, 0.5], ['12%', '88%']),
+    springConfig
+  );
+  const glareY = useSpring(
+    useTransform(normY, [-0.5, 0.5], ['12%', '88%']),
+    springConfig
+  );
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (prefersReduced || !cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    mouseX.set(Math.max(0, Math.min(1, nx)));
-    mouseY.set(Math.max(0, Math.min(1, ny)));
+    if (prefersReduced || !ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5;
+    const py = (e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5;
+    normX.set(px);
+    normY.set(py);
   };
 
   const handlePointerLeave = () => {
     setHovered(false);
-    mouseX.set(0.5);
-    mouseY.set(0.5);
+    normX.set(0);
+    normY.set(0);
   };
 
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
-    <div style={{ perspective: 1100 }} className="h-full">
+    <div style={{ perspective: '1200px' }} className={`relative ${className}`}>
       <motion.div
-        ref={cardRef}
+        ref={ref}
         onPointerEnter={() => setHovered(true)}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         style={{
-          rotateX,
-          rotateY,
+          rotateX: prefersReduced ? 0 : rotateX,
+          rotateY: prefersReduced ? 0 : rotateY,
           transformStyle: 'preserve-3d',
+          boxShadow: hovered
+            ? '0 30px 60px -22px rgba(74, 53, 38, 0.24), 0 12px 26px -10px rgba(209, 123, 86, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.96)'
+            : '0 20px 42px -22px rgba(74, 53, 38, 0.16), 0 6px 16px -10px rgba(74, 53, 38, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.78)',
         }}
-        whileHover={{ y: -4, scale: 1.01 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-        className={`relative h-full will-change-transform ${className}`}
+        className="relative h-full w-full rounded-[inherit] will-change-transform transition-shadow duration-300"
       >
-        {/* Dynamic specular rim sheen following cursor */}
+        {/* Soft tactile peach hairline on hover */}
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300 z-10"
+          className="pointer-events-none absolute -inset-[1px] rounded-[inherit] z-0"
+          animate={{ opacity: hovered ? 0.9 : 0 }}
+          transition={{ duration: 0.25 }}
           style={{
-            opacity: hovered ? 1 : 0,
-            background: useTransform(
-              [glareX, glareY],
-              ([x, y]) =>
-                `radial-gradient(360px circle at ${x} ${y}, ${glowColor}, transparent 68%)`
-            ),
+            border: `1px solid ${accentColor}66`,
           }}
         />
-        <div className="relative z-[1] h-full">{children}</div>
-      </motion.div>
-    </div>
-  );
-}
 
-interface OrbitalProjectCardProps {
-  children: React.ReactNode;
-  className?: string;
-  accentColor?: string;
-  secondaryColor?: string;
-  maxTilt?: number;
-}
-
-/**
- * 3D Orbital Animation Project Card powered by Framer Motion.
- * Hovering engages dual inclined 3D elliptical orbital rings with revolving energy satellites,
- * an orbiting luminous rim halo, and spring-damped 3D tilt parallax.
- */
-export function OrbitalProjectCard({
-  children,
-  className = '',
-  accentColor = '#38bdf8',
-  secondaryColor = '#22d3ee',
-  maxTilt = 9,
-}: OrbitalProjectCardProps) {
-  const prefersReduced = useReducedMotion();
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  const mouseX = useMotionValue(0.5);
-  const mouseY = useMotionValue(0.5);
-  const [hovered, setHovered] = useState(false);
-
-  const smoothX = useSpring(mouseX, { stiffness: 240, damping: 22, mass: 0.55 });
-  const smoothY = useSpring(mouseY, { stiffness: 240, damping: 22, mass: 0.55 });
-
-  const rotateX = useTransform(smoothY, [0, 1], [maxTilt, -maxTilt]);
-  const rotateY = useTransform(smoothX, [0, 1], [-maxTilt, maxTilt]);
-  const glareX = useTransform(smoothX, [0, 1], ['0%', '100%']);
-  const glareY = useTransform(smoothY, [0, 1], ['0%', '100%']);
-  const orbitShiftX = useTransform(smoothX, [0, 1], [-10, 10]);
-  const orbitShiftY = useTransform(smoothY, [0, 1], [-10, 10]);
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (prefersReduced || !cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    mouseX.set(Math.max(0, Math.min(1, nx)));
-    mouseY.set(Math.max(0, Math.min(1, ny)));
-  };
-
-  const handlePointerLeave = () => {
-    setHovered(false);
-    mouseX.set(0.5);
-    mouseY.set(0.5);
-  };
-
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>;
-  }
-
-  return (
-    <div style={{ perspective: 1250 }} className="relative h-full">
-      <motion.div
-        ref={cardRef}
-        onPointerEnter={() => setHovered(true)}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-        style={{
-          rotateX,
-          rotateY,
-          transformStyle: 'preserve-3d',
-        }}
-        animate={{
-          y: hovered ? -7 : 0,
-          scale: hovered ? 1.018 : 1,
-        }}
-        transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-        className={`relative h-full rounded-3xl will-change-transform ${className}`}
-      >
-        {/* 3D Orbital Planes & Revolving Satellite Nodes (Hover Activated) */}
-        <AnimatePresence>
-          {hovered && (
-            <motion.div
-              key="orbital-rig"
-              aria-hidden="true"
-              initial={{ opacity: 0, scale: 0.86 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              style={{
-                x: orbitShiftX,
-                y: orbitShiftY,
-                transformStyle: 'preserve-3d',
-              }}
-              className="pointer-events-none absolute -inset-4 z-20 flex items-center justify-center"
-            >
-              {/* Primary Inclined 3D Orbital Plane */}
-              <div
-                className="absolute inset-0 flex items-center justify-center"
-                style={{
-                  transform: 'rotateX(68deg) rotateY(-16deg)',
-                  transformStyle: 'preserve-3d',
-                }}
-              >
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 4.8, repeat: Infinity, ease: 'linear' }}
-                  className="relative w-[108%] aspect-square rounded-full"
-                  style={{
-                    border: `1.5px solid ${accentColor}75`,
-                    boxShadow: `0 0 18px ${accentColor}35`,
-                  }}
-                >
-                  {/* Leading Satellite Electron */}
-                  <span
-                    className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full"
-                    style={{
-                      backgroundColor: accentColor,
-                      boxShadow: `0 0 12px 3px ${accentColor}`,
-                    }}
-                  />
-                  {/* Trailing Counter-Node */}
-                  <span
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full"
-                    style={{
-                      backgroundColor: secondaryColor,
-                      boxShadow: `0 0 10px 2px ${secondaryColor}`,
-                    }}
-                  />
-                </motion.div>
-              </div>
-
-              {/* Secondary Counter-Inclined 3D Orbital Plane */}
-              <div
-                className="absolute inset-0 flex items-center justify-center"
-                style={{
-                  transform: 'rotateX(-62deg) rotateY(22deg)',
-                  transformStyle: 'preserve-3d',
-                }}
-              >
-                <motion.div
-                  animate={{ rotate: -360 }}
-                  transition={{ duration: 6.4, repeat: Infinity, ease: 'linear' }}
-                  className="relative w-[98%] aspect-square rounded-full"
-                  style={{
-                    border: `1px dashed ${secondaryColor}66`,
-                  }}
-                >
-                  <span
-                    className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-2.5 h-2.5 rounded-full"
-                    style={{
-                      backgroundColor: secondaryColor,
-                      boxShadow: `0 0 12px 2px ${secondaryColor}`,
-                    }}
-                  />
-                </motion.div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Orbiting Conic Edge Energy Aura */}
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-[1.5px] rounded-[inherit] z-0 overflow-hidden"
-          animate={{ opacity: hovered ? 1 : 0 }}
-          transition={{ duration: 0.24 }}
-        >
-          <motion.div
-            animate={hovered ? { rotate: 360 } : { rotate: 0 }}
-            transition={{ duration: 3.2, repeat: Infinity, ease: 'linear' }}
-            className="absolute -inset-[65%]"
-            style={{
-              background: `conic-gradient(from 0deg, transparent 0deg, ${accentColor} 75deg, transparent 155deg, ${secondaryColor} 255deg, transparent 340deg)`,
-            }}
-          />
-        </motion.div>
-
-        {/* Dynamic Cursor Specular Reflection */}
+        {/* Warm sunlit specular sheen */}
         <motion.div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300 z-10"
@@ -284,7 +113,7 @@ export function OrbitalProjectCard({
             background: useTransform(
               [glareX, glareY],
               ([x, y]) =>
-                `radial-gradient(380px circle at ${x} ${y}, rgba(56, 189, 248, 0.2), transparent 66%)`
+                `radial-gradient(380px circle at ${x} ${y}, rgba(255, 241, 224, 0.34), transparent 65%)`
             ),
           }}
         />
@@ -292,7 +121,10 @@ export function OrbitalProjectCard({
         {/* Card Content with subtle Z-depth elevation */}
         <div
           className="relative z-[2] h-full rounded-[inherit]"
-          style={{ transform: hovered ? 'translateZ(14px)' : 'translateZ(0px)', transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+          style={{
+            transform: hovered ? 'translateZ(12px)' : 'translateZ(0px)',
+            transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
         >
           {children}
         </div>
@@ -306,7 +138,7 @@ interface Page3DTransitionProps {
 }
 
 /**
- * Smooth spatial 3D route entrance wrapper for User Panel pages.
+ * Calm spatial 3D route entrance wrapper.
  */
 export function Page3DTransition({ children }: Page3DTransitionProps) {
   const prefersReduced = useReducedMotion();
@@ -317,10 +149,10 @@ export function Page3DTransition({ children }: Page3DTransitionProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18, scale: 0.992 }}
+      initial={{ opacity: 0, y: 14, scale: 0.994 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -12, scale: 0.994 }}
-      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+      exit={{ opacity: 0, y: -10, scale: 0.996 }}
+      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
       className="will-change-transform"
     >
       {children}
@@ -349,7 +181,7 @@ export function Stagger3DGrid({ children, className = '' }: Stagger3DGridProps) 
         hidden: {},
         visible: {
           transition: {
-            staggerChildren: 0.065,
+            staggerChildren: 0.06,
           },
         },
       }}
@@ -375,15 +207,15 @@ export function Stagger3DItem({ children, className = '' }: Stagger3DItemProps) 
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 22, scale: 0.97 },
+        hidden: { opacity: 0, y: 18, scale: 0.98 },
         visible: {
           opacity: 1,
           y: 0,
           scale: 1,
           transition: {
             type: 'spring',
-            stiffness: 240,
-            damping: 24,
+            stiffness: 200,
+            damping: 26,
           },
         },
       }}
@@ -395,12 +227,12 @@ export function Stagger3DItem({ children, className = '' }: Stagger3DItemProps) 
 }
 
 /**
- * Ultra-smooth spring scroll progress bar pinned to the top edge of the User Panel.
+ * Calm warm-peach to eucalyptus-sage scroll progress silk rail.
  */
 export function ScrollProgressRail() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 180,
+    stiffness: 140,
     damping: 28,
     restDelta: 0.001,
   });
@@ -408,8 +240,35 @@ export function ScrollProgressRail() {
   return (
     <motion.div
       aria-hidden="true"
-      className="fixed top-0 left-0 right-0 h-[3px] z-[60] origin-left bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 pointer-events-none"
-      style={{ scaleX }}
+      className="fixed top-0 left-0 right-0 h-[3px] z-[60] origin-left pointer-events-none"
+      style={{
+        scaleX,
+        background: 'linear-gradient(90deg, #d17b56 0%, #e0a57f 52%, #4f7f6e 100%)',
+      }}
     />
+  );
+}
+
+/**
+ * Calm tactile architectural project card wrapper.
+ * Keeps the exported API name OrbitalProjectCard for compatibility while
+ * rendering gentle physical 3D tilt, warm rim lighting, and zero neon AI rings.
+ */
+export function OrbitalProjectCard({
+  children,
+  className = '',
+  maxTilt = 5.5,
+  accentColor = '#d17b56',
+  secondaryColor = '#4f7f6e',
+}: Tilt3DCardProps) {
+  return (
+    <Tilt3DCard
+      className={className}
+      maxTilt={maxTilt}
+      accentColor={accentColor}
+      secondaryColor={secondaryColor}
+    >
+      {children}
+    </Tilt3DCard>
   );
 }

@@ -203,31 +203,47 @@ export class EngineeringSceneManager {
     plinthRing.position.y = 0.01;
     this.stageGroup.add(plinthRing);
 
+    // Soft travertine architectural plinth under the 3D apparatus
+    const plinthBaseMat = new THREE.MeshStandardMaterial({
+      color: 0xe9ddd0,
+      roughness: 0.88,
+      metalness: 0.04,
+      transparent: true,
+      opacity: 0.45,
+    });
+    const plinthDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.68, 2.86, 0.06, 64),
+      plinthBaseMat
+    );
+    plinthDisc.position.y = -0.032;
+    plinthDisc.receiveShadow = !this.isSoftwareGl;
+    this.stageGroup.add(plinthDisc);
+
     this.outerRingMat = new THREE.MeshStandardMaterial({
-      color: 0x22d3ee,
-      emissive: 0x06b6d4,
-      emissiveIntensity: 1.35,
-      roughness: 0.3,
-      metalness: 0.25,
+      color: 0xd17b56,
+      emissive: 0xa95c3c,
+      emissiveIntensity: 0.28,
+      roughness: 0.42,
+      metalness: 0.3,
     });
     const outerGlowRing = new THREE.Mesh(
-      new THREE.TorusGeometry(3.45, 0.016, 8, 72),
+      new THREE.TorusGeometry(3.45, 0.018, 12, 96),
       this.outerRingMat
     );
     outerGlowRing.rotation.x = Math.PI / 2;
-    outerGlowRing.position.y = 0.01;
+    outerGlowRing.position.y = 0.012;
     this.stageGroup.add(outerGlowRing);
 
     // Model Pivot
     this.modelPivot = new THREE.Group();
     this.stageGroup.add(this.modelPivot);
 
-    // InstancedMesh Ambient Engineering Nodes
-    const nodeGeo = new THREE.OctahedronGeometry(0.034, 0);
+    // InstancedMesh Serene Sunlit Dust Motes / Floating Pebbles
+    const nodeGeo = new THREE.IcosahedronGeometry(0.032, 1);
     this.particleMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0xd99b7a,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.38,
     });
     this.particles = new THREE.InstancedMesh(nodeGeo, this.particleMat, this.particleCount);
     this.particleSeeds = new Float32Array(this.particleCount * 4);
@@ -235,7 +251,7 @@ export class EngineeringSceneManager {
       this.particleSeeds[i * 4 + 0] = (Math.random() - 0.5) * 18;
       this.particleSeeds[i * 4 + 1] = Math.random() * 8 - 0.5;
       this.particleSeeds[i * 4 + 2] = (Math.random() - 0.5) * 18;
-      this.particleSeeds[i * 4 + 3] = 0.4 + Math.random() * 1.1;
+      this.particleSeeds[i * 4 + 3] = 0.28 + Math.random() * 0.65;
     }
     this.scene.add(this.particles);
 
@@ -316,41 +332,62 @@ export class EngineeringSceneManager {
     this.currentThemeMode = mode;
 
     if (mode === 'day') {
-      const bg = new THREE.Color(0xeaf1f8);
+      // Morning Sanctuary: warm sunlit alabaster-peach & soft sandstone bounce
+      const bg = new THREE.Color(0xf7eee3);
       this.scene.background = bg;
-      this.scene.fog = new THREE.FogExp2(0xeaf1f8, 0.024);
+      this.scene.fog = new THREE.FogExp2(0xf7eee3, 0.022);
       this.renderer.toneMappingExposure = 1.02;
-      this.hemiLight.color.setHex(0xffffff);
-      this.hemiLight.groundColor.setHex(0xcbd5e1);
-      this.hemiLight.intensity = 1.15;
-      this.keyLight.intensity = 2.05;
-      this.rimLight.intensity = 0.85;
-      this.gridMat.opacity = 0.34;
-      this.particleMat.opacity = 0.38;
+      this.hemiLight.color.setHex(0xfff9f1);
+      this.hemiLight.groundColor.setHex(0xdec7b2);
+      this.hemiLight.intensity = 1.25;
+      this.keyLight.color.setHex(0xffe9ce);
+      this.keyLight.intensity = 2.0;
+      this.rimLight.color.setHex(0xd99b7a);
+      this.rimLight.intensity = 0.72;
+      this.outerRingMat.color.setHex(0xd17b56);
+      this.outerRingMat.emissive.setHex(0xa85b3b);
+      this.outerRingMat.emissiveIntensity = 0.22;
+      this.particleMat.color.setHex(0xd69672);
+      this.gridMat.opacity = 0.14;
+      this.particleMat.opacity = 0.34;
     } else if (mode === 'black') {
-      const bg = new THREE.Color(0x000000);
+      // Quiet Tea House: deep warm obsidian with muted peach & sage glow
+      const bg = new THREE.Color(0x100e0d);
       this.scene.background = bg;
-      this.scene.fog = new THREE.FogExp2(0x000000, 0.038);
-      this.renderer.toneMappingExposure = 1.12;
-      this.hemiLight.color.setHex(0x38bdf8);
-      this.hemiLight.groundColor.setHex(0x050508);
-      this.hemiLight.intensity = 0.88;
-      this.keyLight.intensity = 2.45;
-      this.rimLight.intensity = 1.25;
-      this.gridMat.opacity = 0.78;
-      this.particleMat.opacity = 0.62;
+      this.scene.fog = new THREE.FogExp2(0x100e0d, 0.032);
+      this.renderer.toneMappingExposure = 1.06;
+      this.hemiLight.color.setHex(0xe5c3a8);
+      this.hemiLight.groundColor.setHex(0x1c1714);
+      this.hemiLight.intensity = 0.82;
+      this.keyLight.color.setHex(0xffe5c8);
+      this.keyLight.intensity = 2.15;
+      this.rimLight.color.setHex(0x7eb09b);
+      this.rimLight.intensity = 0.92;
+      this.outerRingMat.color.setHex(0xe09876);
+      this.outerRingMat.emissive.setHex(0x9a5538);
+      this.outerRingMat.emissiveIntensity = 0.4;
+      this.particleMat.color.setHex(0xe3b193);
+      this.gridMat.opacity = 0.26;
+      this.particleMat.opacity = 0.36;
     } else {
-      const bg = new THREE.Color(0x040814);
+      // Evening Cedar Dusk: calm warm walnut twilight with sage & peach rim
+      const bg = new THREE.Color(0x1b1714);
       this.scene.background = bg;
-      this.scene.fog = new THREE.FogExp2(0x040814, 0.036);
-      this.renderer.toneMappingExposure = 1.08;
-      this.hemiLight.color.setHex(0x38bdf8);
-      this.hemiLight.groundColor.setHex(0x090d1a);
-      this.hemiLight.intensity = 0.95;
-      this.keyLight.intensity = 2.35;
-      this.rimLight.intensity = 1.15;
-      this.gridMat.opacity = 0.72;
-      this.particleMat.opacity = 0.55;
+      this.scene.fog = new THREE.FogExp2(0x1b1714, 0.03);
+      this.renderer.toneMappingExposure = 1.05;
+      this.hemiLight.color.setHex(0xe8c7ad);
+      this.hemiLight.groundColor.setHex(0x231d19);
+      this.hemiLight.intensity = 0.92;
+      this.keyLight.color.setHex(0xffe7cb);
+      this.keyLight.intensity = 2.1;
+      this.rimLight.color.setHex(0x7eb09b);
+      this.rimLight.intensity = 0.88;
+      this.outerRingMat.color.setHex(0xe09876);
+      this.outerRingMat.emissive.setHex(0xa85b3b);
+      this.outerRingMat.emissiveIntensity = 0.42;
+      this.particleMat.color.setHex(0xe2ad8c);
+      this.gridMat.opacity = 0.24;
+      this.particleMat.opacity = 0.38;
     }
   }
 

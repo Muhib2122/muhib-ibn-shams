@@ -79,41 +79,45 @@ export default function Home() {
           transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-10 max-w-5xl mx-auto text-center space-y-4 sm:space-y-4"
         >
-          <div className="flex flex-col items-center gap-2.5">
+          <div className="flex flex-col items-center gap-3">
             {portraitSrc && (
               <motion.div
-                whileHover={{ scale: 1.07, rotateZ: 1.5 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-blue-500/50 shadow-xl"
+                whileHover={{ scale: 1.07, rotateZ: 1.2 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+                className="w-20 h-20 rounded-[22px] overflow-hidden border-2 border-[#e4c8b2] p-0.5 bg-[#fffbf6]"
+                style={{
+                  boxShadow:
+                    '0 18px 34px -12px rgba(74, 53, 38, 0.26), inset 0 1px 0 rgba(255,255,255,0.9)',
+                }}
               >
                 <img
                   src={portraitSrc}
                   alt={profile?.fullName || 'Muhib Ibn Shams'}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover rounded-[18px]"
                 />
               </motion.div>
             )}
-            <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-gray-950/85 border border-blue-500/40 text-blue-400 text-xs font-mono tracking-wide">
-              <Cpu className="w-4 h-4" />
+            <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-gray-950/85 border border-blue-500/40 text-blue-400 text-xs font-medium tracking-wide peaceful-dock-3d">
+              <Cpu className="w-3.5 h-3.5" />
               <span>
                 {homeCustom?.customKicker?.trim() ||
-                  'AIUB EEE UNDERGRADUATE RESEARCHER & INNOVATOR'}
+                  'AIUB EEE Undergraduate · Renewable Energy & IoT'}
               </span>
             </div>
           </div>
 
           <h1
-            className={`text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white drop-shadow-lg ${headingEffectClass}`}
-            style={headingStyle}
+            className={`text-4xl sm:text-6xl lg:text-7xl font-semibold tracking-tight text-white ${headingEffectClass}`}
+            style={{ fontFamily: "'Fraunces', Georgia, serif", ...headingStyle }}
           >
             {homeCustom?.customHeading?.trim() ||
               hero?.headline ||
-              profile?.fullName?.toUpperCase() ||
-              'MUHIB IBN SHAMS'}
+              profile?.fullName ||
+              'Muhib Ibn Shams'}
           </h1>
 
           <p
-            className={`text-base sm:text-xl font-medium text-blue-400 font-mono tracking-tight ${subheadingEffectClass}`}
+            className={`text-base sm:text-xl font-medium text-blue-400 tracking-tight ${subheadingEffectClass}`}
             style={subheadingStyle}
           >
             {homeCustom?.customSubheading?.trim() ||

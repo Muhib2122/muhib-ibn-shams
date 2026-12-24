@@ -55,7 +55,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'RENEWABLE ENERGY',
     category: 'Renewable',
     description: 'Dual-axis monocrystalline photovoltaic array with orbital telemetry beacon',
-    accentColor: '#38bdf8',
+    accentColor: '#d17b56',
   },
   {
     id: 'turbine',
@@ -63,7 +63,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'AERODYNAMIC POWER',
     category: 'Renewable',
     description: 'Offshore three-blade horizontal-axis turbine with yaw nacelle & safety beacon',
-    accentColor: '#22d3ee',
+    accentColor: '#4f7f6e',
   },
   {
     id: 'motor',
@@ -71,7 +71,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'ELECTROMECHANICS',
     category: 'Power & Grid',
     description: 'Cutaway industrial induction motor exposing copper stator coils & laminated rotor',
-    accentColor: '#f59e0b',
+    accentColor: '#c98a4b',
   },
   {
     id: 'electron',
@@ -79,7 +79,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'ELECTROMAGNETICS',
     category: 'Lab & Quantum',
     description: 'Toroidal flux core surrounded by inclined quantum orbital shells',
-    accentColor: '#60a5fa',
+    accentColor: '#5a7d95',
   },
   {
     id: 'arduino',
@@ -87,7 +87,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'EMBEDDED HARDWARE',
     category: 'Embedded & IoT',
     description: 'Custom PCB controller with RF shield, pin headers, USB-C & status telemetry',
-    accentColor: '#10b981',
+    accentColor: '#4d7c68',
   },
   {
     id: 'ev',
@@ -95,7 +95,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'EV POWERTRAIN',
     category: 'Robotics & EV',
     description: 'Aerodynamic EV chassis with exposed high-voltage battery pack & dual drive axles',
-    accentColor: '#3b82f6',
+    accentColor: '#6b8799',
   },
   {
     id: 'grid',
@@ -103,7 +103,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'HV TRANSMISSION',
     category: 'Power & Grid',
     description: 'Substation step-up transformer, ceramic insulators & transmission pylon lines',
-    accentColor: '#06b6d4',
+    accentColor: '#4c857e',
   },
   {
     id: 'communication',
@@ -111,7 +111,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'RF & SATELLITE LINK',
     category: 'RF & Space',
     description: 'Parabolic deep-space tracking dish with tripod feed horn & signal wave rings',
-    accentColor: '#818cf8',
+    accentColor: '#8f6f8a',
   },
   {
     id: 'transformer',
@@ -119,7 +119,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'SUBSTATION MAGNETICS',
     category: 'Power & Grid',
     description: '3-phase oil-immersed substation transformer with cooling radiators & porcelain bushings',
-    accentColor: '#f97316',
+    accentColor: '#c97b59',
   },
   {
     id: 'inverter',
@@ -127,7 +127,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'POWER ELECTRONICS',
     category: 'Renewable',
     description: 'High-efficiency DC-AC inverter PCB with aluminum heatsink, toroidal chokes & DC-link caps',
-    accentColor: '#14b8a6',
+    accentColor: '#5d8779',
   },
   {
     id: 'robot_arm',
@@ -135,7 +135,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'CONTROL & ROBOTICS',
     category: 'Robotics & EV',
     description: 'Articulated industrial servo manipulator with harmonic joints & precision gripper',
-    accentColor: '#a855f7',
+    accentColor: '#9b7783',
   },
   {
     id: 'battery_bess',
@@ -143,7 +143,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'ENERGY STORAGE BESS',
     category: 'Renewable',
     description: 'Modular utility-scale Lithium Iron Phosphate rack with live state-of-charge telemetry',
-    accentColor: '#22c55e',
+    accentColor: '#5f8a6e',
   },
   {
     id: 'drone_uav',
@@ -151,7 +151,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'AERIAL TELEMETRY',
     category: 'Robotics & EV',
     description: 'Carbon-frame quadcopter with 4 high-RPM brushless rotors, LiDAR gimbal & nav strobes',
-    accentColor: '#0ea5e9',
+    accentColor: '#698a9b',
   },
   {
     id: 'hydro_turbine',
@@ -159,7 +159,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'HYDROELECTRIC POWER',
     category: 'Renewable',
     description: 'High-head Pelton runner wheel driven by pressurized impulse jet & coupled synchronous shaft',
-    accentColor: '#0284c7',
+    accentColor: '#4e748c',
   },
   {
     id: 'oscilloscope',
@@ -167,7 +167,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'SIGNAL INSTRUMENTATION',
     category: 'Lab & Quantum',
     description: 'Benchtop waveform analyzer with live animated harmonic sine trace & rotary encoders',
-    accentColor: '#10b981',
+    accentColor: '#4f7f6e',
   },
   {
     id: 'tesla_coil',
@@ -175,7 +175,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'HIGH-VOLTAGE RF',
     category: 'Power & Grid',
     description: 'Resonant copper secondary helix with brushed toroid top-load & dancing corona arcs',
-    accentColor: '#a855f7',
+    accentColor: '#9b768f',
   },
   {
     id: 'satellite',
@@ -183,7 +183,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'AEROSPACE SYSTEMS',
     category: 'RF & Space',
     description: 'Hexagonal gold-foil spacecraft bus with deploying solar wings & S-band dish antenna',
-    accentColor: '#eab308',
+    accentColor: '#c99754',
   },
   {
     id: 'nuclear_tokamak',
@@ -191,7 +191,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'PLASMA CONFINEMENT',
     category: 'Lab & Quantum',
     description: 'Toroidal magnetic confinement chamber with 12 copper D-coils & glowing plasma stream',
-    accentColor: '#f43f5e',
+    accentColor: '#c47169',
   },
   {
     id: 'ev_charger',
@@ -199,7 +199,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'E-MOBILITY INFRASTRUCTURE',
     category: 'Robotics & EV',
     description: '350kW architectural charging monolith with live charge bar & coiled liquid-cooled CCS cable',
-    accentColor: '#06b6d4',
+    accentColor: '#568786',
   },
   {
     id: 'plc_cabinet',
@@ -207,7 +207,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'FACTORY AUTOMATION',
     category: 'Embedded & IoT',
     description: 'DIN-rail programmable logic controller rack with live blinking I/O LEDs & relay bus',
-    accentColor: '#f59e0b',
+    accentColor: '#c48d56',
   },
   {
     id: 'quantum_cpu',
@@ -215,7 +215,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'CRYOGENIC COMPUTING',
     category: 'Lab & Quantum',
     description: 'Multi-stage gold dilution chandelier with coaxial microwave waveguides & QPU die',
-    accentColor: '#facc15',
+    accentColor: '#bfa05c',
   },
   {
     id: 'smart_meter',
@@ -223,7 +223,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'AMI GRID METERING',
     category: 'Embedded & IoT',
     description: 'Polycarbonate dome energy meter with spinning calibration disc & wireless mesh antenna',
-    accentColor: '#34d399',
+    accentColor: '#66917d',
   },
   {
     id: 'radar_array',
@@ -231,7 +231,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'AESA RF DETECTION',
     category: 'RF & Space',
     description: 'Rotating hexagonal active electronically scanned array with sweeping RF beam pulses',
-    accentColor: '#6366f1',
+    accentColor: '#7a7e9e',
   },
   {
     id: 'microgrid_hub',
@@ -239,7 +239,7 @@ export const ENGINEERING_MODELS: EngineeringModelMeta[] = [
     tag: 'INTEGRATED SMART GRID',
     category: 'Power & Grid',
     description: 'Unified solar canopy, micro wind mast, BESS block & animated bidirectional power flow',
-    accentColor: '#22d3ee',
+    accentColor: '#d17b56',
   },
 ];
 
