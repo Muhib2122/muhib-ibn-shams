@@ -177,7 +177,17 @@ export interface ResumeData {
   autoConfig?: CvAutoConfig;
 }
 
-export type SyncSource = 'linkedin' | 'researchgate' | 'orcid' | 'crossref' | 'webhook';
+export type SyncSource =
+  | 'linkedin'
+  | 'researchgate'
+  | 'orcid'
+  | 'crossref'
+  | 'webhook'
+  | 'rss'
+  | 'youtube'
+  | 'npm'
+  | 'huggingface'
+  | 'manual';
 
 export type SyncTargetSection =
   | 'profile'
@@ -198,6 +208,7 @@ export interface SyncSettingsData {
   researchgateUrl: string;
   orcidId: string;
   authorQuery: string;
+  rssFeedUrl?: string;
   notificationEmail: string;
   schedule: 'daily' | 'weekly' | 'manual';
   lastCheckedAt?: string;

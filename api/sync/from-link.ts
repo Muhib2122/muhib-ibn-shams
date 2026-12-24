@@ -26,10 +26,29 @@ interface VercelRes {
   setHeader: (name: string, value: string) => void;
 }
 
+type SupportedSection =
+  | 'research'
+  | 'projects'
+  | 'experience'
+  | 'certificates'
+  | 'achievements'
+  | 'education'
+  | 'skills';
+
+type SupportedSource =
+  | 'linkedin'
+  | 'researchgate'
+  | 'orcid'
+  | 'crossref'
+  | 'youtube'
+  | 'npm'
+  | 'huggingface'
+  | 'manual';
+
 interface LinkProposal {
   id: string;
-  source: 'linkedin' | 'researchgate' | 'orcid' | 'crossref' | 'manual';
-  targetSection: 'research' | 'projects' | 'experience' | 'profile';
+  source: SupportedSource;
+  targetSection: SupportedSection;
   action: 'create' | 'update';
   title: string;
   summary: string;
@@ -62,6 +81,18 @@ function isSafePublicUrl(rawUrl: string): URL | null {
   }
 }
 
+function resolveSafeImageUrl(raw: string | undefined, base?: URL): string {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  try {
+    const resolved = base ? new URL(val, base) : new URL(val);
+    if (!isSafePublicUrl(resolved.toString())) return '';
+    return resolved.toString();
+  } catch {
+    return '';
+  }
+}
+
 function stripTags(html: string): string {
   return html
     .replace(/<[^>]+>/g, ' ')
@@ -70,6 +101,7 @@ function stripTags(html: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -86,12 +118,243 @@ function extractMeta(html: string, key: string): string {
   return '';
 }
 
-function extractDoi(input: string): string | null {
-  const m = decodeURIComponent(input).match(/\b(10\.\d{4,9}\/[-._;()/:A-Z0-9]+)\b/i);
-  return m?.[1]?.replace(/[.,;)\]]+$/, '') || null;
+function extractJsonLd(html: string): {
+  title?: string;
+  description?: string;
+  image?: string;
+  datePublished?: string;
+  author?: string;
+  keywords?: string[];
+} {
+  const matches = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  for (const m of matches) {
+    try {
+      const raw = JSON.parse(m[1].trim());
+      const nodes = Array.isArray(raw)
+        ? raw
+        : Array.isArray(raw?.['@graph'])
+        ? raw['@graph']
+        : [raw];
+      for (const node of nodes) {
+        if (!node || typeof node !== 'object') continue;
+        const n = node as Record<string, unknown>;
+        const title = String(n.headline || n.name || '').trim();
+        if (!title) continue;
+        let image = '';
+        if (typeof n.image === 'string') image = n.image;
+        else if (Array.isArray(n.image) && typeof n.image[0] === 'string') image = n.image[0];
+        else if (n.image && typeof n.image === 'object' && typeof (n.image as any).url === 'string') {
+          image = (n.image as any).url;
+        }
+        let author = '';
+        if (typeof n.author === 'string') author = n.author;
+        else if (Array.isArray(n.author)) {
+          author = n.author
+            .map((a) => (typeof a === 'string' ? a : String((a as any)?.name || '')))
+            .filter(Boolean)
+            .join(', ');
+        } else if (n.author && typeof n.author === 'object') {
+          author = String((n.author as any).name || '');
+        }
+        const keywords = Array.isArray(n.keywords)
+          ? n.keywords.map(String).filter(Boolean).slice(0, 8)
+          : typeof n.keywords === 'string'
+          ? n.keywords
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .slice(0, 8)
+          : [];
+        return {
+          title: title.slice(0, 180),
+          description: typeof n.description === 'string' ? stripTags(n.description).slice(0, 1200) : undefined,
+          image: image || undefined,
+          datePublished: typeof n.datePublished === 'string' ? n.datePublished.slice(0, 10) : undefined,
+          author: author || undefined,
+          keywords: keywords.length ? keywords : undefined,
+        };
+      }
+    } catch {
+      // Skip malformed JSON-LD block
+    }
+  }
+  return {};
 }
 
-async function fetchCrossRefByDoi(doi: string, originalUrl: string): Promise<LinkProposal | null> {
+function extractDoi(input: string): string | null {
+  try {
+    const m = decodeURIComponent(input).match(/\b(10\.\d{4,9}\/[-._;()/:A-Z0-9]+)\b/i);
+    return m?.[1]?.replace(/[.,;)\]]+$/, '') || null;
+  } catch {
+    const m = input.match(/\b(10\.\d{4,9}\/[-._;()/:A-Z0-9]+)\b/i);
+    return m?.[1]?.replace(/[.,;)\]]+$/, '') || null;
+  }
+}
+
+function normalizeSection(hint: string, fallback: SupportedSection): SupportedSection {
+  const allowed: SupportedSection[] = [
+    'research',
+    'projects',
+    'experience',
+    'certificates',
+    'achievements',
+    'education',
+    'skills',
+  ];
+  return allowed.includes(hint as SupportedSection) ? (hint as SupportedSection) : fallback;
+}
+
+function inferSectionFromText(title: string, desc: string, host = ''): SupportedSection {
+  const combined = `${title} ${desc} ${host}`.toLowerCase();
+  if (/researchgate|arxiv|doi\.org|ieee|springer|sciencedirect|journal|conference|paper|publication/.test(combined)) {
+    return 'research';
+  }
+  if (/certificate|certification|coursera|udemy|credential|badge|completed course|verified badge/.test(combined)) {
+    return 'certificates';
+  }
+  if (/award|winner|champion|runner.?up|hackathon|dean.?s list|scholarship|honor|prize/.test(combined)) {
+    return 'achievements';
+  }
+  if (/b\.sc|m\.sc|university|degree|graduated|admission|diploma|enrolled/.test(combined)) {
+    return 'education';
+  }
+  if (/linkedin/.test(host)) {
+    return 'experience';
+  }
+  return 'projects';
+}
+
+function buildSectionPayload(opts: {
+  section: SupportedSection;
+  title: string;
+  description: string;
+  sourceUrl: string;
+  imageUrl?: string;
+  pubDate?: string;
+  author?: string;
+  organization?: string;
+  category?: string;
+  tags?: string[];
+  doi?: string;
+  pdfUrl?: string;
+  githubUrl?: string;
+  videoUrl?: string;
+  liveDemoUrl?: string;
+}): Record<string, unknown> {
+  const title = opts.title.slice(0, 180);
+  const desc = opts.description.slice(0, 2000);
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 48) || 'synced-item';
+  const dateStr = opts.pubDate || new Date().toISOString().slice(0, 10);
+  const tags = (opts.tags || []).filter(Boolean).slice(0, 8);
+
+  switch (opts.section) {
+    case 'research':
+      return {
+        title,
+        abstract: desc || `Imported from ${opts.sourceUrl || 'link'}.`,
+        researchArea: 'Electrical & Electronic Engineering',
+        authors: opts.author || 'Muhib Ibn Shams',
+        journalOrConference: opts.organization || 'Publication',
+        publicationDate: dateStr,
+        doi: opts.doi || extractDoi(`${opts.sourceUrl} ${desc}`) || '',
+        externalUrl: opts.sourceUrl,
+        pdfUrl: opts.pdfUrl || '',
+        published: true,
+        order: 99,
+      };
+    case 'certificates':
+      return {
+        title,
+        issuingOrganization: opts.organization || 'Credential Issuer',
+        issueDate: dateStr.slice(0, 7),
+        certificateImage: opts.imageUrl || '',
+        verificationUrl: opts.sourceUrl,
+        description: desc,
+        order: 99,
+        published: true,
+      };
+    case 'achievements':
+      return {
+        title,
+        organization: opts.organization || 'Recognition',
+        date: dateStr.slice(0, 7),
+        description: desc,
+        badgeImage: opts.imageUrl || '',
+        order: 99,
+        published: true,
+      };
+    case 'education':
+      return {
+        institution: opts.organization || 'University / Institution',
+        degree: title,
+        department: '',
+        startDate: dateStr.slice(0, 7),
+        endDate: 'Present',
+        current: true,
+        description: desc,
+        achievements: tags,
+        order: 99,
+        published: true,
+      };
+    case 'skills':
+      return {
+        name: title.slice(0, 60),
+        category: 'Electrical Engineering',
+        description: desc.slice(0, 320),
+        icon: 'Cpu',
+        proficiencyLabel: 'Proficient',
+        order: 99,
+        published: true,
+      };
+    case 'experience':
+      return {
+        position: title.slice(0, 120),
+        organization: opts.organization || 'LinkedIn Update',
+        employmentType: 'Update',
+        startDate: dateStr.slice(0, 7),
+        endDate: 'Present',
+        current: true,
+        description: desc,
+        skillsGained: tags,
+        order: 99,
+        published: true,
+      };
+    case 'projects':
+    default:
+      return {
+        title: title.slice(0, 140),
+        slug,
+        shortDescription: (desc || `Synced from ${opts.sourceUrl}`).slice(0, 220),
+        fullDescription: desc || `Synced from ${opts.sourceUrl}`,
+        coverImage: opts.imageUrl || '/images/solar-telemetry.jpg',
+        galleryImages: [],
+        category: opts.category || 'Engineering',
+        technologies: tags,
+        hardwareComponents: [],
+        softwareTools: tags,
+        objectives: '',
+        implementationDetails: '',
+        results: '',
+        githubUrl: opts.githubUrl || '',
+        liveDemoUrl: opts.liveDemoUrl ?? opts.sourceUrl,
+        videoUrl: opts.videoUrl || '',
+        featured: false,
+        published: true,
+        order: 99,
+      };
+  }
+}
+
+async function fetchCrossRefByDoi(
+  doi: string,
+  originalUrl: string,
+  targetHint: string
+): Promise<LinkProposal | null> {
   try {
     const res = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, {
       headers: { Accept: 'application/json', 'User-Agent': 'MuhibPortfolioSync/1.0' },
@@ -117,39 +380,45 @@ async function fetchCrossRefByDoi(doi: string, originalUrl: string): Promise<Lin
       .join(', ');
     const venue = msg?.['container-title']?.[0] || 'CrossRef / Scholarly Publication';
     const parts = msg?.published?.['date-parts']?.[0] || [];
-    const pubDate = parts.length > 0 ? parts.slice(0, 2).map((n) => String(n).padStart(2, '0')).join('-') : '';
-    const abstract = msg?.abstract ? stripTags(msg.abstract).slice(0, 1200) : `Imported from DOI ${doi} (${venue}).`;
+    const pubDate =
+      parts.length > 0 ? parts.slice(0, 2).map((n) => String(n).padStart(2, '0')).join('-') : '';
+    const abstract = msg?.abstract
+      ? stripTags(msg.abstract).slice(0, 1400)
+      : `Imported from DOI ${doi} (${venue}).`;
+    const section = normalizeSection(targetHint, 'research');
+    const proposedData = buildSectionPayload({
+      section,
+      title,
+      description: abstract,
+      sourceUrl: msg?.URL || `https://doi.org/${doi}`,
+      pubDate,
+      author: authors || 'Muhib Ibn Shams',
+      organization: venue,
+      doi,
+    });
 
     return {
-      id: `doi-${doi.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 56)}`,
+      id: `doi-${doi.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48)}`,
       source: originalUrl.toLowerCase().includes('researchgate') ? 'researchgate' : 'crossref',
-      targetSection: 'research',
+      targetSection: section,
       action: 'create',
       title,
       summary: `Fetched via CrossRef DOI metadata (${venue}${pubDate ? `, ${pubDate}` : ''}).`,
       externalId: `doi:${doi.toLowerCase()}`,
       sourceUrl: msg?.URL || `https://doi.org/${doi}`,
-      proposedData: {
-        title,
-        abstract,
-        researchArea: 'Electrical & Electronic Engineering',
-        authors: authors || 'Muhib Ibn Shams',
-        journalOrConference: venue,
-        publicationDate: pubDate,
-        doi,
-        externalUrl: msg?.URL || originalUrl,
-        pdfUrl: '',
-        published: true,
-        order: 99,
-      },
-      diffFields: ['title', 'authors', 'journalOrConference', 'publicationDate', 'doi', 'abstract'],
+      proposedData,
+      diffFields: Object.keys(proposedData),
     };
   } catch {
     return null;
   }
 }
 
-async function fetchArxiv(arxivId: string, originalUrl: string): Promise<LinkProposal | null> {
+async function fetchArxiv(
+  arxivId: string,
+  originalUrl: string,
+  targetHint: string
+): Promise<LinkProposal | null> {
   try {
     const res = await fetch(`https://export.arxiv.org/api/query?id_list=${encodeURIComponent(arxivId)}`, {
       signal: AbortSignal.timeout(8000),
@@ -162,44 +431,202 @@ async function fetchArxiv(arxivId: string, originalUrl: string): Promise<LinkPro
     const title = stripTags(entry.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || '');
     const summary = stripTags(entry.match(/<summary>([\s\S]*?)<\/summary>/i)?.[1] || '');
     const published = (entry.match(/<published>([\s\S]*?)<\/published>/i)?.[1] || '').slice(0, 10);
-    const authors = [...entry.matchAll(/<name>([\s\S]*?)<\/name>/gi)].map((m) => stripTags(m[1])).join(', ');
+    const authors = [...entry.matchAll(/<name>([\s\S]*?)<\/name>/gi)]
+      .map((m) => stripTags(m[1]))
+      .join(', ');
     if (!title) return null;
+    const section = normalizeSection(targetHint, 'research');
+    const proposedData = buildSectionPayload({
+      section,
+      title,
+      description: summary.slice(0, 1500),
+      sourceUrl: originalUrl,
+      pubDate: published,
+      author: authors || 'Muhib Ibn Shams',
+      organization: 'arXiv Preprint',
+      pdfUrl: `https://arxiv.org/pdf/${arxivId}.pdf`,
+    });
 
     return {
       id: `arxiv-${arxivId.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
       source: 'researchgate',
-      targetSection: 'research',
+      targetSection: section,
       action: 'create',
       title,
       summary: `Fetched from arXiv (${published || 'preprint'}).`,
       externalId: `arxiv:${arxivId}`,
       sourceUrl: originalUrl,
-      proposedData: {
-        title,
-        abstract: summary.slice(0, 1500),
-        researchArea: 'Electrical & Electronic Engineering',
-        authors: authors || 'Muhib Ibn Shams',
-        journalOrConference: 'arXiv Preprint',
-        publicationDate: published,
-        doi: '',
-        externalUrl: originalUrl,
-        pdfUrl: `https://arxiv.org/pdf/${arxivId}.pdf`,
-        published: true,
-        order: 99,
-      },
-      diffFields: ['title', 'authors', 'abstract', 'publicationDate', 'pdfUrl'],
+      proposedData,
+      diffFields: Object.keys(proposedData),
     };
   } catch {
     return null;
   }
 }
 
-async function fetchGitHubRepo(owner: string, repo: string): Promise<LinkProposal | null> {
+async function fetchYouTube(rawUrl: string, targetHint: string): Promise<LinkProposal | null> {
   try {
-    const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MuhibPortfolioSync/1.0' },
+    const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(rawUrl)}&format=json`;
+    const res = await fetch(oembedUrl, { signal: AbortSignal.timeout(7000) });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      title?: string;
+      author_name?: string;
+      thumbnail_url?: string;
+    };
+    const title = String(data.title || '').trim();
+    if (!title) return null;
+    const section = normalizeSection(targetHint, 'projects');
+    const thumb = resolveSafeImageUrl(data.thumbnail_url);
+    const proposedData = buildSectionPayload({
+      section,
+      title,
+      description: data.author_name
+        ? `Video presentation / demo published by ${data.author_name} on YouTube.`
+        : 'Video demo synced from YouTube.',
+      sourceUrl: rawUrl,
+      imageUrl: thumb,
+      organization: data.author_name || 'YouTube',
+      category: 'Video Demo',
+      tags: ['YouTube', 'Demo'],
+      videoUrl: rawUrl,
+      liveDemoUrl: rawUrl,
+    });
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32) || 'video';
+    return {
+      id: `yt-${slug}-${Date.now().toString(36)}`,
+      source: 'youtube',
+      targetSection: section,
+      action: 'create',
+      title,
+      summary: `Fetched from YouTube${data.author_name ? ` by ${data.author_name}` : ''} (with thumbnail).`,
+      externalId: `youtube:${rawUrl.slice(0, 140)}`,
+      sourceUrl: rawUrl,
+      proposedData,
+      diffFields: Object.keys(proposedData),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchNpmPackage(pkgName: string, rawUrl: string, targetHint: string): Promise<LinkProposal | null> {
+  try {
+    const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(pkgName)}`, {
       signal: AbortSignal.timeout(8000),
     });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      name?: string;
+      description?: string;
+      keywords?: string[];
+      homepage?: string;
+      repository?: { url?: string } | string;
+      'dist-tags'?: { latest?: string };
+    };
+    if (!data.name) return null;
+    const repoRaw =
+      typeof data.repository === 'string' ? data.repository : data.repository?.url || '';
+    const githubUrl = repoRaw
+      .replace(/^git\+/i, '')
+      .replace(/^git:\/\//i, 'https://')
+      .replace(/\.git$/i, '');
+    const version = data['dist-tags']?.latest ? `v${data['dist-tags'].latest}` : '';
+    const section = normalizeSection(targetHint, 'projects');
+    const proposedData = buildSectionPayload({
+      section,
+      title: `${data.name}${version ? ` (${version})` : ''}`,
+      description: data.description || `Published npm package ${data.name}.`,
+      sourceUrl: rawUrl,
+      organization: 'npm Registry',
+      category: 'Open Source / npm',
+      tags: ['npm', 'JavaScript', ...(data.keywords || [])].slice(0, 8),
+      githubUrl: /^https?:\/\//i.test(githubUrl) ? githubUrl : '',
+      liveDemoUrl: data.homepage || rawUrl,
+    });
+    return {
+      id: `npm-${data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`,
+      source: 'npm',
+      targetSection: section,
+      action: 'create',
+      title: data.name,
+      summary: `Fetched npm package ${data.name}${version ? ` (${version})` : ''}.`,
+      externalId: `npm:${data.name}`,
+      sourceUrl: rawUrl,
+      proposedData,
+      diffFields: Object.keys(proposedData),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchHuggingFace(
+  kind: 'models' | 'datasets' | 'spaces',
+  repoId: string,
+  rawUrl: string,
+  targetHint: string
+): Promise<LinkProposal | null> {
+  try {
+    const res = await fetch(`https://huggingface.co/api/${kind}/${repoId}`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      id?: string;
+      pipeline_tag?: string;
+      tags?: string[];
+      likes?: number;
+      cardData?: { short_description?: string; title?: string };
+    };
+    const title = data.cardData?.title || data.id || repoId;
+    const tags = [data.pipeline_tag, ...(data.tags || [])]
+      .filter((t): t is string => typeof t === 'string' && t.length > 0 && t.length <= 28)
+      .slice(0, 8);
+    const desc =
+      data.cardData?.short_description ||
+      `Hugging Face ${kind.slice(0, -1)} repository (${repoId})${data.pipeline_tag ? ` for ${data.pipeline_tag}` : ''}.`;
+    const section = normalizeSection(targetHint, 'projects');
+    const proposedData = buildSectionPayload({
+      section,
+      title,
+      description: desc,
+      sourceUrl: rawUrl,
+      organization: 'Hugging Face',
+      category: `AI / ${kind.slice(0, -1)}`,
+      tags: tags.length ? tags : ['Hugging Face', 'ML'],
+      liveDemoUrl: rawUrl,
+    });
+    return {
+      id: `hf-${repoId.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}-${Date.now().toString(36)}`,
+      source: 'huggingface',
+      targetSection: section,
+      action: 'create',
+      title,
+      summary: `Fetched from Hugging Face ${kind} (${repoId}${data.likes ? `, ♥ ${data.likes}` : ''}).`,
+      externalId: `hf:${kind}:${repoId}`,
+      sourceUrl: rawUrl,
+      proposedData,
+      diffFields: Object.keys(proposedData),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchGitHubRepo(
+  owner: string,
+  repo: string,
+  targetHint: string
+): Promise<LinkProposal | null> {
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+      {
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MuhibPortfolioSync/1.0' },
+        signal: AbortSignal.timeout(8000),
+      }
+    );
     if (!res.ok) return null;
     const data = (await res.json()) as {
       name?: string;
@@ -212,48 +639,41 @@ async function fetchGitHubRepo(owner: string, repo: string): Promise<LinkProposa
       stargazers_count?: number;
     };
     if (!data.name) return null;
-    const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'github-project';
+    const slug =
+      data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'github-project';
     const techs = [data.language, ...(data.topics || [])].filter(Boolean).slice(0, 8) as string[];
     const desc = data.description || `Engineering repository ${data.full_name} synced from GitHub.`;
+    const section = normalizeSection(targetHint, 'projects');
+    const proposedData = buildSectionPayload({
+      section,
+      title: data.name,
+      description: desc,
+      sourceUrl: data.html_url || `https://github.com/${owner}/${repo}`,
+      organization: 'GitHub',
+      category: 'Embedded & Engineering',
+      tags: techs.length ? techs : ['Engineering'],
+      githubUrl: data.html_url || '',
+      liveDemoUrl: data.homepage || '',
+    });
 
     return {
       id: `gh-${slug}-${Date.now().toString(36)}`,
       source: 'linkedin',
-      targetSection: 'projects',
+      targetSection: section,
       action: 'create',
       title: data.name,
       summary: `Synced from GitHub repository ${data.full_name}${data.stargazers_count ? ` (★ ${data.stargazers_count})` : ''}.`,
       externalId: `github:${data.full_name}`,
       sourceUrl: data.html_url || `https://github.com/${owner}/${repo}`,
-      proposedData: {
-        title: data.name,
-        slug,
-        shortDescription: desc.slice(0, 220),
-        fullDescription: desc,
-        coverImage: '/images/solar-telemetry.jpg',
-        galleryImages: [],
-        category: 'Embedded & Engineering',
-        technologies: techs.length ? techs : ['Engineering'],
-        hardwareComponents: [],
-        softwareTools: techs,
-        objectives: '',
-        implementationDetails: '',
-        results: '',
-        githubUrl: data.html_url || '',
-        liveDemoUrl: data.homepage || '',
-        videoUrl: '',
-        featured: false,
-        published: true,
-        order: 99,
-      },
-      diffFields: ['title', 'shortDescription', 'technologies', 'githubUrl', 'liveDemoUrl'],
+      proposedData,
+      diffFields: Object.keys(proposedData),
     };
   } catch {
     return null;
   }
 }
 
-async function fetchOrcidFromUrl(orcidId: string): Promise<LinkProposal[]> {
+async function fetchOrcidFromUrl(orcidId: string, targetHint: string): Promise<LinkProposal[]> {
   try {
     const res = await fetch(`https://pub.orcid.org/v3.0/${orcidId}/works`, {
       headers: { Accept: 'application/json' },
@@ -267,11 +687,14 @@ async function fetchOrcidFromUrl(orcidId: string): Promise<LinkProposal[]> {
           title?: { title?: { value?: string } };
           'journal-title'?: { value?: string };
           'publication-date'?: { year?: { value?: string }; month?: { value?: string } };
-          'external-ids'?: { 'external-id'?: Array<{ 'external-id-type'?: string; 'external-id-value'?: string }> };
+          'external-ids'?: {
+            'external-id'?: Array<{ 'external-id-type'?: string; 'external-id-value'?: string }>;
+          };
           url?: { value?: string };
         }>;
       }>;
     };
+    const section = normalizeSection(targetHint, 'research');
     const out: LinkProposal[] = [];
     for (const grp of (data.group || []).slice(0, 5)) {
       const ws = grp['work-summary']?.[0];
@@ -285,30 +708,30 @@ async function fetchOrcidFromUrl(orcidId: string): Promise<LinkProposal[]> {
       );
       const doi = doiObj?.['external-id-value'] || '';
       const journal = ws?.['journal-title']?.value || 'ORCID Publication';
-      const externalUrl = ws?.url?.value || (doi ? `https://doi.org/${doi}` : `https://orcid.org/${orcidId}`);
+      const externalUrl =
+        ws?.url?.value || (doi ? `https://doi.org/${doi}` : `https://orcid.org/${orcidId}`);
+      const proposedData = buildSectionPayload({
+        section,
+        title,
+        description: `Published work discovered from ORCID (${orcidId}) in ${journal}.`,
+        sourceUrl: externalUrl,
+        pubDate,
+        author: 'Muhib Ibn Shams',
+        organization: journal,
+        doi,
+      });
+
       out.push({
         id: `orcid-${orcidId}-${ws?.['put-code'] || Date.now()}`,
         source: 'orcid',
-        targetSection: 'research',
+        targetSection: section,
         action: 'create',
         title,
         summary: `Fetched via ORCID (${journal}${year ? `, ${year}` : ''}).`,
         externalId: `orcid:${orcidId}:${ws?.['put-code'] || title}`,
         sourceUrl: externalUrl,
-        proposedData: {
-          title,
-          abstract: `Published work discovered from ORCID (${orcidId}) in ${journal}.`,
-          researchArea: 'Electrical & Electronic Engineering',
-          authors: 'Muhib Ibn Shams',
-          journalOrConference: journal,
-          publicationDate: pubDate,
-          doi,
-          externalUrl,
-          pdfUrl: '',
-          published: true,
-          order: 99,
-        },
-        diffFields: ['title', 'journalOrConference', 'publicationDate', 'doi', 'externalUrl'],
+        proposedData,
+        diffFields: Object.keys(proposedData),
       });
     }
     return out;
@@ -317,7 +740,10 @@ async function fetchOrcidFromUrl(orcidId: string): Promise<LinkProposal[]> {
   }
 }
 
-async function fetchOpenGraphProposal(urlObj: URL, targetHint?: string): Promise<{ proposal: LinkProposal | null; blockedReason?: string }> {
+async function fetchOpenGraphProposal(
+  urlObj: URL,
+  targetHint: string
+): Promise<{ proposal: LinkProposal | null; blockedReason?: string }> {
   const host = urlObj.hostname.toLowerCase();
   const isLinkedIn = host.includes('linkedin.com');
   const isRg = host.includes('researchgate.net');
@@ -336,9 +762,9 @@ async function fetchOpenGraphProposal(urlObj: URL, targetHint?: string): Promise
       return {
         proposal: null,
         blockedReason: isLinkedIn
-          ? 'LinkedIn blocks automated bots (login/auth wall). Paste the post title & text into the Quick Post box below — we will queue it and email you confirmation immediately!'
+          ? 'LinkedIn blocks automated bots (login/auth wall). Use the Quick Post Draft box beside it — OR connect our Free Daily RSS / Webhook pipeline in Sync Settings so LinkedIn updates arrive automatically every day!'
           : isRg
-          ? 'ResearchGate blocks automated HTML scraping. Paste the DOI link, BibTeX entry, or title/summary into the Quick Draft box below!'
+          ? 'ResearchGate blocks automated HTML scraping. Paste the DOI link, BibTeX entry, or title/summary into the Quick Post Draft box!'
           : `Site returned HTTP ${res.status} and blocked automated reading.`,
       };
     }
@@ -346,100 +772,86 @@ async function fetchOpenGraphProposal(urlObj: URL, targetHint?: string): Promise
       return { proposal: null, blockedReason: `URL returned HTTP ${res.status}.` };
     }
 
-    const html = (await res.text()).slice(0, 280_000);
-    // Detect LinkedIn login redirect wall
-    if (isLinkedIn && /authwall|sign in to linkedin|join linkedin/i.test(html) && !extractMeta(html, 'og:description')) {
+    const html = (await res.text()).slice(0, 320_000);
+    if (
+      isLinkedIn &&
+      /authwall|sign in to linkedin|join linkedin/i.test(html) &&
+      !extractMeta(html, 'og:description')
+    ) {
       return {
         proposal: null,
-        blockedReason: 'LinkedIn redirected to a login wall. Paste the post title & text in the Quick Post box right below to sync & get confirmation email!',
+        blockedReason:
+          'LinkedIn redirected to a login wall. Use Quick Post Draft or connect the Free Daily RSS / Webhook feed below!',
       };
     }
 
+    const ld = extractJsonLd(html);
     const title =
       extractMeta(html, 'og:title') ||
       extractMeta(html, 'twitter:title') ||
+      ld.title ||
       stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '');
     const description =
       extractMeta(html, 'og:description') ||
+      ld.description ||
       extractMeta(html, 'description') ||
       extractMeta(html, 'twitter:description');
-    const pubDate = (extractMeta(html, 'article:published_time') || '').slice(0, 10);
+    const rawImage =
+      extractMeta(html, 'og:image') ||
+      extractMeta(html, 'twitter:image') ||
+      extractMeta(html, 'twitter:image:src') ||
+      ld.image;
+    const imageUrl = resolveSafeImageUrl(rawImage, urlObj);
+    const pubDate = (extractMeta(html, 'article:published_time') || ld.datePublished || '').slice(
+      0,
+      10
+    );
+    const siteName = extractMeta(html, 'og:site_name') || urlObj.hostname;
 
     if (!title) {
-      return { proposal: null, blockedReason: 'No readable title/OpenGraph metadata found at this link.' };
+      return {
+        proposal: null,
+        blockedReason: 'No readable title/OpenGraph metadata found at this link.',
+      };
     }
 
-    const section: LinkProposal['targetSection'] =
-      targetHint === 'research' || isRg
-        ? 'research'
-        : targetHint === 'experience'
-        ? 'experience'
-        : 'projects';
-    const source: LinkProposal['source'] = isLinkedIn
+    const section = normalizeSection(targetHint, inferSectionFromText(title, description, host));
+    const source: SupportedSource = isLinkedIn
       ? 'linkedin'
       : isRg
       ? 'researchgate'
       : 'manual';
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'synced-item';
+    const slug =
+      title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 32) || 'synced-item';
 
-    const proposedData: Record<string, unknown> =
-      section === 'research'
-        ? {
-            title: title.slice(0, 180),
-            abstract: description || `Imported from ${urlObj.hostname}.`,
-            researchArea: 'Electrical & Electronic Engineering',
-            authors: 'Muhib Ibn Shams',
-            journalOrConference: isRg ? 'ResearchGate' : urlObj.hostname,
-            publicationDate: pubDate,
-            doi: extractDoi(html) || '',
-            externalUrl: urlObj.toString(),
-            pdfUrl: '',
-            published: true,
-            order: 99,
-          }
-        : section === 'experience'
-        ? {
-            position: title.slice(0, 120),
-            organization: isLinkedIn ? 'LinkedIn Update' : urlObj.hostname,
-            employmentType: 'Update',
-            startDate: pubDate || new Date().toISOString().slice(0, 7),
-            endDate: 'Present',
-            current: true,
-            description: description || `Imported from ${urlObj.toString()}`,
-            responsibilities: [],
-            order: 99,
-            published: true,
-          }
-        : {
-            title: title.slice(0, 140),
-            slug,
-            shortDescription: (description || `Synced from ${urlObj.hostname}`).slice(0, 220),
-            fullDescription: description || `Synced from ${urlObj.toString()}`,
-            coverImage: '/images/solar-telemetry.jpg',
-            galleryImages: [],
-            category: isLinkedIn ? 'LinkedIn Post' : 'Engineering',
-            technologies: [],
-            hardwareComponents: [],
-            softwareTools: [],
-            objectives: '',
-            implementationDetails: '',
-            results: '',
-            githubUrl: '',
-            liveDemoUrl: urlObj.toString(),
-            videoUrl: '',
-            featured: false,
-            published: true,
-            order: 99,
-          };
+    const proposedData = buildSectionPayload({
+      section,
+      title,
+      description,
+      sourceUrl: urlObj.toString(),
+      imageUrl,
+      pubDate,
+      author: ld.author || 'Muhib Ibn Shams',
+      organization: isRg ? 'ResearchGate' : siteName,
+      category: isLinkedIn ? 'LinkedIn Post' : 'Engineering',
+      tags: ld.keywords,
+      doi: extractDoi(html) || '',
+    });
 
     return {
       proposal: {
-        id: `link-${slug.slice(0, 32)}-${Date.now().toString(36)}`,
+        id: `link-${slug}-${Date.now().toString(36)}`,
         source,
         targetSection: section,
         action: 'create',
         title: title.slice(0, 180),
-        summary: `Extracted from ${urlObj.hostname}${description ? `: ${description.slice(0, 120)}` : ''}`,
+        summary: `Extracted from ${siteName}${imageUrl ? ' (with cover image)' : ''}${
+          description ? `: ${description.slice(0, 100)}` : ''
+        }`,
         externalId: urlObj.toString().slice(0, 200),
         sourceUrl: urlObj.toString(),
         proposedData,
@@ -472,6 +884,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     const targetHint = String(body.targetSection || '').trim();
     const manualTitle = String(body.manualTitle || '').trim();
     const manualText = String(body.manualText || '').trim();
+    const manualImage = resolveSafeImageUrl(String(body.imageUrl || ''));
     const sendEmail = body.sendEmail !== false;
     const notificationEmail = String(
       body.notificationEmail || process.env.SYNC_CONFIRMATION_EMAIL || 'aiub58muhib@gmail.com'
@@ -480,72 +893,36 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     let proposals: LinkProposal[] = [];
     let blockedReason = '';
 
-    // Mode A: Manual Quick Post / Update Draft (always succeeds even if LinkedIn/RG blocks bots!)
+    // Mode A: Manual Quick Post / Update Draft (always works even when LinkedIn/RG blocks bots!)
     if (manualTitle || manualText) {
       const title = (manualTitle || manualText.slice(0, 80)).trim();
       const desc = manualText || manualTitle;
       const safeUrl = rawUrl && isSafePublicUrl(rawUrl) ? rawUrl : '';
-      const isLinkedIn = safeUrl.toLowerCase().includes('linkedin') || targetHint === 'experience';
-      const isRg = safeUrl.toLowerCase().includes('researchgate') || targetHint === 'research';
-      const section: LinkProposal['targetSection'] = isRg
-        ? 'research'
-        : isLinkedIn
-        ? 'experience'
-        : 'projects';
-      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'post-update';
+      const isLinkedIn = safeUrl.toLowerCase().includes('linkedin');
+      const isRg = safeUrl.toLowerCase().includes('researchgate');
+      const section = normalizeSection(
+        targetHint,
+        inferSectionFromText(title, desc, safeUrl)
+      );
+      const slug =
+        title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 32) || 'post-update';
 
-      const proposedData: Record<string, unknown> =
-        section === 'research'
-          ? {
-              title,
-              abstract: desc,
-              researchArea: 'Electrical & Electronic Engineering',
-              authors: 'Muhib Ibn Shams',
-              journalOrConference: 'ResearchGate / Portfolio Post',
-              publicationDate: new Date().toISOString().slice(0, 10),
-              doi: extractDoi(safeUrl || desc) || '',
-              externalUrl: safeUrl,
-              pdfUrl: '',
-              published: true,
-              order: 99,
-            }
-          : section === 'experience'
-          ? {
-              position: title.slice(0, 120),
-              organization: isLinkedIn ? 'LinkedIn Post' : 'Career Milestone',
-              employmentType: 'Update',
-              startDate: new Date().toISOString().slice(0, 7),
-              endDate: 'Present',
-              current: true,
-              description: desc,
-              responsibilities: [],
-              order: 99,
-              published: true,
-            }
-          : {
-              title,
-              slug,
-              shortDescription: desc.slice(0, 220),
-              fullDescription: desc,
-              coverImage: '/images/solar-telemetry.jpg',
-              galleryImages: [],
-              category: 'Update / Post',
-              technologies: [],
-              hardwareComponents: [],
-              softwareTools: [],
-              objectives: '',
-              implementationDetails: '',
-              results: '',
-              githubUrl: '',
-              liveDemoUrl: safeUrl,
-              videoUrl: '',
-              featured: false,
-              published: true,
-              order: 99,
-            };
+      const proposedData = buildSectionPayload({
+        section,
+        title,
+        description: desc,
+        sourceUrl: safeUrl,
+        imageUrl: manualImage,
+        organization: isRg ? 'ResearchGate' : isLinkedIn ? 'LinkedIn Post' : 'Portfolio Update',
+        category: 'Update / Post',
+      });
 
       proposals.push({
-        id: `post-${slug.slice(0, 28)}-${Date.now().toString(36)}`,
+        id: `post-${slug}-${Date.now().toString(36)}`,
         source: isRg ? 'researchgate' : isLinkedIn ? 'linkedin' : 'manual',
         targetSection: section,
         action: 'create',
@@ -557,12 +934,13 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         diffFields: Object.keys(proposedData),
       });
     } else {
-      // Mode B: Sync directly from pasted URL / Link
+      // Mode B: Rich Sync from ANY public URL
       const urlObj = isSafePublicUrl(rawUrl);
       if (!urlObj) {
         return res.status(400).json({
           ok: false,
-          error: 'Please enter a valid public http/https link (DOI, arXiv, ORCID, GitHub, LinkedIn, or ResearchGate).',
+          error:
+            'Please enter a valid public http/https link (DOI, arXiv, ORCID, GitHub, YouTube, npm, Hugging Face, LinkedIn, or ResearchGate).',
         });
       }
 
@@ -570,18 +948,49 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       const doi = extractDoi(rawUrl);
       const arxivMatch = rawUrl.match(/arxiv\.org\/(?:abs|pdf)\/([0-9]+\.[0-9]+(?:v\d+)?)/i);
       const orcidMatch = rawUrl.match(/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i);
-      const ghMatch = host === 'github.com' ? urlObj.pathname.match(/^\/([^/]+)\/([^/]+)\/?/) : null;
+      const ytMatch =
+        host.includes('youtube.com') || host === 'youtu.be' ? true : false;
+      const npmMatch =
+        host.endsWith('npmjs.com')
+          ? urlObj.pathname.match(/^\/package\/((?:@[^/]+\/)?[^/?#]+)/)
+          : null;
+      const hfDatasetMatch = host.endsWith('huggingface.co')
+        ? urlObj.pathname.match(/^\/(datasets|spaces)\/([^/]+\/[^/?#]+)/)
+        : null;
+      const hfModelMatch =
+        host.endsWith('huggingface.co') && !hfDatasetMatch
+          ? urlObj.pathname.match(/^\/([^/]+\/[^/?#]+)/)
+          : null;
+      const ghMatch =
+        host === 'github.com' ? urlObj.pathname.match(/^\/([^/]+)\/([^/]+)\/?/) : null;
 
       if (arxivMatch) {
-        const p = await fetchArxiv(arxivMatch[1], rawUrl);
+        const p = await fetchArxiv(arxivMatch[1], rawUrl, targetHint);
         if (p) proposals.push(p);
       } else if (doi) {
-        const p = await fetchCrossRefByDoi(doi, rawUrl);
+        const p = await fetchCrossRefByDoi(doi, rawUrl, targetHint);
         if (p) proposals.push(p);
       } else if (orcidMatch) {
-        proposals = await fetchOrcidFromUrl(orcidMatch[1]);
+        proposals = await fetchOrcidFromUrl(orcidMatch[1], targetHint);
+      } else if (ytMatch) {
+        const p = await fetchYouTube(rawUrl, targetHint);
+        if (p) proposals.push(p);
+      } else if (npmMatch) {
+        const p = await fetchNpmPackage(decodeURIComponent(npmMatch[1]), rawUrl, targetHint);
+        if (p) proposals.push(p);
+      } else if (hfDatasetMatch) {
+        const p = await fetchHuggingFace(
+          hfDatasetMatch[1] as 'datasets' | 'spaces',
+          hfDatasetMatch[2],
+          rawUrl,
+          targetHint
+        );
+        if (p) proposals.push(p);
+      } else if (hfModelMatch && !['models', 'docs', 'blog', 'posts', 'pricing'].includes(hfModelMatch[1])) {
+        const p = await fetchHuggingFace('models', hfModelMatch[1], rawUrl, targetHint);
+        if (p) proposals.push(p);
       } else if (ghMatch && !['topics', 'settings', 'orgs', 'explore'].includes(ghMatch[1])) {
-        const p = await fetchGitHubRepo(ghMatch[1], ghMatch[2].replace(/\.git$/i, ''));
+        const p = await fetchGitHubRepo(ghMatch[1], ghMatch[2].replace(/\.git$/i, ''), targetHint);
         if (p) proposals.push(p);
       }
 
@@ -602,7 +1011,9 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       });
     }
 
-    const originHeader = Array.isArray(req.headers?.origin) ? req.headers?.origin[0] : req.headers?.origin;
+    const originHeader = Array.isArray(req.headers?.origin)
+      ? req.headers?.origin[0]
+      : req.headers?.origin;
     const baseUrl = resolveSiteBaseUrl(originHeader);
     const adminBaseUrl = resolveAdminBaseUrl(originHeader);
 

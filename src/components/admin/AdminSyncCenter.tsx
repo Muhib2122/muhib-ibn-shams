@@ -23,11 +23,16 @@ import {
   Link2,
   FilePlus2,
   Database,
+  Pencil,
+  Rss,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
-import type { SyncProposalData, SyncSettingsData } from '../../types';
+import type { SyncProposalData, SyncSettingsData, SyncTargetSection } from '../../types';
 import { parseBibtexToProposals, parseLinkedInCsv } from '../../utils/syncParsers';
 import { FeedbackState, StatusBanner } from './AdminFeedback';
+import PendingProposalEditor from './PendingProposalEditor';
 import { getStoreApiBase } from '../../services/freeStoreClient';
 
 const DEFAULT_SYNC_SETTINGS: SyncSettingsData = {
@@ -36,10 +41,13 @@ const DEFAULT_SYNC_SETTINGS: SyncSettingsData = {
   researchgateUrl: 'https://www.researchgate.net',
   orcidId: '',
   authorQuery: 'Muhib Ibn Shams AIUB',
+  rssFeedUrl: '',
   notificationEmail: 'aiub58muhib@gmail.com',
   schedule: 'daily',
   requireEmailConfirmation: true,
 };
+
+const WEBHOOK_ENDPOINT = 'https://muhib-ibn-shams.vercel.app/api/sync/webhook';
 
 export default function AdminSyncCenter() {
   const {
@@ -62,18 +70,20 @@ export default function AdminSyncCenter() {
   const [checking, setChecking] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [copiedWebhook, setCopiedWebhook] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [blobConfigured, setBlobConfigured] = useState<boolean | 'checking'>('checking');
   const [emailProvider, setEmailProvider] = useState<'resend' | 'smtp' | 'none' | 'checking'>('checking');
 
-  // Link & Quick Post sync helpers
+  // Link & Quick Post sync helpers (all 7 sections supported)
   const [linkUrl, setLinkUrl] = useState('');
-  const [linkSection, setLinkSection] = useState<'auto' | 'research' | 'projects' | 'experience'>('auto');
+  const [linkSection, setLinkSection] = useState<'auto' | SyncTargetSection>('auto');
   const [linkBusy, setLinkBusy] = useState(false);
   const [postTitle, setPostTitle] = useState('');
   const [postText, setPostText] = useState('');
   const [postSourceUrl, setPostSourceUrl] = useState('');
-  const [postSection, setPostSection] = useState<'experience' | 'research' | 'projects'>('experience');
+  const [postSection, setPostSection] = useState<SyncTargetSection>('experience');
   const [postBusy, setPostBusy] = useState(false);
 
   // Import helpers
@@ -208,6 +218,7 @@ export default function AdminSyncCenter() {
       for (const item of data.proposals) {
         try {
           await addSyncProposal({
+            id: item.id,
             source: item.source,
             targetSection: item.targetSection,
             action: item.action || 'create',
@@ -292,6 +303,7 @@ export default function AdminSyncCenter() {
       let saveFailed = false;
       try {
         await addSyncProposal({
+          id: item.id,
           source: item.source,
           targetSection: item.targetSection,
           action: 'create',
@@ -384,6 +396,7 @@ export default function AdminSyncCenter() {
           authorQuery: form.authorQuery,
           linkedinUrl: form.linkedinUrl,
           researchgateUrl: form.researchgateUrl,
+          rssFeedUrl: form.rssFeedUrl,
           notificationEmail: form.notificationEmail,
           existingResearchTitles: research.map((r) => r.title),
           sendEmail: form.requireEmailConfirmation,
@@ -412,6 +425,7 @@ export default function AdminSyncCenter() {
         if (existingKeys.has(key)) continue;
         try {
           await addSyncProposal({
+            id: item.id,
             source: item.source,
             targetSection: item.targetSection,
             action: item.action || 'create',
@@ -786,6 +800,15 @@ export default function AdminSyncCenter() {
                       <button
                         type="button"
                         disabled={processingId === p.id}
+                        onClick={() => setEditingId(editingId === p.id ? null : p.id || null)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 text-xs font-semibold transition-colors disabled:opacity-50"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>{editingId === p.id ? 'Close Editor' : 'Edit'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={processingId === p.id}
                         onClick={() => void handleApprove(p)}
                         className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors disabled:opacity-50 keep-white"
                       >
@@ -804,10 +827,77 @@ export default function AdminSyncCenter() {
                     </div>
                   </div>
 
-                  {/* Preview fields */}
-                  <div className="p-3.5 rounded-xl bg-gray-900/90 border border-gray-800 text-xs font-mono text-gray-300 overflow-x-auto">
-                    {JSON.stringify(p.proposedData, null, 2)}
-                  </div>
+                  {editingId === p.id ? (
+                    <PendingProposalEditor
+                      proposal={p}
+                      busy={processingId === p.id}
+                      onCancel={() => setEditingId(null)}
+                      onSave={async (patch) => {
+                        if (!p.id) return;
+                        setProcessingId(p.id);
+                        try {
+                          await updateSyncProposal(p.id, patch);
+                          setEditingId(null);
+                          setFeedback({ type: 'success', message: `Saved draft edits for "${patch.title || p.title}".` });
+                        } catch {
+                          setFeedback({ type: 'error', message: 'Could not save draft edits.' });
+                        } finally {
+                          setProcessingId(null);
+                        }
+                      }}
+                      onSaveAndApprove={async (updated) => {
+                        if (!p.id) return;
+                        setProcessingId(p.id);
+                        try {
+                          await updateSyncProposal(p.id, {
+                            title: updated.title,
+                            targetSection: updated.targetSection,
+                            proposedData: updated.proposedData,
+                          });
+                          await applySyncProposal(updated);
+                          setEditingId(null);
+                          if (highlightedProposalId === p.id) setSearchParams({});
+                          setFeedback({
+                            type: 'success',
+                            message: `Saved edits & synced "${updated.title}" live to Portfolio, Chatbot & CV PDF!`,
+                          });
+                        } catch {
+                          setFeedback({ type: 'error', message: `Failed to apply "${updated.title}".` });
+                        } finally {
+                          setProcessingId(null);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="space-y-3">
+                      {Boolean(
+                        p.proposedData?.coverImage ||
+                          p.proposedData?.certificateImage ||
+                          p.proposedData?.badgeImage
+                      ) && (
+                        <div className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-900 border border-gray-800">
+                          <img
+                            src={String(
+                              p.proposedData.coverImage ||
+                                p.proposedData.certificateImage ||
+                                p.proposedData.badgeImage
+                            )}
+                            alt={p.title}
+                            className="w-20 h-14 object-cover rounded-lg border border-gray-700 flex-shrink-0"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                          <span className="text-[11px] text-gray-400">
+                            Cover / badge image ready (click Edit to change any field before publishing)
+                          </span>
+                        </div>
+                      )}
+                      <div className="p-3.5 rounded-xl bg-gray-900/90 border border-gray-800 text-xs font-mono text-gray-300 overflow-x-auto max-h-56">
+                        {JSON.stringify(p.proposedData, null, 2)}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -823,17 +913,17 @@ export default function AdminSyncCenter() {
         >
           <div className="flex items-center gap-2.5">
             <Link2 className="w-5 h-5 text-[var(--accent-primary)]" />
-            <h2 className="text-lg font-bold text-white">Sync from Post / Paper / Repo Link</h2>
+            <h2 className="text-lg font-bold text-white">Sync from Any Public Link</h2>
           </div>
           <p className="text-xs text-gray-400 leading-relaxed">
-            Paste a <strong>DOI</strong>, <strong>arXiv</strong>, <strong>ORCID</strong>, <strong>GitHub repo</strong>, or public post URL. Details are extracted automatically and emailed to <span className="font-mono text-[var(--accent-primary)]">{form.notificationEmail}</span> for approval.
+            Paste a <strong>DOI</strong>, <strong>arXiv</strong>, <strong>ORCID</strong>, <strong>GitHub repo</strong>, <strong>YouTube</strong>, <strong>npm</strong>, <strong>Hugging Face</strong>, or public article URL. Cover image (<code className="font-mono">og:image</code>) &amp; metadata are extracted automatically and emailed to <span className="font-mono text-[var(--accent-primary)]">{form.notificationEmail}</span>.
           </p>
           <input
             type="url"
             required
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="https://doi.org/10.xxxx/... or https://github.com/Muhib2122/..."
+            placeholder="DOI, arXiv, GitHub, YouTube, npm, Hugging Face, or article URL"
             className="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm font-mono focus:outline-none"
           />
           <div className="flex flex-wrap items-center gap-3">
@@ -843,9 +933,13 @@ export default function AdminSyncCenter() {
               className="px-3.5 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-sm text-white"
             >
               <option value="auto">Auto-detect section</option>
-              <option value="research">Research Paper</option>
               <option value="projects">Project</option>
+              <option value="research">Research Paper</option>
               <option value="experience">Experience / Milestone</option>
+              <option value="certificates">Certificate</option>
+              <option value="achievements">Achievement / Award</option>
+              <option value="education">Education</option>
+              <option value="skills">Skill</option>
             </select>
             <button
               type="submit"
@@ -867,14 +961,14 @@ export default function AdminSyncCenter() {
             <h2 className="text-lg font-bold text-white">Quick LinkedIn / ResearchGate Post Draft</h2>
           </div>
           <p className="text-xs text-gray-400 leading-relaxed">
-            When LinkedIn or ResearchGate blocks automated scraping, paste the post title &amp; text here to queue it and get an instant confirmation email.
+            Paste any post title &amp; text here to queue it into any portfolio section and get an instant confirmation email (editable before approving).
           </p>
           <input
             type="text"
             required
             value={postTitle}
             onChange={(e) => setPostTitle(e.target.value)}
-            placeholder="Post / Paper / Achievement title"
+            placeholder="Post / Paper / Certificate / Achievement title"
             className="w-full px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm focus:outline-none"
           />
           <textarea
@@ -898,8 +992,12 @@ export default function AdminSyncCenter() {
               className="px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white"
             >
               <option value="experience">Experience</option>
-              <option value="research">Research</option>
               <option value="projects">Project</option>
+              <option value="research">Research</option>
+              <option value="certificates">Certificate</option>
+              <option value="achievements">Achievement</option>
+              <option value="education">Education</option>
+              <option value="skills">Skill</option>
             </select>
             <button
               type="submit"
@@ -1061,6 +1159,55 @@ export default function AdminSyncCenter() {
               placeholder="Muhib Ibn Shams AIUB"
               className="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm focus:outline-none focus:border-blue-500"
             />
+          </div>
+
+          <div className="md:col-span-2 space-y-1.5">
+            <label className="text-xs font-mono text-gray-400 uppercase inline-flex items-center gap-1.5">
+              <Rss className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              <span>Daily RSS / Atom Feed URL (LinkedIn via RSS.app / Google Alerts / Medium / GitHub)</span>
+            </label>
+            <input
+              type="url"
+              value={form.rssFeedUrl || ''}
+              onChange={(e) => setForm({ ...form, rssFeedUrl: e.target.value })}
+              placeholder="https://rss.app/feeds/xxxx.xml  or  https://www.google.com/alerts/feeds/..."
+              className="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm font-mono focus:outline-none focus:border-blue-500"
+            />
+            <p className="text-[11px] text-gray-400 leading-relaxed">
+              Vercel Cron checks this feed automatically <strong>every day at 10:00 AM BST</strong>, queues new posts in Pending Confirmations, and emails <span className="font-mono">{form.notificationEmail}</span> for your 1-click Approve or Edit.
+            </p>
+          </div>
+        </div>
+
+        {/* Hands-Free Daily LinkedIn Webhook Card */}
+        <div className="p-4 rounded-2xl bg-gray-950 border border-gray-800 space-y-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-semibold text-white">
+                Hands-Free Daily LinkedIn Webhook (Free Make.com / Zapier / IFTTT / n8n)
+              </div>
+              <div className="text-[11px] text-gray-400">
+                POST new LinkedIn posts here with header <code className="font-mono">Authorization: Bearer &lt;SYNC_WEBHOOK_SECRET&gt;</code> — items auto-save to Pending Confirmations and email you!
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(WEBHOOK_ENDPOINT);
+                setCopiedWebhook(true);
+                window.setTimeout(() => setCopiedWebhook(false), 1800);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-mono text-gray-200 border border-gray-700 whitespace-nowrap self-start sm:self-center"
+            >
+              {copiedWebhook ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedWebhook ? 'Copied URL' : 'Copy Webhook URL'}</span>
+            </button>
+          </div>
+          <div className="px-3 py-2 rounded-xl bg-gray-900 border border-gray-800 text-[11px] font-mono text-[var(--accent-primary)] overflow-x-auto">
+            {WEBHOOK_ENDPOINT}
+          </div>
+          <div className="text-[11px] font-mono text-gray-400">
+            Payload: {'{"title":"My new post","summary":"Details...","url":"https://linkedin.com/...","targetSection":"experience"}'}
           </div>
         </div>
 

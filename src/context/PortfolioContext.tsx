@@ -154,7 +154,7 @@ interface PortfolioContextType {
   deleteMessage: (id: string) => Promise<void>;
 
   updateSyncSettings: (data: Partial<SyncSettingsData>) => Promise<void>;
-  addSyncProposal: (data: Omit<SyncProposalData, 'id'>) => Promise<string>;
+  addSyncProposal: (data: Omit<SyncProposalData, 'id'> & { id?: string }) => Promise<string>;
   updateSyncProposal: (id: string, data: Partial<SyncProposalData>) => Promise<void>;
   deleteSyncProposal: (id: string) => Promise<void>;
   applySyncProposal: (proposal: SyncProposalData) => Promise<void>;
@@ -735,7 +735,9 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const addSyncProposal = async (data: Omit<SyncProposalData, 'id'>): Promise<string> => {
+  const addSyncProposal = async (
+    data: Omit<SyncProposalData, 'id'> & { id?: string }
+  ): Promise<string> => {
     const clean = stripUndefined({
       ...data,
       createdAt: new Date().toISOString(),
@@ -913,6 +915,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           results: String(payload.results || ''),
           liveDemoUrl: payload.liveDemoUrl ? String(payload.liveDemoUrl) : '',
           githubUrl: payload.githubUrl ? String(payload.githubUrl) : '',
+          videoUrl: payload.videoUrl ? String(payload.videoUrl) : '',
           featured: false,
           published: true,
           order:

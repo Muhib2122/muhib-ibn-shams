@@ -14,6 +14,12 @@ import {
   sendSyncConfirmationEmail,
   type SyncEmailProposalSummary,
 } from './_lib/email.js';
+import {
+  BLOB_PATHS,
+  isBlobConfigured,
+  readBlobJson,
+  writeBlobJson,
+} from '../store/_blobStore.js';
 
 interface VercelReq {
   method?: string;
@@ -29,8 +35,14 @@ interface VercelRes {
 
 interface DetectedCandidate {
   id: string;
-  source: 'orcid' | 'crossref' | 'researchgate' | 'linkedin';
-  targetSection: 'research' | 'experience' | 'profile';
+  source: 'orcid' | 'crossref' | 'researchgate' | 'linkedin' | 'rss';
+  targetSection:
+    | 'research'
+    | 'experience'
+    | 'profile'
+    | 'projects'
+    | 'certificates'
+    | 'achievements';
   action: 'create' | 'update';
   title: string;
   summary: string;
@@ -38,6 +50,233 @@ interface DetectedCandidate {
   sourceUrl?: string;
   proposedData: Record<string, unknown>;
   diffFields: string[];
+}
+
+function stripTags(html: string): string {
+  return html
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isSafePublicUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return !(
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host.endsWith('.local') ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      /^169\.254\./.test(host)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function classifyRssSection(
+  title: string,
+  desc: string,
+  link: string
+): DetectedCandidate['targetSection'] {
+  const text = `${title} ${desc} ${link}`.toLowerCase();
+  if (/certificate|certification|coursera|udemy|credential|badge|completed course/.test(text)) {
+    return 'certificates';
+  }
+  if (/award|winner|champion|hackathon|runner.?up|dean.?s list|scholarship|honor|prize/.test(text)) {
+    return 'achievements';
+  }
+  if (/researchgate|arxiv|doi\.org|ieee|springer|journal|conference|paper|publication/.test(text)) {
+    return 'research';
+  }
+  if (/github\.com|built|launched|open.?source|project|prototype|demo|app/.test(text)) {
+    return 'projects';
+  }
+  return 'experience';
+}
+
+function buildRssPayload(
+  section: DetectedCandidate['targetSection'],
+  title: string,
+  desc: string,
+  link: string,
+  dateStr: string,
+  imageUrl: string,
+  isLinkedIn: boolean
+): Record<string, unknown> {
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 48) || 'feed-item';
+  const cleanDate = dateStr || new Date().toISOString().slice(0, 10);
+
+  switch (section) {
+    case 'research':
+      return {
+        title,
+        abstract: desc,
+        researchArea: 'Electrical & Electronic Engineering',
+        authors: 'Muhib Ibn Shams',
+        journalOrConference: isLinkedIn ? 'LinkedIn / Research Update' : 'RSS Publication',
+        publicationDate: cleanDate.slice(0, 10),
+        doi: '',
+        externalUrl: link,
+        pdfUrl: '',
+        published: true,
+        order: 99,
+      };
+    case 'certificates':
+      return {
+        title,
+        issuingOrganization: isLinkedIn ? 'LinkedIn Update' : 'Certification',
+        issueDate: cleanDate.slice(0, 7),
+        certificateImage: imageUrl,
+        verificationUrl: link,
+        description: desc,
+        order: 99,
+        published: true,
+      };
+    case 'achievements':
+      return {
+        title,
+        organization: isLinkedIn ? 'LinkedIn Update' : 'Achievement',
+        date: cleanDate.slice(0, 7),
+        description: desc,
+        badgeImage: imageUrl,
+        order: 99,
+        published: true,
+      };
+    case 'projects':
+      return {
+        title,
+        slug,
+        shortDescription: desc.slice(0, 220),
+        fullDescription: desc,
+        coverImage: imageUrl || '/images/solar-telemetry.jpg',
+        galleryImages: [],
+        category: isLinkedIn ? 'LinkedIn Post' : 'Engineering',
+        technologies: [],
+        hardwareComponents: [],
+        softwareTools: [],
+        objectives: '',
+        implementationDetails: '',
+        results: '',
+        githubUrl: link.includes('github.com') ? link : '',
+        liveDemoUrl: link,
+        videoUrl: '',
+        featured: false,
+        published: true,
+        order: 99,
+      };
+    default:
+      return {
+        position: title.slice(0, 120),
+        organization: isLinkedIn ? 'LinkedIn Post' : 'Activity Feed',
+        employmentType: 'Update',
+        startDate: cleanDate.slice(0, 7),
+        endDate: 'Present',
+        current: true,
+        description: desc,
+        skillsGained: [],
+        order: 99,
+        published: true,
+      };
+  }
+}
+
+async function fetchRssFeedItems(feedUrl: string): Promise<DetectedCandidate[]> {
+  if (!isSafePublicUrl(feedUrl)) return [];
+  try {
+    const res = await fetch(feedUrl, {
+      headers: {
+        Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9',
+        'User-Agent': 'MuhibPortfolioSync/1.0',
+      },
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!res.ok) return [];
+    const xml = (await res.text()).slice(0, 450_000);
+
+    const blocks = [
+      ...xml.matchAll(/<item\b[\s\S]*?<\/item>/gi),
+      ...xml.matchAll(/<entry\b[\s\S]*?<\/entry>/gi),
+    ]
+      .map((m) => m[0])
+      .slice(0, 6);
+
+    const out: DetectedCandidate[] = [];
+    for (const block of blocks) {
+      const title = stripTags(block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '').slice(0, 180);
+      if (!title) continue;
+      const rawDesc =
+        block.match(/<description\b[^>]*>([\s\S]*?)<\/description>/i)?.[1] ||
+        block.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] ||
+        block.match(/<content\b[^>]*>([\s\S]*?)<\/content>/i)?.[1] ||
+        '';
+      const imgMatch = rawDesc.match(/<img[^>]+src=["']([^"']+)["']/i) ||
+        block.match(/<(?:media:content|enclosure)[^>]+url=["']([^"']+)["']/i);
+      const imageUrl = imgMatch?.[1] && isSafePublicUrl(imgMatch[1]) ? imgMatch[1] : '';
+      const desc = stripTags(rawDesc).slice(0, 1200) || title;
+
+      const linkAttr = block.match(/<link[^>]+href=["']([^"']+)["']/i)?.[1];
+      const linkText = stripTags(block.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] || '');
+      const linkCandidate = (linkAttr || linkText || '').trim();
+      const link = isSafePublicUrl(linkCandidate) ? linkCandidate : '';
+
+      const pubRaw = stripTags(
+        block.match(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] ||
+          block.match(/<updated\b[^>]*>([\s\S]*?)<\/updated>/i)?.[1] ||
+          block.match(/<published\b[^>]*>([\s\S]*?)<\/published>/i)?.[1] ||
+          ''
+      );
+      const parsedDate = pubRaw ? new Date(pubRaw) : null;
+      const dateStr =
+        parsedDate && !Number.isNaN(parsedDate.getTime())
+          ? parsedDate.toISOString().slice(0, 10)
+          : new Date().toISOString().slice(0, 10);
+
+      const isLinkedIn = /linkedin/i.test(`${feedUrl} ${link} ${title}`);
+      const section = classifyRssSection(title, desc, link);
+      const safeKey = (link || title)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .slice(0, 40);
+      const id = `rss-${safeKey}-${dateStr}`;
+      const proposedData = buildRssPayload(section, title, desc, link, dateStr, imageUrl, isLinkedIn);
+
+      out.push({
+        id,
+        source: isLinkedIn ? 'linkedin' : 'rss',
+        targetSection: section,
+        action: 'create',
+        title,
+        summary: `Auto-detected from ${isLinkedIn ? 'LinkedIn RSS feed' : 'RSS feed'}${
+          imageUrl ? ' (with image)' : ''
+        }: ${desc.slice(0, 110)}`,
+        externalId: `rss:${link || title.toLowerCase().slice(0, 80)}`,
+        sourceUrl: link,
+        proposedData,
+        diffFields: Object.keys(proposedData),
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
 }
 
 async function fetchOrcidWorks(orcidId: string): Promise<DetectedCandidate[]> {
@@ -57,7 +296,9 @@ async function fetchOrcidWorks(orcidId: string): Promise<DetectedCandidate[]> {
           title?: { title?: { value?: string } };
           'journal-title'?: { value?: string };
           'publication-date'?: { year?: { value?: string }; month?: { value?: string } };
-          'external-ids'?: { 'external-id'?: Array<{ 'external-id-type'?: string; 'external-id-value'?: string }> };
+          'external-ids'?: {
+            'external-id'?: Array<{ 'external-id-type'?: string; 'external-id-value'?: string }>;
+          };
           url?: { value?: string };
         }>;
       }>;
@@ -76,7 +317,8 @@ async function fetchOrcidWorks(orcidId: string): Promise<DetectedCandidate[]> {
       );
       const doi = doiObj?.['external-id-value'] || '';
       const journal = ws?.['journal-title']?.value || 'ORCID / Academic Publication';
-      const externalUrl = ws?.url?.value || (doi ? `https://doi.org/${doi}` : `https://orcid.org/${cleanId}`);
+      const externalUrl =
+        ws?.url?.value || (doi ? `https://doi.org/${doi}` : `https://orcid.org/${cleanId}`);
       const extId = `orcid-${cleanId}-${ws?.['put-code'] || title.slice(0, 24)}`;
 
       out.push({
@@ -189,7 +431,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // If GET (cron trigger), verify CRON_SECRET when configured
+  // If GET (daily Vercel cron trigger), verify CRON_SECRET when configured
   if (req.method === 'GET' && process.env.CRON_SECRET?.trim()) {
     const authHeader = Array.isArray(req.headers?.authorization)
       ? req.headers?.authorization[0]
@@ -204,36 +446,72 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       ? (JSON.parse(req.body || '{}') as Record<string, unknown>)
       : req.body ?? {};
 
-  const orcidId = String(body.orcidId || process.env.ORCID_ID || '').trim();
-  const authorQuery = String(body.authorQuery || process.env.RESEARCH_AUTHOR_QUERY || '').trim();
-  const linkedinUrl = String(body.linkedinUrl || process.env.LINKEDIN_PROFILE_URL || '').trim();
-  const researchgateUrl = String(body.researchgateUrl || process.env.RESEARCHGATE_PROFILE_URL || '').trim();
-  const notificationEmail = String(
-    body.notificationEmail || process.env.SYNC_CONFIRMATION_EMAIL || ''
+  // Read saved syncSettings from private Vercel Blob so daily cron knows user's RSS / ORCID / authorQuery
+  const savedSettings = isBlobConfigured()
+    ? await readBlobJson<Record<string, unknown> | null>(BLOB_PATHS.syncSettings, null)
+    : null;
+  const existingProposals = isBlobConfigured()
+    ? await readBlobJson<Array<Record<string, unknown>>>(BLOB_PATHS.syncProposals, [])
+    : [];
+
+  const orcidId = String(body.orcidId || savedSettings?.orcidId || process.env.ORCID_ID || '').trim();
+  const authorQuery = String(
+    body.authorQuery || savedSettings?.authorQuery || process.env.RESEARCH_AUTHOR_QUERY || ''
   ).trim();
-  const sendEmail = Boolean(body.sendEmail ?? (req.method === 'GET'));
+  const linkedinUrl = String(
+    body.linkedinUrl || savedSettings?.linkedinUrl || process.env.LINKEDIN_PROFILE_URL || ''
+  ).trim();
+  const researchgateUrl = String(
+    body.researchgateUrl || savedSettings?.researchgateUrl || process.env.RESEARCHGATE_PROFILE_URL || ''
+  ).trim();
+  const rssFeedUrl = String(
+    body.rssFeedUrl || savedSettings?.rssFeedUrl || process.env.LINKEDIN_RSS_URL || ''
+  ).trim();
+  const notificationEmail = String(
+    body.notificationEmail ||
+      savedSettings?.notificationEmail ||
+      process.env.SYNC_CONFIRMATION_EMAIL ||
+      'aiub58muhib@gmail.com'
+  ).trim();
+  const sendEmail = Boolean(body.sendEmail ?? req.method === 'GET');
 
   const existingTitles = new Set<string>(
     Array.isArray(body.existingResearchTitles)
       ? body.existingResearchTitles.map((t) => String(t).trim().toLowerCase())
       : []
   );
+  const existingProposalKeys = new Set<string>();
+  for (const p of existingProposals) {
+    if (p.externalId) existingProposalKeys.add(String(p.externalId).toLowerCase());
+    if (p.title) existingProposalKeys.add(String(p.title).trim().toLowerCase());
+  }
 
-  const [orcidResults, openAlexResults] = await Promise.all([
+  const [orcidResults, openAlexResults, rssResults] = await Promise.all([
     orcidId ? fetchOrcidWorks(orcidId) : Promise.resolve([]),
     authorQuery ? fetchOpenAlexWorks(authorQuery) : Promise.resolve([]),
+    rssFeedUrl ? fetchRssFeedItems(rssFeedUrl) : Promise.resolve([]),
   ]);
 
   const seen = new Set<string>();
   const detected: DetectedCandidate[] = [];
-  for (const item of [...orcidResults, ...openAlexResults]) {
-    const key = item.title.trim().toLowerCase();
-    if (seen.has(key) || existingTitles.has(key)) continue;
-    seen.add(key);
+  for (const item of [...rssResults, ...orcidResults, ...openAlexResults]) {
+    const titleKey = item.title.trim().toLowerCase();
+    const extKey = item.externalId.toLowerCase();
+    if (
+      seen.has(titleKey) ||
+      existingTitles.has(titleKey) ||
+      existingProposalKeys.has(titleKey) ||
+      existingProposalKeys.has(extKey)
+    ) {
+      continue;
+    }
+    seen.add(titleKey);
     detected.push(item);
   }
 
-  const originHeader = Array.isArray(req.headers?.origin) ? req.headers?.origin[0] : req.headers?.origin;
+  const originHeader = Array.isArray(req.headers?.origin)
+    ? req.headers?.origin[0]
+    : req.headers?.origin;
   const baseUrl = resolveSiteBaseUrl(originHeader);
   const adminBaseUrl = resolveAdminBaseUrl(originHeader);
 
@@ -248,14 +526,14 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         proposalId: item.id,
         source: item.source,
         targetSection: item.targetSection,
-        title: item.title,
+        title: item.title.slice(0, 120),
         action: 'approve',
       });
       const rejectTok = signSyncActionToken({
         proposalId: item.id,
         source: item.source,
         targetSection: item.targetSection,
-        title: item.title,
+        title: item.title.slice(0, 120),
         action: 'reject',
       });
       return {
@@ -278,23 +556,67 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     });
   }
 
+  // Persist newly detected items & check metadata directly to private Vercel Blob when configured (e.g. daily cron)
+  const checkedAt = new Date().toISOString();
+  let savedToBlob = false;
+  if (isBlobConfigured() && req.method === 'GET') {
+    if (detected.length > 0) {
+      const newEntries = detected.map((item) => ({
+        ...item,
+        beforeData: null,
+        status: 'pending',
+        emailSentAt: emailResult.status === 'sent' ? checkedAt : undefined,
+        emailStatus: emailResult.status,
+        emailError: emailResult.error,
+        createdAt: checkedAt,
+      }));
+      savedToBlob = await writeBlobJson(
+        BLOB_PATHS.syncProposals,
+        [...newEntries, ...existingProposals].slice(0, 200)
+      );
+    }
+    const summaryText =
+      detected.length > 0
+        ? `Daily auto-check found ${detected.length} new item${detected.length > 1 ? 's' : ''} (RSS: ${rssResults.length}, ORCID: ${orcidResults.length}, OpenAlex: ${openAlexResults.length}).`
+        : `Daily auto-check complete: 0 new updates (RSS: ${rssResults.length}, ORCID: ${orcidResults.length}, OpenAlex: ${openAlexResults.length}).`;
+    await writeBlobJson(BLOB_PATHS.syncSettings, {
+      enabled: true,
+      linkedinUrl,
+      researchgateUrl,
+      orcidId,
+      authorQuery,
+      rssFeedUrl,
+      notificationEmail,
+      schedule: 'daily',
+      requireEmailConfirmation: true,
+      ...(savedSettings || {}),
+      lastCheckedAt: checkedAt,
+      lastCheckSummary: summaryText,
+      updatedAt: checkedAt,
+    });
+  }
+
   return res.status(200).json({
     ok: true,
-    checkedAt: new Date().toISOString(),
+    checkedAt,
+    savedToBlob,
     emailProvider: getConfiguredEmailProvider(),
     emailResult,
     connectors: {
+      rss: { configured: Boolean(rssFeedUrl), found: rssResults.length },
       orcid: { configured: Boolean(orcidId), found: orcidResults.length },
       researchgate: {
         configured: Boolean(researchgateUrl || authorQuery),
         mode: authorQuery ? 'openalex-scholarly-plus-bibtex' : 'bibtex-import',
         found: openAlexResults.length,
-        note: 'ResearchGate blocks direct automated HTML scraping; BibTeX export import + open ORCID/OpenAlex scholarly lookup are enabled.',
       },
       linkedin: {
-        configured: Boolean(linkedinUrl),
-        mode: process.env.SYNC_WEBHOOK_SECRET?.trim() ? 'webhook-plus-csv-export' : 'csv-export',
-        note: 'LinkedIn blocks automated profile scraping; official LinkedIn Data Export CSV import + authenticated webhook (/api/sync/webhook) are supported.',
+        configured: Boolean(linkedinUrl || rssFeedUrl),
+        mode: rssFeedUrl
+          ? 'daily-rss-plus-webhook-plus-csv'
+          : process.env.SYNC_WEBHOOK_SECRET?.trim()
+          ? 'webhook-plus-csv-export'
+          : 'csv-export',
       },
     },
     proposals: detected,
