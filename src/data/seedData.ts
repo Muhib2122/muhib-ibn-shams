@@ -161,6 +161,26 @@ export const initialSkills: SkillData[] = [
 
 export const initialProjects: ProjectData[] = [
   {
+    title: 'FaceBot ESP32 Portal · Mini Face Bot & AI Control',
+    slug: 'facebot-esp32-portal',
+    shortDescription: 'Interactive ESP32 Mini Face Bot control portal featuring a live 0.96-inch SSD1306 OLED simulator, pixel touchpad, hardware rig view, and Arduino firmware generator.',
+    fullDescription: 'Built as a complete embedded-AI web platform connecting an ESP32 microcontroller with expressive SSD1306 OLED facial animations. Features real-time WebSocket control, an interactive pixel touchpad editor, animated GIF export, live hardware rig simulation, and automatic Arduino C++ firmware generation powered by React, Express, Firebase, and Google Gemini AI.',
+    coverImage: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1000&q=80',
+    galleryImages: [],
+    category: 'Embedded AI & IoT',
+    technologies: ['ESP32', 'TypeScript', 'React', 'WebSocket', 'Firebase', 'Gemini AI'],
+    hardwareComponents: ['ESP32 Microcontroller', '0.96" SSD1306 OLED Display (I2C)'],
+    softwareTools: ['React', 'Vite', 'Express', 'Arduino Firmware Generator', 'Tailwind CSS'],
+    objectives: 'To give makers and robotics students a live browser studio to design animated OLED robot faces and export ready-to-flash ESP32 firmware.',
+    implementationDetails: 'Engineered a dual-mode React + Express + WebSocket application with a live pixel canvas, GIF encoder, Firebase state sync, and server-side firmware export.',
+    results: 'Deployed live on Vercel with full interactive OLED simulator, touchpad, and real-time hardware rig visualization.',
+    githubUrl: 'https://github.com/Muhib2122/FACEBOT',
+    liveDemoUrl: 'https://myfacebot.vercel.app',
+    featured: true,
+    published: true,
+    order: 1
+  },
+  {
     title: 'SKY PILOT 3D - Advanced Solar & Aerial Telemetry System',
     slug: 'sky-pilot-3d',
     shortDescription: 'An advanced 3D aerial telemetry and photovoltaic monitoring system designed for precision renewable energy tracking.',
@@ -214,11 +234,51 @@ export const initialProjects: ProjectData[] = [
         deliverables: ['18.5% Efficiency Benchmark Report', 'Live Deployment']
       }
     ],
-    githubUrl: 'https://github.com',
+    githubUrl: 'https://github.com/Muhib2122',
     liveDemoUrl: 'https://sites.google.com/view/muhibibnshams-e-portfolio/home',
     featured: true,
     published: true,
-    order: 1
+    order: 2
+  },
+  {
+    title: 'Acash — Bilingual Mobile Financial Service (MFS) Platform',
+    slug: 'acash-mfs-platform',
+    shortDescription: 'Full-stack bilingual (English/বাংলা) Mobile Financial Service platform for Customers, Agents, Merchants, and Administrators with QR payments, KYC, and PDF statements.',
+    fullDescription: 'Acash is a comprehensive digital payment and Mobile Financial Service web application designed for Bangladesh-style financial workflows. Supports dedicated portals for Customers, Agents, Merchants, and Administrators, featuring live QR code scanning/standee PDFs, KYC verification, interactive maps, automated PDF statements, EmailJS notifications, and real-time analytics dashboards.',
+    coverImage: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=80',
+    galleryImages: [],
+    category: 'FinTech & Full-Stack',
+    technologies: ['TypeScript', 'React', 'Express', 'Firebase', 'QRCode', 'jsPDF'],
+    hardwareComponents: [],
+    softwareTools: ['Vite', 'Tailwind CSS', 'Leaflet', 'Recharts', 'EmailJS', 'Vercel'],
+    objectives: 'To architect an accessible, bilingual digital wallet and merchant settlement platform with instant audit statements and QR payment standees.',
+    implementationDetails: 'Implemented role-based workflows with client-side QR encoding/decoding (qrcode.react & jsQR), Leaflet merchant maps, and automated jsPDF statement and KYC document export.',
+    results: 'Deployed live on Vercel with complete multi-role dashboards and downloadable PDF audit reports.',
+    githubUrl: 'https://github.com/Muhib2122/acash-mfs',
+    liveDemoUrl: 'https://acash-pay.vercel.app',
+    featured: true,
+    published: true,
+    order: 3
+  },
+  {
+    title: 'Aladdin AI v3.0 — Web AI Chat & Image Studio',
+    slug: 'aladdin-ai-v3',
+    shortDescription: 'ChatGPT-style AI web assistant powered by Groq Cloud (Llama 3.3 70B) and Pollinations AI for high-speed chat and image generation.',
+    fullDescription: 'Aladdin AI v3.0 delivers a modern AI workspace combining fast Llama-3.3-70b inference via Groq Cloud with natural-language image generation through Pollinations AI, Markdown/code rendering, local chat persistence, smooth Motion animations, and EmailJS OTP authentication.',
+    coverImage: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80',
+    galleryImages: [],
+    category: 'AI & Web Apps',
+    technologies: ['TypeScript', 'Groq Cloud', 'Llama 3.3 70B', 'Pollinations AI', 'EmailJS'],
+    hardwareComponents: [],
+    softwareTools: ['React', 'Motion', 'Tailwind CSS', 'Vercel'],
+    objectives: 'To build a fast, accessible conversational AI and image generation web app with clean responsive UX.',
+    implementationDetails: 'Integrated Groq inference endpoints with streaming markdown rendering, image prompt routing, EmailJS OTP auth, and client-side conversation persistence.',
+    results: 'Live production deployment on Vercel serving fast AI chat and image generation workflows.',
+    githubUrl: 'https://github.com/Muhib2122/aladinai.com',
+    liveDemoUrl: 'https://aladdin-seven.vercel.app',
+    featured: false,
+    published: true,
+    order: 4
   },
   {
     title: 'Arduino-Based Automatic Solar Tracking System',
@@ -236,10 +296,48 @@ export const initialProjects: ProjectData[] = [
     objectives: 'To build a low-cost, highly responsive automated dual-axis solar tracker that outperforms fixed-tilt photovoltaic installations.',
     implementationDetails: 'Configured four directional light dependent resistors (LDRs) around a shadow barrier, reading differential voltage via Arduino ADC pins to drive X and Y axis servos.',
     results: 'Demonstrated a 31% increase in total daily electrical energy generation compared to fixed-angle orientation.',
-    githubUrl: 'https://github.com',
+    githubUrl: 'https://github.com/Muhib2122',
     featured: false,
     published: true,
-    order: 2
+    order: 5
+  },
+  {
+    title: 'MY.shamsai — Android Low-Cost AI Companion',
+    slug: 'my-shamsai-android',
+    shortDescription: 'Lightweight native Kotlin Android AI assistant built for low-cost mobile hardware using the Gemini API.',
+    fullDescription: 'A native Android mobile application engineered in Kotlin to bring fast, low-cost AI chat and productivity features to everyday smartphones with minimal resource overhead.',
+    coverImage: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=1000&q=80',
+    galleryImages: [],
+    category: 'Mobile & AI',
+    technologies: ['Kotlin', 'Android', 'Gemini API'],
+    hardwareComponents: [],
+    softwareTools: ['Android Studio', 'Gradle'],
+    objectives: 'To deliver responsive AI assistance optimized for affordable Android devices.',
+    implementationDetails: 'Structured as a clean Kotlin Android project integrating Gemini API calls with environment-configured keys.',
+    results: 'Open-sourced on GitHub under Muhib2122/MY.shamsai.',
+    githubUrl: 'https://github.com/Muhib2122/MY.shamsai',
+    featured: false,
+    published: true,
+    order: 6
+  },
+  {
+    title: 'Wholesome Shop — E-Commerce Web App',
+    slug: 'wholesome-shop-ecommerce',
+    shortDescription: 'Full storefront & admin e-commerce web application with cart, checkout, Firebase backend, PWA manifest, and bKash payment UI.',
+    fullDescription: 'A responsive online store featuring customer authentication, shopping cart, checkout flow with bKash support, admin inventory dashboard, and progressive web app (PWA) installability.',
+    coverImage: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1000&q=80',
+    galleryImages: [],
+    category: 'Web Development',
+    technologies: ['HTML', 'CSS', 'JavaScript', 'Firebase', 'PWA'],
+    hardwareComponents: [],
+    softwareTools: ['Firebase', 'GitHub'],
+    objectives: 'To build an end-to-end e-commerce storefront tailored for local Bangladeshi online commerce.',
+    implementationDetails: 'Implemented dedicated customer storefront, cart/checkout pages with bKash option, authentication flows, and a separate admin management panel.',
+    results: 'Published open-source on GitHub (Muhib2122/wholesome-shop).',
+    githubUrl: 'https://github.com/Muhib2122/wholesome-shop',
+    featured: false,
+    published: true,
+    order: 7
   },
   {
     title: 'Multi-Channel Multiplexer Data Logger',
@@ -257,7 +355,7 @@ export const initialProjects: ProjectData[] = [
     results: 'Enabled precise logging at 100ms intervals with less than 0.1% crosstalk error across channels.',
     featured: false,
     published: true,
-    order: 3
+    order: 8
   },
   {
     title: 'Temperature and Light Data Logger with IoT Cloud Sync',
@@ -275,25 +373,48 @@ export const initialProjects: ProjectData[] = [
     results: 'Provided robust uptime exceeding 99.8% with automated alert triggers for thermal threshold breaches.',
     featured: false,
     published: true,
-    order: 4
+    order: 9
   }
 ];
 
 export const initialResearch: ResearchData[] = [
   {
+    title: 'How the Oil Crisis is Affecting the Daily Necessities of Bangladeshi People: A Feasible Solution of Investing More in Renewable Energy',
+    abstract: 'This research investigates how the ongoing global oil crisis has affected the daily necessities of people in Bangladesh. Using survey data and secondary sources, the study analyzes the impact of rising fuel prices on household budgets, food security, transportation, and financial well-being. It further evaluates renewable energy, particularly solar energy, as a feasible long-term strategy for reducing dependence on imported fossil fuels. The findings demonstrate strong public support for renewable energy adoption and offer practical policy recommendations to enhance Bangladesh’s energy security, economic resilience, and sustainable development.',
+    researchArea: 'Renewable Energy & Energy Policy',
+    authors: 'Muhib Ibn Shams, R H Hredoy, M Morsalin, Shafiul Islam Shahed',
+    journalOrConference: 'ResearchGate Preprint · AIUB Dept. of EEE',
+    publicationDate: '2026-08-04',
+    externalUrl: 'https://www.researchgate.net/publication/410657309_How_the_Oil_Crisis_is_Affecting_the_Daily_Necessities_of_Bangladeshi_People_A_Feasible_Solution_of_Investing_More_in_Renewable_Energy',
+    coverImage: '/images/research-energy-bd.jpg',
+    published: true,
+    order: 1
+  },
+  {
     title: 'Integration of Smart Microgrids and Renewable Energy Sources in Urban Power Distribution',
     abstract: 'This research evaluates the technical feasibility and stability impacts of integrating distributed solar PV generation into conventional urban radial distribution networks. Through MATLAB/Simulink modeling, voltage profile improvements and peak load mitigation strategies are analyzed.',
     researchArea: 'Smart Grid & Renewable Energy',
     authors: 'Muhib Ibn Shams, Faculty Supervisor',
-    journalOrConference: 'AIUB Journal of Engineering and Applied Sciences (Under Review)',
+    journalOrConference: 'AIUB Journal of Engineering and Applied Sciences (Draft / Ongoing)',
     publicationDate: '2025-06-15',
-    doi: '10.1109/AIUB.2025.987654',
     published: true,
-    order: 1
+    order: 2
   }
 ];
 
 export const initialExperience: ExperienceData[] = [
+  {
+    position: 'Independent Embedded AI & Full-Stack Builder',
+    organization: 'Personal Engineering & Open-Source Portfolio (GitHub)',
+    employmentType: 'Project Development',
+    startDate: '2025-01',
+    endDate: 'Present',
+    current: true,
+    description: 'Designing, building, and deploying real-world hardware-software systems and web platforms including FaceBot ESP32 Portal, Acash MFS bilingual payment platform, Aladdin AI v3.0, and MY.shamsai Android AI assistant.',
+    skillsGained: ['ESP32 & IoT', 'TypeScript / React', 'Express & WebSocket', 'Vercel & Cloud Deployment', 'Firebase'],
+    order: 1,
+    published: true
+  },
   {
     position: 'Undergraduate Researcher & Lab Assistant',
     organization: 'AIUB Department of Electrical & Electronic Engineering',
@@ -301,9 +422,9 @@ export const initialExperience: ExperienceData[] = [
     startDate: '2023-01',
     endDate: 'Present',
     current: true,
-    description: 'Conducting experimental investigations on solar photovoltaic efficiency optimization, assisting faculty in power system simulation laboratories, and mentoring junior undergraduate students in microcontroller programming.',
+    description: 'Conducting experimental investigations on solar photovoltaic efficiency optimization, renewable energy policy in Bangladesh, assisting faculty in power system simulation laboratories, and mentoring junior undergraduate students in microcontroller programming.',
     skillsGained: ['MATLAB/Simulink', 'Power System Testing', 'Technical Writing', 'Hardware Prototyping'],
-    order: 1,
+    order: 2,
     published: true
   }
 ];
@@ -314,7 +435,6 @@ export const initialCertificates: CertificateData[] = [
     issuingOrganization: 'Renewable Energy Training Academy',
     issueDate: '2024-08',
     certificateImage: 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=800&q=80',
-    verificationUrl: 'https://example.com/verify',
     description: 'Comprehensive training in solar PV sizing, inverter selection, DC/AC protection equipment, and safety standards.',
     order: 1,
     published: true
@@ -324,7 +444,6 @@ export const initialCertificates: CertificateData[] = [
     issuingOrganization: 'MathWorks Certification Program',
     issueDate: '2024-02',
     certificateImage: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80',
-    verificationUrl: 'https://example.com/verify',
     description: 'Mastered control system design, electrical machine modeling, and power electronic converter simulations.',
     order: 2,
     published: true
@@ -333,11 +452,19 @@ export const initialCertificates: CertificateData[] = [
 
 export const initialAchievements: AchievementData[] = [
   {
+    title: 'Published Research Preprint on Bangladesh Energy Transition',
+    organization: 'ResearchGate · AIUB EEE',
+    date: '2026-08',
+    description: 'Co-authored and published a primary-survey study analyzing the impact of the oil crisis on Bangladeshi households and proposing solar renewable energy investment pathways.',
+    order: 1,
+    published: true
+  },
+  {
     title: 'Dean’s List Academic Excellence Award',
     organization: 'AIUB Faculty of Engineering',
     date: '2023 - 2024',
     description: 'Awarded for maintaining exceptional SGPA and high academic standing across consecutive semesters.',
-    order: 1,
+    order: 2,
     published: true
   },
   {
@@ -345,7 +472,7 @@ export const initialAchievements: AchievementData[] = [
     organization: 'AIUB EEE Club',
     date: '2024',
     description: 'Recognized for presenting the SKY PILOT 3D solar tracking and telemetry prototype.',
-    order: 2,
+    order: 3,
     published: true
   }
 ];
@@ -366,9 +493,9 @@ export const initialResume: ResumeData = {
     includeCertificates: true,
     includeAchievements: true,
     includeServices: false,
-    maxProjects: 6,
-    accentHex: '#2563eb',
-    tagline: 'Renewable Energy Systems • Smart Microgrids • Embedded IoT',
+    maxProjects: 8,
+    accentHex: '#d17b56',
+    tagline: 'Renewable Energy Systems • Smart Microgrids • Embedded AI & IoT',
   },
 };
 
@@ -423,10 +550,10 @@ export const initialSocialLinks: SocialLinkData[] = [
   },
   {
     platform: 'ResearchGate',
-    url: 'https://www.researchgate.net',
+    url: 'https://www.researchgate.net/profile/Muhib-Shams',
     icon: 'BookOpen',
     order: 4,
-    published: false
+    published: true
   },
   {
     platform: 'Email',

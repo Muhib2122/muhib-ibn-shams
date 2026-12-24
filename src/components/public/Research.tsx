@@ -36,6 +36,15 @@ export default function Research() {
           <Stagger3DItem key={res.id || res.title}>
             <Tilt3DCard maxTilt={4}>
               <div className="portfolio-card p-8 sm:p-10 rounded-3xl bg-gray-950/88 border border-gray-800 hover:border-blue-500/50 transition-all space-y-6 shadow-xl">
+                {res.coverImage && (
+                  <div className="rounded-2xl overflow-hidden border border-gray-800/80 aspect-[16/7] bg-gray-900">
+                    <img
+                      src={res.coverImage}
+                      alt={res.title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <span className="px-4 py-1.5 rounded-full text-xs font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
                     {res.researchArea}

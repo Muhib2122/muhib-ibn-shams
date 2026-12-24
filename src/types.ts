@@ -107,6 +107,7 @@ export interface ResearchData {
   publicationDate: string;
   doi?: string;
   pdfUrl?: string;
+  coverImage?: string;
   published: boolean;
   externalUrl?: string;
   order: number;
