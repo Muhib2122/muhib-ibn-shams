@@ -308,10 +308,7 @@ export default function UserPanel() {
                 <button
                   type="button"
                   onClick={() => studio?.setInspectMode(true)}
-                  className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl text-white font-semibold shadow-lg transition-transform hover:-translate-y-0.5 keep-white"
-                  style={{
-                    background: `linear-gradient(90deg, ${accentHex}, #06b6d4)`,
-                  }}
+                  className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl peaceful-btn-primary font-semibold keep-white"
                 >
                   <Eye className="w-4 h-4" />
                   <span>Full 3D Stage Inspect</span>

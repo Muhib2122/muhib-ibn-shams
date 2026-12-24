@@ -134,7 +134,7 @@ export default function LiveCvPage() {
       <article className="bg-white text-slate-900 rounded-3xl print:rounded-none shadow-2xl print:shadow-none overflow-hidden border border-slate-200 print:border-0">
         {/* Header */}
         <header
-          className="bg-slate-900 text-white px-8 sm:px-10 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b-4 keep-white"
+          className="bg-[#241e1b] text-[#faf2e8] px-8 sm:px-10 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b-4 keep-white"
           style={{ borderBottomColor: cvConfig.accentHex }}
         >
           <div className="space-y-2 flex-1 min-w-0">

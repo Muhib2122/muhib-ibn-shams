@@ -102,7 +102,7 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Right Actions: Explicit 2-Panel Switcher (User Panel | Admin Panel) + Resume */}
+          {/* Right Actions: CV & Interactive 3D Studio (No Admin Links) */}
           <div className="hidden sm:flex items-center space-x-2 shrink-0">
             {resume?.published !== false && (
               <Link
