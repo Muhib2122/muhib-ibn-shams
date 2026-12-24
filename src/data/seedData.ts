@@ -493,7 +493,7 @@ export const initialResume: ResumeData = {
     includeCertificates: true,
     includeAchievements: true,
     includeServices: false,
-    maxProjects: 8,
+    maxProjects: 12,
     accentHex: '#d17b56',
     tagline: 'Renewable Energy Systems • Smart Microgrids • Embedded AI & IoT',
   },

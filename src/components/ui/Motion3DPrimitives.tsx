@@ -176,7 +176,7 @@ export function Stagger3DGrid({ children, className = '' }: Stagger3DGridProps) 
     <motion.div
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, amount: 0.08 }}
+      viewport={{ once: true, amount: 'some' }}
       variants={{
         hidden: {},
         visible: {

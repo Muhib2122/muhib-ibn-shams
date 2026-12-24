@@ -79,7 +79,7 @@ export default function LiveCvPage() {
             Curriculum Vitae / Resume
           </h1>
           <p className="text-xs text-[#cfc4b8]">
-            {counts.projects} projects • {counts.skills} skills • {counts.research} papers • {counts.experience} roles
+            {counts.projects} projects • {counts.skills} skills • {counts.research} papers • {counts.experience} roles • {counts.achievements} awards
           </p>
         </div>
 
