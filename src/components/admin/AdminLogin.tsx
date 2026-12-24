@@ -20,7 +20,7 @@ import { APP_PANEL_MODE, getPublicHomeHref } from '../../utils/panelUrls';
 import { isAuthorizedAdminUser } from '../../utils/adminAuth';
 
 const FIREBASE_AUTH_SETTINGS_URL =
-  'https://console.firebase.google.com/project/ai-studio-applet-webapp-a988e/authentication/settings';
+  'https://console.firebase.google.com/project/gen-lang-client-0957335843/authentication/settings';
 
 function formatAuthError(err: unknown): {
   code: string;
@@ -36,7 +36,7 @@ function formatAuthError(err: unknown): {
       return {
         code,
         isUnauthorizedDomain: true,
-        message: `Domain "${host}" is NOT added to Firebase Authorized Domains for project ai-studio-applet-webapp-a988e.`,
+        message: `Domain "${host}" is NOT added to Firebase Authorized Domains for project gen-lang-client-0957335843.`,
       };
     case 'auth/popup-blocked':
       return {

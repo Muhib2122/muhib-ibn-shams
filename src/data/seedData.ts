@@ -25,15 +25,15 @@ export const initialProfile: ProfileData = {
   professionalTitle: 'Electrical & Electronic Engineering Student',
   shortBio: 'EEE undergraduate student at American International University-Bangladesh (AIUB) passionate about Renewable Energy Systems, Intelligent Power Grids, Solar PV, and Embedded Systems.',
   detailedBio: 'I am Muhib Ibn Shams, an ambitious Electrical and Electronic Engineering undergraduate at American International University-Bangladesh (AIUB). My technical focus centers on sustainable power infrastructure, smart microgrids, solar photovoltaic integration, power system analysis, and IoT-enabled embedded hardware solutions. Committed to engineering innovation for a sustainable green energy future.',
-  profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+  profileImage: '/images/muhib-profile.jpg',
   location: 'Dhaka, Bangladesh',
   university: 'American International University-Bangladesh (AIUB)',
   department: 'Electrical and Electronic Engineering (EEE)',
   academicStatus: 'Undergraduate Student',
-  cgpa: '3.78 / 4.00',
-  completedCredits: '128 Credits',
+  cgpa: '3.28 / 4.00',
+  completedCredits: '148 Credits',
   email: 'aiub.muhib@gmail.com',
-  phone: '+880 1700 000000',
+  phone: '+880 1764262579',
   website: 'https://muhibibnshams.dev',
   googleSitesUrl: 'https://sites.google.com/view/muhibibnshams-e-portfolio/home'
 };
@@ -42,7 +42,7 @@ export const initialHero: HeroData = {
   headline: 'MUHIB IBN SHAMS',
   subtitle: 'Electrical & Electronic Engineering Undergraduate at AIUB',
   description: 'Specializing in Renewable Energy Systems, Solar PV Systems, Intelligent Power Grids, Smart Microgrids, and IoT Embedded Solutions.',
-  profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+  profileImage: '/images/muhib-profile.jpg',
   primaryCtaText: 'Explore My Work',
   primaryCtaLink: '#projects',
   secondaryCtaText: 'Download CV',
@@ -56,16 +56,30 @@ export const initialEducation: EducationData[] = [
     degree: 'B.Sc. in Electrical and Electronic Engineering (EEE)',
     department: 'Faculty of Engineering',
     campusLogo: '',
-    startDate: '2021',
+    startDate: '2024',
     endDate: 'Present',
     current: true,
     description: 'Pursuing Bachelor of Science in Electrical and Electronic Engineering with rigorous coursework in Power Systems, Control Engineering, Power Electronics, Electromagnetic Fields, and Embedded Systems.',
     achievements: [
-      'Dean’s List Honors for Academic Excellence',
       'Active Member of AIUB EEE Club',
-      'Lead Researcher in Renewable Power Integration Projects'
+      'Research focus in Renewable Power Integration & Smart Microgrids'
     ],
     order: 1,
+    published: true
+  },
+  {
+    institution: 'Police Lines School and College, Rangpur',
+    degree: 'Higher Secondary Certificate (HSC)',
+    department: 'Science',
+    campusLogo: '',
+    startDate: '2020',
+    endDate: '2022',
+    current: false,
+    description: 'Completed Higher Secondary Certificate in the Science stream with strong foundations in Physics, Mathematics, and Chemistry.',
+    achievements: [
+      "Dean's List Honors"
+    ],
+    order: 2,
     published: true
   }
 ];
@@ -402,7 +416,7 @@ export const initialSocialLinks: SocialLinkData[] = [
   },
   {
     platform: 'LinkedIn',
-    url: 'https://www.linkedin.com',
+    url: 'https://www.linkedin.com/in/muhib-ibn-shams-main',
     icon: 'Linkedin',
     order: 3,
     published: true
