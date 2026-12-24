@@ -54,28 +54,7 @@ export default function Contact() {
     setError('');
 
     try {
-      const [emailOutcome, dbOutcome] = await Promise.allSettled([
-        fetch('/api/contact', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(formData),
-        }).then(async (r) => {
-          const data = (await r.json().catch(() => ({}))) as { ok?: boolean; status?: string; error?: string };
-          if (!r.ok || data.ok === false) {
-            throw new Error(data.error || `HTTP ${r.status}`);
-          }
-          return data;
-        }),
-        sendMessage(formData),
-      ]);
-
-      const emailOk = emailOutcome.status === 'fulfilled';
-      const dbOk = dbOutcome.status === 'fulfilled';
-
-      if (!emailOk && !dbOk) {
-        throw new Error('Both email and database delivery failed.');
-      }
-
+      await sendMessage(formData);
       setSubmitting(false);
       setSuccess(true);
       setFormData({ name: '', email: '', subject: '', message: '' });
@@ -214,9 +193,8 @@ export default function Contact() {
                       Transmission Successful!
                     </h3>
                     <p className="text-gray-300 max-w-md mx-auto leading-relaxed">
-                      Thank you for your message. It has been securely recorded
-                      in the database, and I will respond to your inquiry
-                      shortly.
+                      Thank you for your message. It has been delivered straight
+                      to my inbox and safely recorded — I will respond shortly.
                     </p>
                     <button
                       type="button"

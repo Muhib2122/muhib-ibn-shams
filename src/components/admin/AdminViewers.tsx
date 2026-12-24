@@ -20,6 +20,7 @@ import {
   MapPin,
   Activity,
   Users,
+  RefreshCw,
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { ViewerEventData } from '../../types';
@@ -98,7 +99,7 @@ function csvCell(val: unknown): string {
 }
 
 export default function AdminViewers() {
-  const { viewers, deleteViewerEvent } = usePortfolio();
+  const { viewers, deleteViewerEvent, refreshingAdmin, refreshAdminStore } = usePortfolio();
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'cv' | 'today'>('all');
   const [viewMode, setViewMode] = useState<'sessions' | 'events'>('sessions');
@@ -322,6 +323,16 @@ export default function AdminViewers() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void refreshAdminStore()}
+            disabled={refreshingAdmin}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 border border-gray-800 text-xs font-medium text-gray-300 hover:border-[var(--accent-border)] transition-colors disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshingAdmin ? 'animate-spin' : ''}`} />
+            <span>{refreshingAdmin ? 'Refreshing...' : 'Refresh'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setMaskIps((m) => !m)}

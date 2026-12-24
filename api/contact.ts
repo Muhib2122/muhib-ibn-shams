@@ -6,6 +6,12 @@
 import nodemailer from 'nodemailer';
 import { escapeHtml, isValidEmail, resolveAdminBaseUrl } from './sync/lib/security.js';
 import { getConfiguredEmailProvider } from './sync/lib/email.js';
+import {
+  BLOB_PATHS,
+  isBlobConfigured,
+  readBlobJson,
+  writeBlobJson,
+} from './store/_blobStore.js';
 
 interface VercelReq {
   method?: string;
@@ -116,6 +122,31 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       `Admin Inbox: ${adminBaseUrl}/admin/messages`,
     ].join('\n');
 
+    let savedToBlob = false;
+    let messageId: string | undefined;
+    if (isBlobConfigured()) {
+      try {
+        const existing = await readBlobJson<Array<Record<string, unknown>>>(BLOB_PATHS.messages, []);
+        messageId = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+        const entry = {
+          id: messageId,
+          name,
+          email,
+          subject,
+          message,
+          country,
+          ip,
+          read: false,
+          archived: false,
+          createdAt: new Date().toISOString(),
+        };
+        const next = [entry, ...existing].slice(0, 200);
+        savedToBlob = await writeBlobJson(BLOB_PATHS.messages, next);
+      } catch (blobErr) {
+        console.warn('[CONTACT BLOB SAVE WARNING]', blobErr);
+      }
+    }
+
     if (provider === 'resend') {
       const apiKey = process.env.RESEND_API_KEY!.trim();
       const from = process.env.SYNC_FROM_EMAIL?.trim() || 'Portfolio Contact <onboarding@resend.dev>';
@@ -136,13 +167,30 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       });
       if (!r.ok) {
         const errBody = await r.text();
+        if (savedToBlob) {
+          return res.status(200).json({
+            ok: true,
+            status: 'saved_only',
+            saved: true,
+            id: messageId,
+            provider: 'resend',
+            warning: `Email failed (HTTP ${r.status}), but message is safely saved in Admin Inbox.`,
+          });
+        }
         return res.status(502).json({
           ok: false,
+          saved: false,
           provider: 'resend',
           error: `Resend HTTP ${r.status}: ${errBody.slice(0, 200)}`,
         });
       }
-      return res.status(200).json({ ok: true, status: 'sent', provider: 'resend' });
+      return res.status(200).json({
+        ok: true,
+        status: 'sent',
+        saved: savedToBlob,
+        id: messageId,
+        provider: 'resend',
+      });
     }
 
     if (provider === 'smtp') {
@@ -156,21 +204,43 @@ export default async function handler(req: VercelReq, res: VercelRes) {
           pass: process.env.SMTP_PASS!.trim(),
         },
       });
-      await transporter.sendMail({
-        from: process.env.SMTP_FROM?.trim() || process.env.SMTP_USER!.trim(),
-        to: recipient,
-        replyTo: email,
-        subject: `[Portfolio Message] ${subject} — from ${name}`,
-        html,
-        text,
-      });
-      return res.status(200).json({ ok: true, status: 'sent', provider: 'smtp' });
+      try {
+        await transporter.sendMail({
+          from: process.env.SMTP_FROM?.trim() || process.env.SMTP_USER!.trim(),
+          to: recipient,
+          replyTo: email,
+          subject: `[Portfolio Message] ${subject} — from ${name}`,
+          html,
+          text,
+        });
+        return res.status(200).json({
+          ok: true,
+          status: 'sent',
+          saved: savedToBlob,
+          id: messageId,
+          provider: 'smtp',
+        });
+      } catch (smtpErr) {
+        if (savedToBlob) {
+          return res.status(200).json({
+            ok: true,
+            status: 'saved_only',
+            saved: true,
+            id: messageId,
+            provider: 'smtp',
+            warning: smtpErr instanceof Error ? smtpErr.message : 'SMTP delivery failed.',
+          });
+        }
+        throw smtpErr;
+      }
     }
 
-    console.log('[CONTACT EMAIL DRY-RUN]', { to: recipient, from: email, subject });
+    console.log('[CONTACT EMAIL DRY-RUN]', { to: recipient, from: email, subject, savedToBlob });
     return res.status(200).json({
       ok: true,
-      status: 'logged',
+      status: savedToBlob ? 'saved_only' : 'logged',
+      saved: savedToBlob,
+      id: messageId,
       provider: 'none',
       note: 'No email provider configured.',
     });

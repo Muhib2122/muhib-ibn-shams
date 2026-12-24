@@ -28,14 +28,7 @@ import { usePortfolio } from '../../context/PortfolioContext';
 import type { SyncProposalData, SyncSettingsData } from '../../types';
 import { parseBibtexToProposals, parseLinkedInCsv } from '../../utils/syncParsers';
 import { FeedbackState, StatusBanner } from './AdminFeedback';
-
-const FIRESTORE_SETUP_URL =
-  'https://console.firebase.google.com/project/gen-lang-client-0957335843/firestore';
-
-function isFirestoreMissingError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err || '');
-  return /not.?found|does not exist|database \(default\)|permission.?denied|unavailable/i.test(msg);
-}
+import { getStoreApiBase } from '../../services/freeStoreClient';
 
 const DEFAULT_SYNC_SETTINGS: SyncSettingsData = {
   enabled: true,
@@ -54,6 +47,8 @@ export default function AdminSyncCenter() {
     research,
     syncSettings,
     syncProposals,
+    refreshingAdmin,
+    refreshAdminStore,
     updateSyncSettings,
     addSyncProposal,
     updateSyncProposal,
@@ -68,7 +63,7 @@ export default function AdminSyncCenter() {
   const [testingEmail, setTestingEmail] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
-  const [dbMissing, setDbMissing] = useState(false);
+  const [blobConfigured, setBlobConfigured] = useState<boolean | 'checking'>('checking');
   const [emailProvider, setEmailProvider] = useState<'resend' | 'smtp' | 'none' | 'checking'>('checking');
 
   // Link & Quick Post sync helpers
@@ -93,12 +88,27 @@ export default function AdminSyncCenter() {
     let active = true;
     fetch('/api/health', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((d: { emailProvider?: 'resend' | 'smtp' | 'none' }) => {
-        if (active && d?.emailProvider) setEmailProvider(d.emailProvider);
+      .then((d: { emailProvider?: 'resend' | 'smtp' | 'none'; blobConfigured?: boolean }) => {
+        if (!active) return;
+        if (d?.emailProvider) setEmailProvider(d.emailProvider);
+        if (typeof d?.blobConfigured === 'boolean' && d.blobConfigured) {
+          setBlobConfigured(true);
+        }
       })
       .catch(() => {
         if (active) setEmailProvider('none');
       });
+
+    fetch(`${getStoreApiBase()}/api/health`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d: { blobConfigured?: boolean }) => {
+        if (!active) return;
+        setBlobConfigured(Boolean(d?.blobConfigured));
+      })
+      .catch(() => {
+        if (active) setBlobConfigured(false);
+      });
+
     return () => {
       active = false;
     };
@@ -144,19 +154,15 @@ export default function AdminSyncCenter() {
     setFeedback(null);
     try {
       await updateSyncSettings(form);
-      setDbMissing(false);
-      setFeedback({ type: 'success', message: 'LinkedIn & ResearchGate sync settings saved!' });
+      setFeedback({
+        type: 'success',
+        message: 'LinkedIn & ResearchGate sync settings saved to free cloud storage!',
+      });
     } catch (err) {
-      if (isFirestoreMissingError(err)) {
-        setDbMissing(true);
-        setFeedback({
-          type: 'error',
-          message:
-            'Firestore (default) database is not created yet in gen-lang-client-0957335843. Click "Create Database" in Firebase Console (link above) so settings & proposals persist.',
-        });
-      } else {
-        setFeedback({ type: 'error', message: 'Failed to save sync settings.' });
-      }
+      setFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to save sync settings.',
+      });
     } finally {
       setSavingSettings(false);
     }
@@ -223,9 +229,8 @@ export default function AdminSyncCenter() {
             emailError: data.emailResult?.error,
           });
           savedCount++;
-        } catch (err) {
+        } catch {
           saveFailed = true;
-          if (isFirestoreMissingError(err)) setDbMissing(true);
         }
       }
 
@@ -238,7 +243,7 @@ export default function AdminSyncCenter() {
       if (saveFailed) {
         setFeedback({
           type: 'info',
-          message: `Found "${data.proposals[0].title}". ${emailNote} (Note: Create Firestore (default) DB to save it in the Pending queue.)`,
+          message: `Found "${data.proposals[0].title}". ${emailNote} (Cloud queue save failed — please click Refresh and retry.)`,
         });
       } else {
         setFeedback({
@@ -302,9 +307,8 @@ export default function AdminSyncCenter() {
           emailStatus: data.emailResult?.status === 'sent' ? 'sent' : 'skipped',
           emailError: data.emailResult?.error,
         });
-      } catch (err) {
+      } catch {
         saveFailed = true;
-        if (isFirestoreMissingError(err)) setDbMissing(true);
       }
 
       setPostTitle('');
@@ -319,7 +323,7 @@ export default function AdminSyncCenter() {
       setFeedback({
         type: saveFailed ? 'info' : 'success',
         message: saveFailed
-          ? `Prepared "${item.title}". ${emailNote} (Create Firestore (default) DB to save inside Pending Approvals.)`
+          ? `Prepared "${item.title}". ${emailNote} (Cloud queue save failed — please click Refresh and retry.)`
           : `Queued "${item.title}" for confirmation! ${emailNote}`,
       });
     } catch {
@@ -428,9 +432,8 @@ export default function AdminSyncCenter() {
                 : 'skipped',
             emailError: data.emailResult?.error,
           });
-        } catch (err) {
+        } catch {
           dbFailed = true;
-          if (isFirestoreMissingError(err)) setDbMissing(true);
         }
         addedCount++;
       }
@@ -447,19 +450,17 @@ export default function AdminSyncCenter() {
           lastCheckedAt: data.checkedAt || new Date().toISOString(),
           lastCheckSummary: summaryMsg,
         });
-      } catch (err) {
+      } catch {
         dbFailed = true;
-        if (isFirestoreMissingError(err)) setDbMissing(true);
       }
 
       setFeedback({
         type: dbFailed ? 'info' : data.emailResult?.status === 'logged' && addedCount > 0 ? 'info' : 'success',
         message: dbFailed
-          ? `${summaryMsg} (Note: Create Firestore (default) DB to save check history & pending approvals.)`
+          ? `${summaryMsg} (Cloud history save failed — please click Refresh and retry.)`
           : summaryMsg,
       });
     } catch (err) {
-      if (isFirestoreMissingError(err)) setDbMissing(true);
       setFeedback({
         type: 'error',
         message: err instanceof Error ? err.message : 'Sync check failed. Please verify API endpoint.',
@@ -531,9 +532,8 @@ export default function AdminSyncCenter() {
         try {
           const id = await addSyncProposal(p);
           created.push({ ...p, id });
-        } catch (err) {
+        } catch {
           dbFailed = true;
-          if (isFirestoreMissingError(err)) setDbMissing(true);
           created.push({ ...p, id: p.externalId || `csv-${Date.now()}-${created.length}` });
         }
       }
@@ -541,7 +541,7 @@ export default function AdminSyncCenter() {
       setFeedback({
         type: dbFailed ? 'info' : 'success',
         message: dbFailed
-          ? `Parsed ${created.length} LinkedIn "${csvType}" item${created.length > 1 ? 's' : ''}. Email: ${emailRes?.status || 'skipped'}. (Create Firestore (default) DB to save them in Pending Approvals.)`
+          ? `Parsed ${created.length} LinkedIn "${csvType}" item${created.length > 1 ? 's' : ''}. Email: ${emailRes?.status || 'skipped'}. (Cloud queue save failed — please click Refresh and retry.)`
           : `Queued ${created.length} LinkedIn "${csvType}" item${created.length > 1 ? 's' : ''} for approval! ${
               emailRes?.status === 'sent'
                 ? 'Confirmation email sent.'
@@ -575,9 +575,8 @@ export default function AdminSyncCenter() {
         try {
           const id = await addSyncProposal(p);
           created.push({ ...p, id });
-        } catch (err) {
+        } catch {
           dbFailed = true;
-          if (isFirestoreMissingError(err)) setDbMissing(true);
           created.push({ ...p, id: p.externalId || `bib-${Date.now()}-${created.length}` });
         }
       }
@@ -586,7 +585,7 @@ export default function AdminSyncCenter() {
       setFeedback({
         type: dbFailed ? 'info' : 'success',
         message: dbFailed
-          ? `Parsed ${created.length} ResearchGate paper${created.length > 1 ? 's' : ''}. Email: ${emailRes?.status || 'skipped'}. (Create Firestore (default) DB to save them in Pending Approvals.)`
+          ? `Parsed ${created.length} ResearchGate paper${created.length > 1 ? 's' : ''}. Email: ${emailRes?.status || 'skipped'}. (Cloud queue save failed — please click Refresh and retry.)`
           : `Queued ${created.length} ResearchGate paper${created.length > 1 ? 's' : ''} for confirmation! ${
               emailRes?.status === 'sent'
                 ? 'Confirmation email sent.'
@@ -658,6 +657,15 @@ export default function AdminSyncCenter() {
         <div className="flex flex-wrap gap-2.5 shrink-0">
           <button
             type="button"
+            onClick={() => void refreshAdminStore()}
+            disabled={refreshingAdmin}
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-gray-200 border border-gray-800 text-sm font-medium disabled:opacity-60"
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshingAdmin ? 'animate-spin' : ''}`} />
+            <span>{refreshingAdmin ? 'Refreshing...' : 'Refresh'}</span>
+          </button>
+          <button
+            type="button"
             onClick={handleRunSyncCheck}
             disabled={checking}
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-lg shadow-blue-600/25 keep-white disabled:opacity-60"
@@ -679,28 +687,23 @@ export default function AdminSyncCenter() {
 
       <StatusBanner feedback={feedback} onClose={() => setFeedback(null)} />
 
-      {dbMissing && (
-        <div className="p-5 rounded-2xl border border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {blobConfigured === true && (
+        <div className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <Database className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-amber-300">
-                Firestore Database Not Created Yet (<code className="font-mono">gen-lang-client-0957335843</code>)
+            <Database className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-emerald-400">
+                Free Cloud Storage Active (Vercel Private Blob)
               </p>
-              <p className="text-xs text-amber-200 leading-relaxed">
-                Emails work via Resend, but saving messages, sync settings, pending proposals, and viewers requires creating the <code className="font-mono">(default)</code> Firestore database and publishing <code className="font-mono">firestore.rules</code>.
+              <p className="text-xs text-gray-300 leading-relaxed">
+                All sync settings, pending approvals, contact messages, viewers, and portfolio CMS edits are saved automatically on the free tier — no billing upgrade or Firestore database setup needed.
               </p>
             </div>
           </div>
-          <a
-            href={FIRESTORE_SETUP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl peaceful-btn-primary text-xs font-semibold whitespace-nowrap shrink-0 keep-white"
-          >
-            <span>Open Firestore Console</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold whitespace-nowrap shrink-0">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>$0 / Free Tier</span>
+          </span>
         </div>
       )}
 

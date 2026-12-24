@@ -3,17 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import {
-  collection,
-  doc,
-  onSnapshot,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  addDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   signInWithPopup,
   signInWithRedirect,
@@ -22,9 +12,13 @@ import {
   onAuthStateChanged,
   User,
 } from 'firebase/auth';
-import { db, auth, googleProvider, handleFirestoreError, OperationType } from '../firebase';
-import { seedDatabaseIfEmpty } from '../utils/seedDatabase';
+import { auth, googleProvider } from '../firebase';
 import { isAuthorizedAdminUser } from '../utils/adminAuth';
+import {
+  fetchAdminStore,
+  fetchPublicCmsSnapshot,
+  postAdminStoreAction,
+} from '../services/freeStoreClient';
 import {
   ProfileData,
   HeroData,
@@ -59,14 +53,33 @@ import {
   initialResume,
   initialServices,
   initialSocialLinks,
-  initialSiteSettings
+  initialSiteSettings,
 } from '../data/seedData';
+
+interface CmsSnapshotShape {
+  profile: ProfileData | null;
+  hero: HeroData | null;
+  education: EducationData[];
+  skills: SkillData[];
+  projects: ProjectData[];
+  research: ResearchData[];
+  experience: ExperienceData[];
+  certificates: CertificateData[];
+  achievements: AchievementData[];
+  resume: ResumeData | null;
+  services: ServiceData[];
+  socialLinks: SocialLinkData[];
+  siteSettings: SiteSettingsData | null;
+  sectionCustomizations: Partial<Record<PortfolioSectionKey, SectionCustomizationData>>;
+}
 
 interface PortfolioContextType {
   user: User | null;
   isAdmin: boolean;
   authReady: boolean;
   loading: boolean;
+  storageMode: 'vercel-blob' | 'local-default';
+  refreshingAdmin: boolean;
   profile: ProfileData | null;
   hero: HeroData | null;
   education: EducationData[];
@@ -88,6 +101,7 @@ interface PortfolioContextType {
   loginAdmin: () => Promise<void>;
   logoutAdmin: () => Promise<void>;
   seedDataNow: () => Promise<void>;
+  refreshAdminStore: () => Promise<void>;
   // CRUD operations
   updateProfile: (data: Partial<ProfileData>) => Promise<void>;
   updateHero: (data: Partial<HeroData>) => Promise<void>;
@@ -98,7 +112,7 @@ interface PortfolioContextType {
     data: Partial<SectionCustomizationData>
   ) => Promise<void>;
   resetSectionCustomization: (sectionId: PortfolioSectionKey) => Promise<void>;
-  
+
   addEducation: (data: Omit<EducationData, 'id'>) => Promise<void>;
   updateEducation: (id: string, data: Partial<EducationData>) => Promise<void>;
   deleteEducation: (id: string) => Promise<void>;
@@ -145,15 +159,46 @@ interface PortfolioContextType {
   deleteSyncProposal: (id: string) => Promise<void>;
   applySyncProposal: (proposal: SyncProposalData) => Promise<void>;
   deleteViewerEvent: (id: string) => Promise<void>;
+  clearAllViewers: () => Promise<void>;
 }
 
 const PortfolioContext = createContext<PortfolioContextType | undefined>(undefined);
+
+function generateId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID().slice(0, 12)}`;
+  }
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
+}
+
+function sortByOrder<T extends { order?: number }>(list: T[]): T[] {
+  return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+function getCreatedTimestamp(value: unknown): number {
+  if (!value) return 0;
+  if (typeof value === 'string' || typeof value === 'number') {
+    const t = new Date(value).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  }
+  if (typeof value === 'object' && value !== null && 'toMillis' in value) {
+    const fn = (value as { toMillis?: () => number }).toMillis;
+    if (typeof fn === 'function') return fn();
+  }
+  return 0;
+}
 
 export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
+  const [storageMode, setStorageMode] = useState<'vercel-blob' | 'local-default'>('vercel-blob');
+  const [refreshingAdmin, setRefreshingAdmin] = useState<boolean>(false);
 
   const [profile, setProfile] = useState<ProfileData | null>(initialProfile);
   const [hero, setHero] = useState<HeroData | null>(initialHero);
@@ -176,31 +221,154 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [syncProposals, setSyncProposals] = useState<SyncProposalData[]>([]);
   const [viewers, setViewers] = useState<ViewerEventData[]>([]);
 
+  // Mirror of latest CMS snapshot to avoid stale closures during sequential edits
+  const cmsRef = useRef<CmsSnapshotShape>({
+    profile: initialProfile,
+    hero: initialHero,
+    education: initialEducation,
+    skills: initialSkills,
+    projects: initialProjects,
+    research: initialResearch,
+    experience: initialExperience,
+    certificates: initialCertificates,
+    achievements: initialAchievements,
+    resume: initialResume,
+    services: initialServices,
+    socialLinks: initialSocialLinks,
+    siteSettings: initialSiteSettings,
+    sectionCustomizations: {},
+  });
+
+  const applyCmsSnapshot = useCallback((raw: Record<string, unknown> | null) => {
+    if (!raw || typeof raw !== 'object') return;
+    const next = { ...cmsRef.current };
+
+    if (raw.profile && typeof raw.profile === 'object') {
+      next.profile = { ...(initialProfile as ProfileData), ...(raw.profile as Partial<ProfileData>) };
+      setProfile(next.profile);
+    }
+    if (raw.hero && typeof raw.hero === 'object') {
+      next.hero = { ...(initialHero as HeroData), ...(raw.hero as Partial<HeroData>) };
+      setHero(next.hero);
+    }
+    if (raw.resume && typeof raw.resume === 'object') {
+      next.resume = { ...(initialResume as ResumeData), ...(raw.resume as Partial<ResumeData>) };
+      setResume(next.resume);
+    }
+    if (raw.siteSettings && typeof raw.siteSettings === 'object') {
+      next.siteSettings = {
+        ...(initialSiteSettings as SiteSettingsData),
+        ...(raw.siteSettings as Partial<SiteSettingsData>),
+      };
+      setSiteSettings(next.siteSettings);
+    }
+    if (Array.isArray(raw.education)) {
+      next.education = sortByOrder(raw.education as EducationData[]);
+      setEducation(next.education);
+    }
+    if (Array.isArray(raw.skills)) {
+      next.skills = sortByOrder(raw.skills as SkillData[]);
+      setSkills(next.skills);
+    }
+    if (Array.isArray(raw.projects)) {
+      next.projects = sortByOrder(raw.projects as ProjectData[]);
+      setProjects(next.projects);
+    }
+    if (Array.isArray(raw.research)) {
+      next.research = sortByOrder(raw.research as ResearchData[]);
+      setResearch(next.research);
+    }
+    if (Array.isArray(raw.experience)) {
+      next.experience = sortByOrder(raw.experience as ExperienceData[]);
+      setExperience(next.experience);
+    }
+    if (Array.isArray(raw.certificates)) {
+      next.certificates = sortByOrder(raw.certificates as CertificateData[]);
+      setCertificates(next.certificates);
+    }
+    if (Array.isArray(raw.achievements)) {
+      next.achievements = sortByOrder(raw.achievements as AchievementData[]);
+      setAchievements(next.achievements);
+    }
+    if (Array.isArray(raw.services)) {
+      next.services = sortByOrder(raw.services as ServiceData[]);
+      setServices(next.services);
+    }
+    if (Array.isArray(raw.socialLinks)) {
+      next.socialLinks = sortByOrder(raw.socialLinks as SocialLinkData[]);
+      setSocialLinks(next.socialLinks);
+    }
+    if (raw.sectionCustomizations && typeof raw.sectionCustomizations === 'object') {
+      next.sectionCustomizations = raw.sectionCustomizations as Partial<
+        Record<PortfolioSectionKey, SectionCustomizationData>
+      >;
+      setSectionCustomizations(next.sectionCustomizations);
+    }
+
+    cmsRef.current = next;
+  }, []);
+
+  const persistCmsSnapshot = useCallback(async (patch: Partial<CmsSnapshotShape>) => {
+    const next: CmsSnapshotShape = { ...cmsRef.current, ...patch };
+    cmsRef.current = next;
+    await postAdminStoreAction('cms.save', { data: patch as Record<string, unknown> });
+  }, []);
+
+  const loadAdminBundle = useCallback(async () => {
+    setRefreshingAdmin(true);
+    try {
+      const bundle = await fetchAdminStore();
+      setStorageMode('vercel-blob');
+      const sortedMessages = [...(bundle.messages || [])].sort(
+        (a, b) => getCreatedTimestamp(b.createdAt) - getCreatedTimestamp(a.createdAt)
+      );
+      const sortedProposals = [...(bundle.syncProposals || [])].sort(
+        (a, b) => getCreatedTimestamp(b.createdAt) - getCreatedTimestamp(a.createdAt)
+      );
+      const sortedViewers = [...(bundle.viewers || [])].sort(
+        (a, b) => getCreatedTimestamp(b.createdAt) - getCreatedTimestamp(a.createdAt)
+      );
+      setMessages(sortedMessages);
+      setSyncProposals(sortedProposals);
+      setViewers(sortedViewers);
+      if (bundle.syncSettings) {
+        setSyncSettings(bundle.syncSettings);
+      }
+      if (bundle.cmsSnapshot) {
+        applyCmsSnapshot(bundle.cmsSnapshot);
+      }
+    } catch (err) {
+      console.warn('Admin store fetch note:', err);
+      setStorageMode('local-default');
+    } finally {
+      setRefreshingAdmin(false);
+    }
+  }, [applyCmsSnapshot]);
+
+  // Public content load from free Vercel Blob API (no auth required, zero Firestore 404s)
   useEffect(() => {
-    let unsubMessages: (() => void) | null = null;
-    let unsubSyncSettings: (() => void) | null = null;
-    let unsubSyncProposals: (() => void) | null = null;
-    let unsubViewers: (() => void) | null = null;
-
-    const cleanupPrivateListeners = () => {
-      if (unsubMessages) {
-        unsubMessages();
-        unsubMessages = null;
-      }
-      if (unsubSyncSettings) {
-        unsubSyncSettings();
-        unsubSyncSettings = null;
-      }
-      if (unsubSyncProposals) {
-        unsubSyncProposals();
-        unsubSyncProposals = null;
-      }
-      if (unsubViewers) {
-        unsubViewers();
-        unsubViewers = null;
-      }
+    let active = true;
+    fetchPublicCmsSnapshot()
+      .then((snapshot) => {
+        if (!active) return;
+        if (snapshot) {
+          setStorageMode('vercel-blob');
+          applyCmsSnapshot(snapshot);
+        }
+      })
+      .catch(() => {
+        // Gracefully stay on seedData defaults
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
     };
+  }, [applyCmsSnapshot]);
 
+  // Auth listener (Firebase Spark Auth — 100% free)
+  useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       const authorized = isAuthorizedAdminUser(currentUser);
@@ -208,180 +376,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       setAuthReady(true);
 
       if (authorized) {
-        seedDatabaseIfEmpty().catch((err) => console.error('Seeding error:', err));
-
-        if (!unsubMessages) {
-          unsubMessages = onSnapshot(collection(db, 'messages'), (snapshot) => {
-            const items: MessageData[] = [];
-            snapshot.forEach((d) => items.push({ id: d.id, ...d.data() } as MessageData));
-            items.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-            setMessages(items);
-          }, (error) => {
-            console.error('Messages listener error:', error);
-          });
-        }
-        if (!unsubSyncSettings) {
-          unsubSyncSettings = onSnapshot(doc(db, 'syncSettings', 'main'), (docSnap) => {
-            if (docSnap.exists()) {
-              setSyncSettings({ id: docSnap.id, ...docSnap.data() } as SyncSettingsData);
-            }
-          }, (error) => {
-            console.warn('syncSettings listener note:', error);
-          });
-        }
-        if (!unsubSyncProposals) {
-          unsubSyncProposals = onSnapshot(collection(db, 'syncProposals'), (snapshot) => {
-            const items: SyncProposalData[] = [];
-            snapshot.forEach((d) => items.push({ id: d.id, ...d.data() } as SyncProposalData));
-            items.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-            setSyncProposals(items);
-          }, (error) => {
-            console.warn('syncProposals listener note:', error);
-          });
-        }
-        if (!unsubViewers) {
-          unsubViewers = onSnapshot(collection(db, 'portfolioViewers'), (snapshot) => {
-            const items: ViewerEventData[] = [];
-            snapshot.forEach((d) => items.push({ id: d.id, ...d.data() } as ViewerEventData));
-            items.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-            setViewers(items);
-          }, (error) => {
-            console.warn('portfolioViewers listener note:', error);
-          });
-        }
+        void loadAdminBundle();
       } else {
         setMessages([]);
         setSyncSettings(null);
         setSyncProposals([]);
         setViewers([]);
-        cleanupPrivateListeners();
       }
     });
 
-    // Real-time snapshot listeners for public data
-    const unsubProfile = onSnapshot(doc(db, 'profile', 'main'), (docSnap) => {
-      if (docSnap.exists()) {
-        setProfile(docSnap.data() as ProfileData);
-      }
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'profile/main'));
-
-    const unsubHero = onSnapshot(doc(db, 'hero', 'main'), (docSnap) => {
-      if (docSnap.exists()) {
-        setHero(docSnap.data() as HeroData);
-      }
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'hero/main'));
-
-    const unsubResume = onSnapshot(doc(db, 'resume', 'main'), (docSnap) => {
-      if (docSnap.exists()) {
-        setResume(docSnap.data() as ResumeData);
-      }
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'resume/main'));
-
-    const unsubSettings = onSnapshot(doc(db, 'siteSettings', 'main'), (docSnap) => {
-      if (docSnap.exists()) {
-        setSiteSettings(docSnap.data() as SiteSettingsData);
-      }
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'siteSettings/main'));
-
-    const unsubEdu = onSnapshot(collection(db, 'education'), (snapshot) => {
-      const items: EducationData[] = [];
-      snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as EducationData));
-      items.sort((a, b) => a.order - b.order);
-      setEducation(items);
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'education'));
-
-    const unsubSkills = onSnapshot(collection(db, 'skills'), (snapshot) => {
-      const items: SkillData[] = [];
-      snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as SkillData));
-      items.sort((a, b) => a.order - b.order);
-      setSkills(items);
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'skills'));
-
-    const unsubProjects = onSnapshot(collection(db, 'projects'), (snapshot) => {
-      const items: ProjectData[] = [];
-      snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as ProjectData));
-      items.sort((a, b) => a.order - b.order);
-      setProjects(items);
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'projects'));
-
-    const unsubResearch = onSnapshot(collection(db, 'research'), (snapshot) => {
-      const items: ResearchData[] = [];
-      snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as ResearchData));
-      items.sort((a, b) => a.order - b.order);
-      setResearch(items);
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'research'));
-
-    const unsubExp = onSnapshot(collection(db, 'experience'), (snapshot) => {
-      const items: ExperienceData[] = [];
-      snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as ExperienceData));
-      items.sort((a, b) => a.order - b.order);
-      setExperience(items);
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'experience'));
-
-    const unsubCerts = onSnapshot(collection(db, 'certificates'), (snapshot) => {
-      const items: CertificateData[] = [];
-      snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as CertificateData));
-      items.sort((a, b) => a.order - b.order);
-      setCertificates(items);
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'certificates'));
-
-    const unsubAch = onSnapshot(collection(db, 'achievements'), (snapshot) => {
-      const items: AchievementData[] = [];
-      snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as AchievementData));
-      items.sort((a, b) => a.order - b.order);
-      setAchievements(items);
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'achievements'));
-
-    const unsubServices = onSnapshot(collection(db, 'services'), (snapshot) => {
-      const items: ServiceData[] = [];
-      snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as ServiceData));
-      items.sort((a, b) => a.order - b.order);
-      setServices(items);
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'services'));
-
-    const unsubSocial = onSnapshot(collection(db, 'socialLinks'), (snapshot) => {
-      const items: SocialLinkData[] = [];
-      snapshot.forEach(d => items.push({ id: d.id, ...d.data() } as SocialLinkData));
-      items.sort((a, b) => a.order - b.order);
-      setSocialLinks(items);
-    }, (error) => handleFirestoreError(error, OperationType.GET, 'socialLinks'));
-
-    const unsubSectionCustomizations = onSnapshot(
-      collection(db, 'sectionCustomizations'),
-      (snapshot) => {
-        const map: Partial<Record<PortfolioSectionKey, SectionCustomizationData>> = {};
-        snapshot.forEach((d) => {
-          const key = d.id as PortfolioSectionKey;
-          map[key] = { id: key, ...d.data() } as SectionCustomizationData;
-        });
-        setSectionCustomizations(map);
-      },
-      (error) => {
-        console.warn('sectionCustomizations listener note:', error);
-      }
-    );
-
-    setLoading(false);
-
-    return () => {
-      unsubscribeAuth();
-      unsubProfile();
-      unsubHero();
-      unsubResume();
-      unsubSettings();
-      unsubEdu();
-      unsubSkills();
-      unsubProjects();
-      unsubResearch();
-      unsubExp();
-      unsubCerts();
-      unsubAch();
-      unsubServices();
-      unsubSocial();
-      unsubSectionCustomizations();
-      cleanupPrivateListeners();
-    };
-  }, []);
+    return () => unsubscribeAuth();
+  }, [loadAdminBundle]);
 
   useEffect(() => {
     getRedirectResult(auth).catch((error) => {
@@ -410,404 +415,377 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     try {
       await signOut(auth);
     } catch (error) {
-      console.error("Logout failed:", error);
+      console.error('Logout failed:', error);
       throw error;
     }
   };
 
   const seedDataNow = async () => {
-    await seedDatabaseIfEmpty();
+    await persistCmsSnapshot(cmsRef.current);
   };
 
-  // CRUD Implementations
+  const refreshAdminStore = useCallback(async () => {
+    if (!isAuthorizedAdminUser(auth.currentUser)) return;
+    await loadAdminBundle();
+  }, [loadAdminBundle]);
+
+  // Core CMS CRUD Implementations (saved to FREE Private Vercel Blob)
   const updateProfile = async (data: Partial<ProfileData>) => {
-    try {
-      await setDoc(doc(db, 'profile', 'main'), { ...data, updatedAt: new Date() }, { merge: true });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, 'profile/main');
-    }
+    const nextProfile: ProfileData = {
+      ...(cmsRef.current.profile || initialProfile),
+      ...stripUndefined(data as Record<string, unknown>),
+      updatedAt: new Date().toISOString(),
+    };
+    setProfile(nextProfile);
+    await persistCmsSnapshot({ profile: nextProfile });
   };
 
   const updateHero = async (data: Partial<HeroData>) => {
-    try {
-      await setDoc(doc(db, 'hero', 'main'), { ...data, updatedAt: new Date() }, { merge: true });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, 'hero/main');
-    }
+    const nextHero: HeroData = {
+      ...(cmsRef.current.hero || initialHero),
+      ...stripUndefined(data as Record<string, unknown>),
+      updatedAt: new Date().toISOString(),
+    };
+    setHero(nextHero);
+    await persistCmsSnapshot({ hero: nextHero });
   };
 
   const updateResume = async (data: Partial<ResumeData>) => {
-    try {
-      await setDoc(doc(db, 'resume', 'main'), data, { merge: true });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, 'resume/main');
-    }
+    const nextResume: ResumeData = {
+      ...(cmsRef.current.resume || initialResume),
+      ...stripUndefined(data as Record<string, unknown>),
+    };
+    setResume(nextResume);
+    await persistCmsSnapshot({ resume: nextResume });
   };
 
   const updateSiteSettings = async (data: Partial<SiteSettingsData>) => {
-    try {
-      await setDoc(doc(db, 'siteSettings', 'main'), data, { merge: true });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, 'siteSettings/main');
-    }
+    const nextSettings: SiteSettingsData = {
+      ...(cmsRef.current.siteSettings || initialSiteSettings),
+      ...stripUndefined(data as Record<string, unknown>),
+    };
+    setSiteSettings(nextSettings);
+    await persistCmsSnapshot({ siteSettings: nextSettings });
   };
 
   const saveSectionCustomization = async (
     sectionId: PortfolioSectionKey,
     data: Partial<SectionCustomizationData>
   ) => {
-    try {
-      const payload: SectionCustomizationData = {
-        ...sectionCustomizations[sectionId],
-        ...data,
-        id: sectionId,
-        updatedAt: new Date(),
-      };
-      // Optimistic local state update so UI previews reflect immediately
-      setSectionCustomizations((prev) => ({ ...prev, [sectionId]: payload }));
-      await setDoc(doc(db, 'sectionCustomizations', sectionId), payload, {
-        merge: true,
-      });
-    } catch (error) {
-      handleFirestoreError(
-        error,
-        OperationType.UPDATE,
-        `sectionCustomizations/${sectionId}`
-      );
-    }
+    const payload: SectionCustomizationData = {
+      ...cmsRef.current.sectionCustomizations[sectionId],
+      ...stripUndefined(data as Record<string, unknown>),
+      id: sectionId,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextMap = { ...cmsRef.current.sectionCustomizations, [sectionId]: payload };
+    setSectionCustomizations(nextMap);
+    await persistCmsSnapshot({ sectionCustomizations: nextMap });
   };
 
   const resetSectionCustomization = async (sectionId: PortfolioSectionKey) => {
-    try {
-      setSectionCustomizations((prev) => {
-        const next = { ...prev };
-        delete next[sectionId];
-        return next;
-      });
-      await deleteDoc(doc(db, 'sectionCustomizations', sectionId));
-    } catch (error) {
-      handleFirestoreError(
-        error,
-        OperationType.DELETE,
-        `sectionCustomizations/${sectionId}`
-      );
-    }
+    const nextMap = { ...cmsRef.current.sectionCustomizations };
+    delete nextMap[sectionId];
+    setSectionCustomizations(nextMap);
+    await persistCmsSnapshot({ sectionCustomizations: nextMap });
   };
 
   // Education CRUD
   const addEducation = async (data: Omit<EducationData, 'id'>) => {
-    try {
-      const newRef = doc(collection(db, 'education'));
-      await setDoc(newRef, { ...data, createdAt: new Date() });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'education');
-    }
+    const item: EducationData = {
+      ...data,
+      id: generateId('edu'),
+      createdAt: new Date().toISOString(),
+    };
+    const next = sortByOrder([...cmsRef.current.education, item]);
+    setEducation(next);
+    await persistCmsSnapshot({ education: next });
   };
   const updateEducation = async (id: string, data: Partial<EducationData>) => {
-    try {
-      await updateDoc(doc(db, 'education', id), data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `education/${id}`);
-    }
+    const next = sortByOrder(
+      cmsRef.current.education.map((item) => (item.id === id ? { ...item, ...data } : item))
+    );
+    setEducation(next);
+    await persistCmsSnapshot({ education: next });
   };
   const deleteEducation = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'education', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `education/${id}`);
-    }
+    const next = cmsRef.current.education.filter((item) => item.id !== id);
+    setEducation(next);
+    await persistCmsSnapshot({ education: next });
   };
 
   // Skill CRUD
   const addSkill = async (data: Omit<SkillData, 'id'>) => {
-    try {
-      const newRef = doc(collection(db, 'skills'));
-      await setDoc(newRef, data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'skills');
-    }
+    const item: SkillData = { ...data, id: generateId('skill') };
+    const next = sortByOrder([...cmsRef.current.skills, item]);
+    setSkills(next);
+    await persistCmsSnapshot({ skills: next });
   };
   const updateSkill = async (id: string, data: Partial<SkillData>) => {
-    try {
-      await updateDoc(doc(db, 'skills', id), data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `skills/${id}`);
-    }
+    const next = sortByOrder(
+      cmsRef.current.skills.map((item) => (item.id === id ? { ...item, ...data } : item))
+    );
+    setSkills(next);
+    await persistCmsSnapshot({ skills: next });
   };
   const deleteSkill = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'skills', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `skills/${id}`);
-    }
+    const next = cmsRef.current.skills.filter((item) => item.id !== id);
+    setSkills(next);
+    await persistCmsSnapshot({ skills: next });
   };
 
   // Project CRUD
   const addProject = async (data: ProjectData) => {
-    try {
-      await setDoc(doc(db, 'projects', data.slug), { ...data, createdAt: new Date() });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `projects/${data.slug}`);
-    }
+    const item: ProjectData = {
+      ...data,
+      id: data.id || data.slug,
+      createdAt: new Date().toISOString(),
+    };
+    const next = sortByOrder([
+      ...cmsRef.current.projects.filter((p) => p.slug !== data.slug),
+      item,
+    ]);
+    setProjects(next);
+    await persistCmsSnapshot({ projects: next });
   };
   const updateProject = async (slug: string, data: Partial<ProjectData>) => {
-    try {
-      await updateDoc(doc(db, 'projects', slug), data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `projects/${slug}`);
-    }
+    const next = sortByOrder(
+      cmsRef.current.projects.map((item) => (item.slug === slug ? { ...item, ...data } : item))
+    );
+    setProjects(next);
+    await persistCmsSnapshot({ projects: next });
   };
   const deleteProject = async (slug: string) => {
-    try {
-      await deleteDoc(doc(db, 'projects', slug));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `projects/${slug}`);
-    }
+    const next = cmsRef.current.projects.filter((item) => item.slug !== slug);
+    setProjects(next);
+    await persistCmsSnapshot({ projects: next });
   };
 
   // Research CRUD
   const addResearch = async (data: Omit<ResearchData, 'id'>) => {
-    try {
-      const newRef = doc(collection(db, 'research'));
-      await setDoc(newRef, { ...data, createdAt: new Date() });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'research');
-    }
+    const item: ResearchData = {
+      ...data,
+      id: generateId('res'),
+      createdAt: new Date().toISOString(),
+    };
+    const next = sortByOrder([...cmsRef.current.research, item]);
+    setResearch(next);
+    await persistCmsSnapshot({ research: next });
   };
   const updateResearch = async (id: string, data: Partial<ResearchData>) => {
-    try {
-      await updateDoc(doc(db, 'research', id), data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `research/${id}`);
-    }
+    const next = sortByOrder(
+      cmsRef.current.research.map((item) => (item.id === id ? { ...item, ...data } : item))
+    );
+    setResearch(next);
+    await persistCmsSnapshot({ research: next });
   };
   const deleteResearch = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'research', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `research/${id}`);
-    }
+    const next = cmsRef.current.research.filter((item) => item.id !== id);
+    setResearch(next);
+    await persistCmsSnapshot({ research: next });
   };
 
   // Experience CRUD
   const addExperience = async (data: Omit<ExperienceData, 'id'>) => {
-    try {
-      const newRef = doc(collection(db, 'experience'));
-      await setDoc(newRef, data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'experience');
-    }
+    const item: ExperienceData = { ...data, id: generateId('exp') };
+    const next = sortByOrder([...cmsRef.current.experience, item]);
+    setExperience(next);
+    await persistCmsSnapshot({ experience: next });
   };
   const updateExperience = async (id: string, data: Partial<ExperienceData>) => {
-    try {
-      await updateDoc(doc(db, 'experience', id), data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `experience/${id}`);
-    }
+    const next = sortByOrder(
+      cmsRef.current.experience.map((item) => (item.id === id ? { ...item, ...data } : item))
+    );
+    setExperience(next);
+    await persistCmsSnapshot({ experience: next });
   };
   const deleteExperience = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'experience', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `experience/${id}`);
-    }
+    const next = cmsRef.current.experience.filter((item) => item.id !== id);
+    setExperience(next);
+    await persistCmsSnapshot({ experience: next });
   };
 
   // Certificate CRUD
   const addCertificate = async (data: Omit<CertificateData, 'id'>) => {
-    try {
-      const newRef = doc(collection(db, 'certificates'));
-      await setDoc(newRef, data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'certificates');
-    }
+    const item: CertificateData = { ...data, id: generateId('cert') };
+    const next = sortByOrder([...cmsRef.current.certificates, item]);
+    setCertificates(next);
+    await persistCmsSnapshot({ certificates: next });
   };
   const updateCertificate = async (id: string, data: Partial<CertificateData>) => {
-    try {
-      await updateDoc(doc(db, 'certificates', id), data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `certificates/${id}`);
-    }
+    const next = sortByOrder(
+      cmsRef.current.certificates.map((item) => (item.id === id ? { ...item, ...data } : item))
+    );
+    setCertificates(next);
+    await persistCmsSnapshot({ certificates: next });
   };
   const deleteCertificate = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'certificates', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `certificates/${id}`);
-    }
+    const next = cmsRef.current.certificates.filter((item) => item.id !== id);
+    setCertificates(next);
+    await persistCmsSnapshot({ certificates: next });
   };
 
   // Achievement CRUD
   const addAchievement = async (data: Omit<AchievementData, 'id'>) => {
-    try {
-      const newRef = doc(collection(db, 'achievements'));
-      await setDoc(newRef, data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'achievements');
-    }
+    const item: AchievementData = { ...data, id: generateId('ach') };
+    const next = sortByOrder([...cmsRef.current.achievements, item]);
+    setAchievements(next);
+    await persistCmsSnapshot({ achievements: next });
   };
   const updateAchievement = async (id: string, data: Partial<AchievementData>) => {
-    try {
-      await updateDoc(doc(db, 'achievements', id), data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `achievements/${id}`);
-    }
+    const next = sortByOrder(
+      cmsRef.current.achievements.map((item) => (item.id === id ? { ...item, ...data } : item))
+    );
+    setAchievements(next);
+    await persistCmsSnapshot({ achievements: next });
   };
   const deleteAchievement = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'achievements', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `achievements/${id}`);
-    }
+    const next = cmsRef.current.achievements.filter((item) => item.id !== id);
+    setAchievements(next);
+    await persistCmsSnapshot({ achievements: next });
   };
 
   // Service CRUD
   const addService = async (data: Omit<ServiceData, 'id'>) => {
-    try {
-      const newRef = doc(collection(db, 'services'));
-      await setDoc(newRef, data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'services');
-    }
+    const item: ServiceData = { ...data, id: generateId('svc') };
+    const next = sortByOrder([...cmsRef.current.services, item]);
+    setServices(next);
+    await persistCmsSnapshot({ services: next });
   };
   const updateService = async (id: string, data: Partial<ServiceData>) => {
-    try {
-      await updateDoc(doc(db, 'services', id), data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `services/${id}`);
-    }
+    const next = sortByOrder(
+      cmsRef.current.services.map((item) => (item.id === id ? { ...item, ...data } : item))
+    );
+    setServices(next);
+    await persistCmsSnapshot({ services: next });
   };
   const deleteService = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'services', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `services/${id}`);
-    }
+    const next = cmsRef.current.services.filter((item) => item.id !== id);
+    setServices(next);
+    await persistCmsSnapshot({ services: next });
   };
 
   // Social Link CRUD
   const addSocialLink = async (data: Omit<SocialLinkData, 'id'>) => {
-    try {
-      const newRef = doc(collection(db, 'socialLinks'));
-      await setDoc(newRef, data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'socialLinks');
-    }
+    const item: SocialLinkData = { ...data, id: generateId('soc') };
+    const next = sortByOrder([...cmsRef.current.socialLinks, item]);
+    setSocialLinks(next);
+    await persistCmsSnapshot({ socialLinks: next });
   };
   const updateSocialLink = async (id: string, data: Partial<SocialLinkData>) => {
-    try {
-      await updateDoc(doc(db, 'socialLinks', id), data);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `socialLinks/${id}`);
-    }
+    const next = sortByOrder(
+      cmsRef.current.socialLinks.map((item) => (item.id === id ? { ...item, ...data } : item))
+    );
+    setSocialLinks(next);
+    await persistCmsSnapshot({ socialLinks: next });
   };
   const deleteSocialLink = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'socialLinks', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `socialLinks/${id}`);
-    }
+    const next = cmsRef.current.socialLinks.filter((item) => item.id !== id);
+    setSocialLinks(next);
+    await persistCmsSnapshot({ socialLinks: next });
   };
 
-  // Message Actions
-  const sendMessage = async (data: Omit<MessageData, 'id' | 'createdAt' | 'read' | 'archived'>) => {
-    try {
-      await addDoc(collection(db, 'messages'), {
-        name: data.name.trim(),
-        email: data.email.trim(),
-        subject: (data.subject || '').trim(),
-        message: data.message.trim(),
-        read: false,
-        archived: false,
-        createdAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'messages');
+  // Message Actions (Public submission is persisted & emailed via POST /api/contact)
+  const sendMessage = async (
+    data: Omit<MessageData, 'id' | 'createdAt' | 'read' | 'archived'>
+  ) => {
+    const res = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || out.ok === false) {
+      throw new Error(out.error || `Message submission failed (${res.status}).`);
     }
   };
 
   const updateMessageStatus = async (id: string, read: boolean, archived: boolean) => {
-    try {
-      await updateDoc(doc(db, 'messages', id), { read, archived });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `messages/${id}`);
-    }
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read, archived } : m)));
+    const result = await postAdminStoreAction<{ messages?: MessageData[] }>('messages.update', {
+      id,
+      read,
+      archived,
+    });
+    if (Array.isArray(result.messages)) setMessages(result.messages);
   };
 
   const deleteMessage = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'messages', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `messages/${id}`);
-    }
+    setMessages((prev) => prev.filter((m) => m.id !== id));
+    const result = await postAdminStoreAction<{ messages?: MessageData[] }>('messages.delete', {
+      id,
+    });
+    if (Array.isArray(result.messages)) setMessages(result.messages);
   };
 
-  // LinkedIn & ResearchGate Sync Actions (Admin Only)
-  const stripUndefined = (obj: Record<string, unknown>) =>
-    Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
-
+  // LinkedIn & ResearchGate Sync Actions (Admin Only, stored in private Vercel Blob)
   const updateSyncSettings = async (data: Partial<SyncSettingsData>) => {
-    try {
-      await setDoc(
-        doc(db, 'syncSettings', 'main'),
-        stripUndefined({
-          enabled: true,
-          linkedinUrl: '',
-          researchgateUrl: '',
-          orcidId: '',
-          authorQuery: '',
-          notificationEmail: 'aiub58muhib@gmail.com',
-          schedule: 'daily',
-          requireEmailConfirmation: true,
-          ...(syncSettings || {}),
-          ...data,
-          updatedAt: serverTimestamp(),
-        }),
-        { merge: true }
-      );
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, 'syncSettings/main');
+    const clean = stripUndefined({
+      ...(syncSettings || {}),
+      ...data,
+    } as Record<string, unknown>);
+    const result = await postAdminStoreAction<{ syncSettings?: SyncSettingsData }>(
+      'syncSettings.save',
+      { data: clean }
+    );
+    if (result.syncSettings) {
+      setSyncSettings(result.syncSettings);
+    } else {
+      setSyncSettings(clean as unknown as SyncSettingsData);
     }
   };
 
   const addSyncProposal = async (data: Omit<SyncProposalData, 'id'>): Promise<string> => {
-    try {
-      const ref = await addDoc(
-        collection(db, 'syncProposals'),
-        stripUndefined({
-          ...data,
-          createdAt: serverTimestamp(),
-        })
-      );
-      return ref.id;
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'syncProposals');
-      throw error;
+    const clean = stripUndefined({
+      ...data,
+      createdAt: new Date().toISOString(),
+    } as Record<string, unknown>);
+    const result = await postAdminStoreAction<{
+      id: string;
+      syncProposals?: SyncProposalData[];
+    }>('syncProposals.add', { data: clean });
+    if (Array.isArray(result.syncProposals)) {
+      setSyncProposals(result.syncProposals);
     }
+    return result.id;
   };
 
   const updateSyncProposal = async (id: string, data: Partial<SyncProposalData>) => {
-    try {
-      await updateDoc(doc(db, 'syncProposals', id), stripUndefined(data as Record<string, unknown>));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `syncProposals/${id}`);
+    const clean = stripUndefined(data as Record<string, unknown>);
+    setSyncProposals((prev) => prev.map((p) => (p.id === id ? { ...p, ...clean } : p)));
+    const result = await postAdminStoreAction<{ syncProposals?: SyncProposalData[] }>(
+      'syncProposals.update',
+      { id, data: clean }
+    );
+    if (Array.isArray(result.syncProposals)) {
+      setSyncProposals(result.syncProposals);
     }
   };
 
   const deleteSyncProposal = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'syncProposals', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `syncProposals/${id}`);
+    setSyncProposals((prev) => prev.filter((p) => p.id !== id));
+    const result = await postAdminStoreAction<{ syncProposals?: SyncProposalData[] }>(
+      'syncProposals.delete',
+      { id }
+    );
+    if (Array.isArray(result.syncProposals)) {
+      setSyncProposals(result.syncProposals);
     }
   };
 
   const deleteViewerEvent = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'portfolioViewers', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `portfolioViewers/${id}`);
+    setViewers((prev) => prev.filter((v) => v.id !== id));
+    const result = await postAdminStoreAction<{ viewers?: ViewerEventData[] }>('viewers.delete', {
+      id,
+    });
+    if (Array.isArray(result.viewers)) {
+      setViewers(result.viewers);
     }
+  };
+
+  const clearAllViewers = async () => {
+    setViewers([]);
+    await postAdminStoreAction('viewers.clear');
   };
 
   const applySyncProposal = async (proposal: SyncProposalData) => {
@@ -826,7 +804,10 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           current: Boolean(payload.current),
           description: String(payload.description || ''),
           skillsGained: Array.isArray(payload.skillsGained) ? payload.skillsGained.map(String) : [],
-          order: typeof payload.order === 'number' ? payload.order : experience.length + 1,
+          order:
+            typeof payload.order === 'number'
+              ? payload.order
+              : cmsRef.current.experience.length + 1,
           published: true,
         });
         break;
@@ -840,7 +821,10 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           current: Boolean(payload.current),
           description: String(payload.description || ''),
           achievements: Array.isArray(payload.achievements) ? payload.achievements.map(String) : [],
-          order: typeof payload.order === 'number' ? payload.order : education.length + 1,
+          order:
+            typeof payload.order === 'number'
+              ? payload.order
+              : cmsRef.current.education.length + 1,
           published: true,
         });
         break;
@@ -851,7 +835,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           description: String(payload.description || ''),
           icon: String(payload.icon || 'Cpu'),
           proficiencyLabel: String(payload.proficiencyLabel || 'Proficient'),
-          order: typeof payload.order === 'number' ? payload.order : skills.length + 1,
+          order:
+            typeof payload.order === 'number' ? payload.order : cmsRef.current.skills.length + 1,
           published: true,
         });
         break;
@@ -860,14 +845,15 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           title: String(payload.title || proposal.title),
           abstract: String(payload.abstract || ''),
           researchArea: String(payload.researchArea || 'Electrical & Electronic Engineering'),
-          authors: String(payload.authors || profile?.fullName || 'Muhib Ibn Shams'),
+          authors: String(payload.authors || cmsRef.current.profile?.fullName || 'Muhib Ibn Shams'),
           journalOrConference: String(payload.journalOrConference || 'Publication'),
           publicationDate: String(payload.publicationDate || ''),
           doi: payload.doi ? String(payload.doi) : '',
           pdfUrl: payload.pdfUrl ? String(payload.pdfUrl) : '',
           externalUrl: payload.externalUrl ? String(payload.externalUrl) : proposal.sourceUrl || '',
           published: true,
-          order: typeof payload.order === 'number' ? payload.order : research.length + 1,
+          order:
+            typeof payload.order === 'number' ? payload.order : cmsRef.current.research.length + 1,
         });
         break;
       case 'certificates':
@@ -878,7 +864,10 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           certificateImage: String(payload.certificateImage || ''),
           verificationUrl: payload.verificationUrl ? String(payload.verificationUrl) : '',
           description: String(payload.description || ''),
-          order: typeof payload.order === 'number' ? payload.order : certificates.length + 1,
+          order:
+            typeof payload.order === 'number'
+              ? payload.order
+              : cmsRef.current.certificates.length + 1,
           published: true,
         });
         break;
@@ -889,7 +878,10 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           date: String(payload.date || ''),
           description: String(payload.description || ''),
           badgeImage: payload.badgeImage ? String(payload.badgeImage) : '',
-          order: typeof payload.order === 'number' ? payload.order : achievements.length + 1,
+          order:
+            typeof payload.order === 'number'
+              ? payload.order
+              : cmsRef.current.achievements.length + 1,
           published: true,
         });
         break;
@@ -905,13 +897,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           shortDescription: String(payload.shortDescription || ''),
           fullDescription: String(payload.fullDescription || ''),
           coverImage: String(payload.coverImage || ''),
-          galleryImages: Array.isArray(payload.galleryImages) ? payload.galleryImages.map(String) : [],
+          galleryImages: Array.isArray(payload.galleryImages)
+            ? payload.galleryImages.map(String)
+            : [],
           category: String(payload.category || 'Engineering'),
           technologies: Array.isArray(payload.technologies) ? payload.technologies.map(String) : [],
           hardwareComponents: Array.isArray(payload.hardwareComponents)
             ? payload.hardwareComponents.map(String)
             : [],
-          softwareTools: Array.isArray(payload.softwareTools) ? payload.softwareTools.map(String) : [],
+          softwareTools: Array.isArray(payload.softwareTools)
+            ? payload.softwareTools.map(String)
+            : [],
           objectives: String(payload.objectives || ''),
           implementationDetails: String(payload.implementationDetails || ''),
           results: String(payload.results || ''),
@@ -919,7 +915,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           githubUrl: payload.githubUrl ? String(payload.githubUrl) : '',
           featured: false,
           published: true,
-          order: typeof payload.order === 'number' ? payload.order : projects.length + 1,
+          order:
+            typeof payload.order === 'number' ? payload.order : cmsRef.current.projects.length + 1,
         });
         break;
       }
@@ -943,6 +940,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         isAdmin,
         authReady,
         loading,
+        storageMode,
+        refreshingAdmin,
         profile,
         hero,
         education,
@@ -964,6 +963,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         loginAdmin,
         logoutAdmin,
         seedDataNow,
+        refreshAdminStore,
         updateProfile,
         updateHero,
         updateResume,
@@ -1006,6 +1006,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         deleteSyncProposal,
         applySyncProposal,
         deleteViewerEvent,
+        clearAllViewers,
       }}
     >
       {children}

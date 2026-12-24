@@ -21,6 +21,7 @@ export default function handler(_req: any, res: any) {
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     emailConfigured: emailProvider !== 'none',
     emailProvider,
+    blobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim()),
     timestamp: new Date().toISOString(),
   });
 }
