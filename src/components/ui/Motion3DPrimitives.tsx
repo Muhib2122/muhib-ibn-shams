@@ -189,14 +189,13 @@ export function Stagger3DItem({ children, className = '' }: Stagger3DItemProps) 
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24, rotateX: 8, scale: 0.975 }}
-      whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-      viewport={{ once: true, amount: 'some' }}
+      initial={{ opacity: 0, y: 18, rotateX: 5, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
       transition={{
         type: 'spring',
-        stiffness: 185,
-        damping: 25,
-        mass: 0.75,
+        stiffness: 200,
+        damping: 26,
+        mass: 0.72,
       }}
       style={{ transformStyle: 'preserve-3d' }}
       className={className}

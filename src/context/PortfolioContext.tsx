@@ -819,7 +819,13 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       setEducation(next.education);
     }
     if (Array.isArray(raw.skills)) {
-      const cleanedSkills = sanitizeAndDedupeSkills(raw.skills as SkillData[]);
+      const eventSeed = initialSkills.filter((s) =>
+        dedupeKey(s.name).includes('event coordination')
+      );
+      const cleanedSkills = sanitizeAndDedupeSkills([
+        ...(raw.skills as SkillData[]),
+        ...eventSeed,
+      ]);
       next.skills = cleanedSkills.length > 0 ? cleanedSkills : initialSkills;
       setSkills(next.skills);
     }

@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Play,
   Pause,
@@ -53,7 +54,7 @@ function readActiveDocumentTheme(fallback: ThemeMode): ThemeMode {
   return fallback;
 }
 
-export default function EngineeringStudioCanvas({
+function EngineeringStudioStage({
   activeModel,
   onSelectModel,
   autoShuffle,
@@ -205,7 +206,7 @@ export default function EngineeringStudioCanvas({
     <div
       className={
         inspectMode
-          ? 'fixed inset-0 z-[55] w-screen h-screen select-none'
+          ? 'fixed inset-0 z-[9999] w-screen h-screen select-none'
           : `relative w-full ${heightClass} rounded-[28px] overflow-hidden border shadow-2xl select-none`
       }
       style={{
@@ -525,4 +526,22 @@ export default function EngineeringStudioCanvas({
       </div>
     </div>
   );
+}
+
+export default function EngineeringStudioCanvas(props: EngineeringStudioCanvasProps) {
+  const heightClass = props.heightClass || 'h-[360px] sm:h-[430px] lg:h-[465px]';
+
+  if (props.inspectMode && typeof document !== 'undefined') {
+    return (
+      <>
+        <div
+          className={`w-full ${heightClass} rounded-[28px] border border-[var(--app-border)] bg-[var(--app-surface-muted)]`}
+          aria-hidden="true"
+        />
+        {createPortal(<EngineeringStudioStage key="fullscreen" {...props} />, document.body)}
+      </>
+    );
+  }
+
+  return <EngineeringStudioStage key="inline" {...props} />;
 }
