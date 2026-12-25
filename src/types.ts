@@ -198,7 +198,8 @@ export type SyncTargetSection =
   | 'research'
   | 'certificates'
   | 'achievements'
-  | 'projects';
+  | 'projects'
+  | 'highlights';
 
 export type SyncProposalStatus = 'pending' | 'approved' | 'rejected' | 'applied';
 
@@ -331,8 +332,38 @@ export type PortfolioSectionKey =
   | 'research'
   | 'experience'
   | 'achievements'
+  | 'highlights'
   | 'contact'
   | 'user-panel';
+
+export type HighlightCategory =
+  | 'LinkedIn Post'
+  | 'Research Highlight'
+  | 'Credential Highlight'
+  | 'Engineering Build'
+  | 'Leadership & Event';
+
+export interface HighlightData {
+  id?: string;
+  title: string;
+  summary: string;
+  postText: string;
+  category: HighlightCategory;
+  sourceLabel: string;
+  sourceUrl?: string;
+  mediaImage?: string;
+  publishedDate: string;
+  impressions?: string;
+  reactions?: number;
+  comments?: number;
+  reposts?: number;
+  tags: string[];
+  pinned: boolean;
+  featured: boolean;
+  published: boolean;
+  order: number;
+  createdAt?: any;
+}
 
 export type ExcelFontFamily =
   | 'inherit'

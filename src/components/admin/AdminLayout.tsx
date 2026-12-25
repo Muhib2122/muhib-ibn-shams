@@ -36,6 +36,7 @@ import {
   Table2,
   RefreshCw,
   Eye,
+  Flame,
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { useChatbotContextSync } from '../../services/chatbotSyncService';
@@ -84,6 +85,7 @@ export default function AdminLayout() {
     { label: 'Experience', path: '/admin/experience', icon: Briefcase },
     { label: 'Certificates', path: '/admin/certificates', icon: Award },
     { label: 'Achievements', path: '/admin/achievements', icon: Trophy },
+    { label: 'Highlights & Posts', path: '/admin/highlights', icon: Flame },
     { label: 'Services Offered', path: '/admin/services', icon: Wrench },
     { label: 'Resume & Live CV', path: '/admin/resume', icon: FileText },
     { label: 'LinkedIn & RG Sync', path: '/admin/sync', icon: RefreshCw, badge: pendingSyncCount },

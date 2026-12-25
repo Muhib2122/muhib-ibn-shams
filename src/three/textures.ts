@@ -154,33 +154,34 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   copperWinding.repeat.set(2, 3);
   copperWinding.anisotropy = maxAnisotropy;
 
-  // 5. Soft Radial Contact Shadow Texture
+  // 5. Soft Warm Umber Contact Shadow Texture
   const [shadowCanvas, shCtx] = makeCanvas(256, 256);
   const shGrad = shCtx.createRadialGradient(128, 128, 8, 128, 128, 124);
-  shGrad.addColorStop(0, 'rgba(2, 6, 23, 0.78)');
-  shGrad.addColorStop(0.45, 'rgba(2, 6, 23, 0.36)');
-  shGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+  shGrad.addColorStop(0, 'rgba(42, 28, 18, 0.52)');
+  shGrad.addColorStop(0.48, 'rgba(42, 28, 18, 0.22)');
+  shGrad.addColorStop(1, 'rgba(42, 28, 18, 0)');
   shCtx.fillStyle = shGrad;
   shCtx.fillRect(0, 0, 256, 256);
   const radialShadow = new THREE.CanvasTexture(shadowCanvas);
 
-  // 6. Subtle Technical Calibration Studio Turntable Grid
+  // 6. Subtle Architectural Drafting Turntable Calibration Ring (Warm Bronze — Zero Neon AI Grid)
   const [gridCanvas, gCtx] = makeCanvas(512, 512);
   gCtx.clearRect(0, 0, 512, 512);
-  gCtx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
-  gCtx.lineWidth = 1.5;
-  [80, 140, 200, 246].forEach((r) => {
+  gCtx.strokeStyle = 'rgba(166, 122, 91, 0.14)';
+  gCtx.lineWidth = 1.25;
+  [92, 162, 228].forEach((r) => {
     gCtx.beginPath();
     gCtx.arc(256, 256, r, 0, Math.PI * 2);
     gCtx.stroke();
   });
-  gCtx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
+  gCtx.strokeStyle = 'rgba(166, 122, 91, 0.08)';
   gCtx.lineWidth = 1;
-  for (let a = 0; a < 12; a++) {
-    const rad = (a * Math.PI) / 6;
+  for (let a = 0; a < 24; a++) {
+    const rad = (a * Math.PI) / 12;
+    const inner = a % 2 === 0 ? 156 : 218;
     gCtx.beginPath();
-    gCtx.moveTo(256 + Math.cos(rad) * 40, 256 + Math.sin(rad) * 40);
-    gCtx.lineTo(256 + Math.cos(rad) * 246, 256 + Math.sin(rad) * 246);
+    gCtx.moveTo(256 + Math.cos(rad) * inner, 256 + Math.sin(rad) * inner);
+    gCtx.lineTo(256 + Math.cos(rad) * 234, 256 + Math.sin(rad) * 234);
     gCtx.stroke();
   }
   const studioGrid = new THREE.CanvasTexture(gridCanvas);

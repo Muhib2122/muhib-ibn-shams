@@ -101,6 +101,18 @@ export default function EngineeringStudioCanvas({
     managerRef.current?.setInspectMode(inspectMode);
   }, [inspectMode]);
 
+  // Smooth scroll-linked 3D camera arc choreography
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const maxScroll = Math.max(doc.scrollHeight - window.innerHeight, 1);
+      managerRef.current?.setScrollProgress(window.scrollY / maxScroll);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   // Automatic randomized non-repeating background shuffle through all 24 realistic engineering models
   useEffect(() => {
     if (!autoShuffle) return;
@@ -175,15 +187,15 @@ export default function EngineeringStudioCanvas({
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
             className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-4xl rounded-3xl border shadow-2xl p-4 sm:p-5 pointer-events-auto ${
               isDay
-                ? 'bg-white/97 border-slate-300 text-slate-900'
+                ? 'bg-[#fffbf6]/97 border-[#dfd0c0] text-[#2b241f]'
                 : themeMode === 'black'
-                ? 'bg-black/96 border-zinc-800 text-white'
-                : 'bg-gray-950/96 border-gray-800 text-white'
+                ? 'bg-[#151210]/96 border-[#38302a] text-[#faf2e8]'
+                : 'bg-[#211c19]/96 border-[#3d342e] text-[#faf2e8]'
             }`}
           >
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-gray-800/40">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--app-border)]">
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-blue-500">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--accent-primary)]">
                   Interactive 3D Engineering Stage
                 </div>
                 <div className="text-sm sm:text-base font-bold">
@@ -195,8 +207,8 @@ export default function EngineeringStudioCanvas({
                 onClick={() => setGalleryOpen(false)}
                 className={`p-1.5 rounded-lg border transition-colors ${
                   isDay
-                    ? 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
-                    : 'bg-gray-900 hover:bg-gray-800 border-gray-800 text-gray-300'
+                    ? 'bg-[#f4ebe1] hover:bg-[#e8dccf] border-[#dfd0c0] text-[#564c44]'
+                    : 'bg-[#2a231f] hover:bg-[#362d28] border-[#3d342e] text-[#d5c9bc]'
                 }`}
                 aria-label="Close 24-Scene Drawer"
               >
@@ -215,10 +227,10 @@ export default function EngineeringStudioCanvas({
                     onClick={() => setGalleryCategory(cat)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition-colors ${
                       selected
-                        ? 'bg-blue-600 text-white keep-white'
+                        ? 'peaceful-btn-primary keep-white'
                         : isDay
-                        ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        : 'bg-gray-900 text-gray-400 hover:text-white border border-gray-800'
+                        ? 'bg-[#f4ebe1] text-[#564c44] hover:bg-[#eadfd3]'
+                        : 'bg-[#2a231f] text-[#cfc4b8] hover:text-[#faf2e8] border border-[#3d342e]'
                     }`}
                   >
                     {cat}
@@ -241,14 +253,14 @@ export default function EngineeringStudioCanvas({
                     }}
                     className={`text-left p-2.5 rounded-xl border transition-all ${
                       isSelected
-                        ? 'border-blue-500 bg-blue-600/15 ring-1 ring-blue-500/40'
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent-border)]'
                         : isDay
-                        ? 'bg-slate-50 border-slate-200 hover:border-blue-400'
-                        : 'bg-gray-900/85 border-gray-800 hover:border-blue-500/50'
+                        ? 'bg-[#fbf5ee] border-[#e2d4c5] hover:border-[var(--accent-primary)]'
+                        : 'bg-[#26201c]/90 border-[#38302a] hover:border-[var(--accent-primary)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-[10px] font-mono text-gray-400">
+                      <span className="text-[10px] font-mono text-[var(--app-muted)]">
                         #{String(idx + 1).padStart(2, '0')} · {model.tag}
                       </span>
                       <span
@@ -258,7 +270,7 @@ export default function EngineeringStudioCanvas({
                     </div>
                     <div
                       className={`text-xs font-semibold truncate mt-1 ${
-                        isDay ? 'text-slate-900' : 'text-white'
+                        isDay ? 'text-[#2b241f]' : 'text-[#faf2e8]'
                       }`}
                     >
                       {model.label}
@@ -271,16 +283,16 @@ export default function EngineeringStudioCanvas({
         )}
       </AnimatePresence>
 
-      {/* Compact Collapsible Bottom-Center 3D Dock (<= 15% viewport footprint, solid rgba, no backdrop-filter) */}
+      {/* Compact Collapsible Bottom-Center 3D Dock */}
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-auto max-w-[96vw]">
         {dockCollapsed ? (
           <button
             type="button"
             onClick={() => setDockCollapsed(false)}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl border text-xs font-mono shadow-2xl transition-colors ${
+            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl border text-xs font-mono shadow-xl transition-colors ${
               isDay
-                ? 'bg-white/95 border-slate-300 text-slate-800 hover:border-blue-500'
-                : 'bg-gray-950/95 border-gray-800 text-gray-200 hover:border-blue-500/60'
+                ? 'bg-[#fffbf6]/95 border-[#dfd0c0] text-[#2b241f] hover:border-[var(--accent-primary)]'
+                : 'bg-[#211c19]/95 border-[#3d342e] text-[#faf2e8] hover:border-[var(--accent-primary)]'
             }`}
           >
             <span
@@ -290,7 +302,7 @@ export default function EngineeringStudioCanvas({
             <span>
               3D ({currentIdx + 1}/{ENGINEERING_MODELS.length}): {currentMeta.label}
             </span>
-            <ChevronUp className="w-3.5 h-3.5 text-gray-400" />
+            <ChevronUp className="w-3.5 h-3.5 text-[var(--app-muted)]" />
           </button>
         ) : (
           <div
@@ -305,8 +317,8 @@ export default function EngineeringStudioCanvas({
               onClick={() => handleStep(-1)}
               className={`p-1.5 rounded-lg border transition-colors ${
                 isDay
-                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
-                  : 'bg-gray-900 hover:bg-gray-800 text-gray-300 hover:text-white border-gray-800'
+                  ? 'bg-[#f4ebe1] hover:bg-[#eadfd3] text-[#564c44] border-[#dfd0c0]'
+                  : 'bg-[#2a231f] hover:bg-[#362d28] text-[#d5c9bc] hover:text-[#faf2e8] border-[#3d342e]'
               }`}
               title="Previous 3D Model"
             >
@@ -316,15 +328,15 @@ export default function EngineeringStudioCanvas({
             <button
               type="button"
               onClick={() => setGalleryOpen((v) => !v)}
-              className="min-w-[130px] sm:min-w-[175px] text-center px-1.5 py-0.5 rounded-lg hover:bg-blue-500/10 transition-colors"
+              className="min-w-[130px] sm:min-w-[175px] text-center px-1.5 py-0.5 rounded-lg hover:bg-[var(--accent-soft)] transition-colors"
               title="Click to browse all 24 animated 3D models"
             >
-              <div className="text-[10px] font-mono tracking-wider text-blue-500 uppercase leading-none">
+              <div className="text-[10px] font-mono tracking-wider text-[var(--accent-primary)] uppercase leading-none">
                 {currentMeta.tag} • {currentIdx + 1}/{ENGINEERING_MODELS.length}
               </div>
               <div
                 className={`text-xs sm:text-sm font-semibold truncate mt-0.5 ${
-                  isDay ? 'text-slate-900' : 'text-white'
+                  isDay ? 'text-[#2b241f]' : 'text-[#faf2e8]'
                 }`}
               >
                 {currentMeta.label}
@@ -336,8 +348,8 @@ export default function EngineeringStudioCanvas({
               onClick={() => handleStep(1)}
               className={`p-1.5 rounded-lg border transition-colors ${
                 isDay
-                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
-                  : 'bg-gray-900 hover:bg-gray-800 text-gray-300 hover:text-white border-gray-800'
+                  ? 'bg-[#f4ebe1] hover:bg-[#eadfd3] text-[#564c44] border-[#dfd0c0]'
+                  : 'bg-[#2a231f] hover:bg-[#362d28] text-[#d5c9bc] hover:text-[#faf2e8] border-[#3d342e]'
               }`}
               title="Next 3D Model"
             >

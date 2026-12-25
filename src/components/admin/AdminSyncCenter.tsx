@@ -63,6 +63,7 @@ export default function AdminSyncCenter() {
     experience,
     certificates,
     achievements,
+    highlights,
     syncSettings,
     syncProposals,
     refreshingAdmin,
@@ -86,20 +87,20 @@ export default function AdminSyncCenter() {
   const [blobConfigured, setBlobConfigured] = useState<boolean | 'checking'>('checking');
   const [emailProvider, setEmailProvider] = useState<'resend' | 'smtp' | 'none' | 'checking'>('checking');
 
-  // Link & Quick Post sync helpers (all 7 sections supported)
+  // Link & Quick Post sync helpers (all 8 sections supported)
   const [linkUrl, setLinkUrl] = useState('');
   const [linkSection, setLinkSection] = useState<'auto' | SyncTargetSection>('auto');
   const [linkBusy, setLinkBusy] = useState(false);
   const [postTitle, setPostTitle] = useState('');
   const [postText, setPostText] = useState('');
   const [postSourceUrl, setPostSourceUrl] = useState('');
-  const [postSection, setPostSection] = useState<SyncTargetSection>('experience');
+  const [postSection, setPostSection] = useState<SyncTargetSection>('highlights');
   const [postBusy, setPostBusy] = useState(false);
 
   // Import helpers
   const [csvType, setCsvType] = useState<
-    'positions' | 'education' | 'skills' | 'certifications' | 'projects' | 'profile'
-  >('positions');
+    'positions' | 'education' | 'skills' | 'certifications' | 'projects' | 'profile' | 'shares'
+  >('shares');
   const [bibtexText, setBibtexText] = useState('');
   const [importing, setImporting] = useState(false);
   const csvInputRef = useRef<HTMLInputElement>(null);
@@ -232,6 +233,7 @@ export default function AdminSyncCenter() {
         experience,
         certificates,
         achievements,
+        highlights,
       });
 
       let savedCount = 0;
@@ -329,6 +331,7 @@ export default function AdminSyncCenter() {
         experience,
         certificates,
         achievements,
+        highlights,
       });
       let saveFailed = false;
       try {
@@ -457,6 +460,7 @@ export default function AdminSyncCenter() {
         experience,
         certificates,
         achievements,
+        highlights,
       });
 
       let addedCount = 0;
@@ -998,6 +1002,7 @@ export default function AdminSyncCenter() {
               className="px-3.5 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-sm text-white"
             >
               <option value="auto">Auto-detect section</option>
+              <option value="highlights">Highlights / LinkedIn Post</option>
               <option value="projects">Project</option>
               <option value="research">Research Paper</option>
               <option value="experience">Experience / Milestone</option>
@@ -1026,14 +1031,14 @@ export default function AdminSyncCenter() {
             <h2 className="text-lg font-bold text-white">Quick LinkedIn / ResearchGate Post Draft</h2>
           </div>
           <p className="text-xs text-gray-400 leading-relaxed">
-            Paste any post title &amp; text here to queue it into any portfolio section and get an instant confirmation email (editable before approving).
+            Paste any post title &amp; text here to queue it into Highlights or any portfolio section and get an instant confirmation email.
           </p>
           <input
             type="text"
             required
             value={postTitle}
             onChange={(e) => setPostTitle(e.target.value)}
-            placeholder="Post / Paper / Certificate / Achievement title"
+            placeholder="Post / Paper / Certificate / Highlight title"
             className="w-full px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm focus:outline-none"
           />
           <textarea
@@ -1056,6 +1061,7 @@ export default function AdminSyncCenter() {
               onChange={(e) => setPostSection(e.target.value as typeof postSection)}
               className="px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white"
             >
+              <option value="highlights">Highlights / LinkedIn Post</option>
               <option value="experience">Experience</option>
               <option value="projects">Project</option>
               <option value="research">Research</option>
@@ -1080,24 +1086,25 @@ export default function AdminSyncCenter() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="p-6 rounded-3xl bg-gray-900 border border-gray-800 space-y-4">
           <div className="flex items-center gap-2.5">
-            <Linkedin className="w-5 h-5 text-blue-400" />
+            <Linkedin className="w-5 h-5 text-[var(--accent-primary)]" />
             <h2 className="text-lg font-bold text-white">LinkedIn CSV Data Import</h2>
           </div>
           <p className="text-xs text-gray-400 leading-relaxed">
-            LinkedIn blocks automated scraping. Export your official LinkedIn data (Settings → Data Privacy → Get a copy of your data), upload a CSV below, and we&rsquo;ll queue items for email confirmation before updating your site & CV.
+            LinkedIn blocks automated scraping. Export your official LinkedIn data (Settings → Data Privacy → Get a copy of your data — choose Larger Data Archive for Shares.csv posts), upload a CSV below, and items will update cleanly without duplicates.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <select
               value={csvType}
               onChange={(e) => setCsvType(e.target.value as typeof csvType)}
-              className="px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-sm text-white focus:outline-none focus:border-blue-500"
+              className="px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-sm text-white focus:outline-none focus:border-[var(--accent-primary)]"
             >
+              <option value="shares">Shares.csv (LinkedIn Top Posts → Highlights)</option>
               <option value="positions">Positions.csv (Experience)</option>
               <option value="education">Education.csv (Education)</option>
               <option value="skills">Skills.csv (Skills)</option>
               <option value="certifications">Certifications.csv (Certificates)</option>
               <option value="projects">Projects.csv (Projects)</option>
-              <option value="profile">Profile.csv (Bio & Headline)</option>
+              <option value="profile">Profile.csv (Bio &amp; Headline)</option>
             </select>
 
             <input

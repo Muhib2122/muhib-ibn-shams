@@ -23,6 +23,7 @@ import {
   canonicalCertificateKeys,
   canonicalEducationKeys,
   canonicalExperienceKeys,
+  canonicalHighlightKeys,
   canonicalProjectKeys,
   canonicalSkillKey,
   decodeHtmlEntities,
@@ -41,6 +42,7 @@ import {
   ExperienceData,
   CertificateData,
   AchievementData,
+  HighlightData,
   ResumeData,
   ServiceData,
   MessageData,
@@ -62,6 +64,7 @@ import {
   initialExperience,
   initialCertificates,
   initialAchievements,
+  initialHighlights,
   initialResume,
   initialServices,
   initialSocialLinks,
@@ -78,6 +81,7 @@ interface CmsSnapshotShape {
   experience: ExperienceData[];
   certificates: CertificateData[];
   achievements: AchievementData[];
+  highlights: HighlightData[];
   resume: ResumeData | null;
   services: ServiceData[];
   socialLinks: SocialLinkData[];
@@ -101,6 +105,7 @@ interface PortfolioContextType {
   experience: ExperienceData[];
   certificates: CertificateData[];
   achievements: AchievementData[];
+  highlights: HighlightData[];
   resume: ResumeData | null;
   services: ServiceData[];
   messages: MessageData[];
@@ -152,6 +157,10 @@ interface PortfolioContextType {
   addAchievement: (data: Omit<AchievementData, 'id'>) => Promise<void>;
   updateAchievement: (id: string, data: Partial<AchievementData>) => Promise<void>;
   deleteAchievement: (id: string) => Promise<void>;
+
+  addHighlight: (data: Omit<HighlightData, 'id'>) => Promise<void>;
+  updateHighlight: (id: string, data: Partial<HighlightData>) => Promise<void>;
+  deleteHighlight: (id: string) => Promise<void>;
 
   addService: (data: Omit<ServiceData, 'id'>) => Promise<void>;
   updateService: (id: string, data: Partial<ServiceData>) => Promise<void>;
@@ -577,6 +586,52 @@ function sanitizeAndDedupeAchievements(list: AchievementData[], preferIncoming =
   return sortByOrder(out);
 }
 
+function sanitizeAndDedupeHighlights(list: HighlightData[], preferIncoming = false): HighlightData[] {
+  const seen = new Map<string, number>();
+  const out: HighlightData[] = [];
+  for (const raw of list) {
+    const cleanTitle = decodeHtmlEntities(raw.title || '');
+    if (!cleanTitle) continue;
+    const item: HighlightData = {
+      ...raw,
+      id: raw.id || `hl_${dedupeKey(cleanTitle).slice(0, 24) || out.length}`,
+      title: cleanTitle,
+      summary: decodeHtmlEntities(raw.summary || ''),
+      postText: decodeHtmlEntities(raw.postText || ''),
+      mediaImage: sanitizeImageUrl(raw.mediaImage),
+      tags: Array.isArray(raw.tags) ? raw.tags.map((t) => decodeHtmlEntities(String(t))).filter(Boolean) : [],
+    };
+    const keys = canonicalHighlightKeys(cleanTitle, raw.sourceUrl);
+    const existingIdx = keys.map((k) => seen.get(k)).find((i) => i !== undefined);
+    if (existingIdx !== undefined) {
+      const prev = out[existingIdx];
+      out[existingIdx] = {
+        ...prev,
+        ...(preferIncoming ? item : {}),
+        id: prev.id || item.id,
+        title: (preferIncoming ? item.title : prev.title) || prev.title,
+        summary:
+          (preferIncoming && item.summary ? item.summary : '') ||
+          (prev.summary.length >= item.summary.length ? prev.summary : item.summary),
+        postText:
+          (preferIncoming && item.postText ? item.postText : '') ||
+          (prev.postText.length >= item.postText.length ? prev.postText : item.postText),
+        mediaImage: (preferIncoming ? item.mediaImage : prev.mediaImage) || prev.mediaImage || item.mediaImage,
+        sourceUrl: (preferIncoming ? item.sourceUrl : prev.sourceUrl) || prev.sourceUrl || item.sourceUrl,
+        impressions: (preferIncoming ? item.impressions : prev.impressions) || prev.impressions || item.impressions,
+        reactions: preferIncoming ? (item.reactions ?? prev.reactions) : (prev.reactions ?? item.reactions),
+        comments: preferIncoming ? (item.comments ?? prev.comments) : (prev.comments ?? item.comments),
+        reposts: preferIncoming ? (item.reposts ?? prev.reposts) : (prev.reposts ?? item.reposts),
+      };
+      keys.forEach((k) => seen.set(k, existingIdx));
+    } else {
+      const idx = out.push(item) - 1;
+      keys.forEach((k) => seen.set(k, idx));
+    }
+  }
+  return sortByOrder(out);
+}
+
 function upsertSimple<T extends { order?: number }>(
   list: T[],
   getKey: (item: T) => string,
@@ -629,6 +684,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [experience, setExperience] = useState<ExperienceData[]>(initialExperience);
   const [certificates, setCertificates] = useState<CertificateData[]>(initialCertificates);
   const [achievements, setAchievements] = useState<AchievementData[]>(initialAchievements);
+  const [highlights, setHighlights] = useState<HighlightData[]>(initialHighlights);
   const [resume, setResume] = useState<ResumeData | null>(initialResume);
   const [services, setServices] = useState<ServiceData[]>(initialServices);
   const [messages, setMessages] = useState<MessageData[]>([]);
@@ -652,6 +708,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     experience: initialExperience,
     certificates: initialCertificates,
     achievements: initialAchievements,
+    highlights: initialHighlights,
     resume: initialResume,
     services: initialServices,
     socialLinks: initialSocialLinks,
@@ -731,6 +788,11 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       const cleanedAch = sanitizeAndDedupeAchievements(raw.achievements as AchievementData[]);
       next.achievements = cleanedAch.length > 0 ? cleanedAch : initialAchievements;
       setAchievements(next.achievements);
+    }
+    if (Array.isArray(raw.highlights)) {
+      const cleanedHl = sanitizeAndDedupeHighlights(raw.highlights as HighlightData[]);
+      next.highlights = cleanedHl.length > 0 ? cleanedHl : initialHighlights;
+      setHighlights(next.highlights);
     }
     if (Array.isArray(raw.services)) {
       next.services = upsertSimple(
@@ -1112,6 +1174,32 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     await persistCmsSnapshot({ achievements: next });
   };
 
+  // Highlights CRUD (LinkedIn top posts & verified milestones — strict upsert)
+  const addHighlight = async (data: Omit<HighlightData, 'id'>) => {
+    const item: HighlightData = {
+      ...data,
+      id: generateId('hl'),
+      mediaImage: sanitizeImageUrl(data.mediaImage),
+      createdAt: new Date().toISOString(),
+    };
+    const next = sanitizeAndDedupeHighlights([...cmsRef.current.highlights, item], true);
+    setHighlights(next);
+    await persistCmsSnapshot({ highlights: next });
+  };
+  const updateHighlight = async (id: string, data: Partial<HighlightData>) => {
+    const next = sanitizeAndDedupeHighlights(
+      cmsRef.current.highlights.map((item) => (item.id === id ? { ...item, ...data } : item)),
+      true
+    );
+    setHighlights(next);
+    await persistCmsSnapshot({ highlights: next });
+  };
+  const deleteHighlight = async (id: string) => {
+    const next = cmsRef.current.highlights.filter((item) => item.id !== id);
+    setHighlights(next);
+    await persistCmsSnapshot({ highlights: next });
+  };
+
   // Service CRUD
   const addService = async (data: Omit<ServiceData, 'id'>) => {
     const item: ServiceData = { ...data, id: generateId('svc') };
@@ -1402,6 +1490,30 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         });
         break;
       }
+      case 'highlights':
+        await addHighlight({
+          title: String(payload.title || proposal.title),
+          summary: String(payload.summary || proposal.summary || ''),
+          postText: String(payload.postText || payload.summary || ''),
+          category: (payload.category as any) || 'LinkedIn Post',
+          sourceLabel: String(payload.sourceLabel || 'LinkedIn Highlight'),
+          sourceUrl: payload.sourceUrl ? String(payload.sourceUrl) : proposal.sourceUrl || '',
+          mediaImage: payload.mediaImage ? String(payload.mediaImage) : '',
+          publishedDate: String(payload.publishedDate || ''),
+          impressions: payload.impressions ? String(payload.impressions) : undefined,
+          reactions: typeof payload.reactions === 'number' ? payload.reactions : undefined,
+          comments: typeof payload.comments === 'number' ? payload.comments : undefined,
+          reposts: typeof payload.reposts === 'number' ? payload.reposts : undefined,
+          tags: Array.isArray(payload.tags) ? payload.tags.map(String) : ['LinkedIn'],
+          pinned: Boolean(payload.pinned),
+          featured: payload.featured !== false,
+          published: true,
+          order:
+            typeof payload.order === 'number'
+              ? payload.order
+              : cmsRef.current.highlights.length + 1,
+        });
+        break;
       default:
         break;
     }
@@ -1433,6 +1545,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         experience,
         certificates,
         achievements,
+        highlights,
         resume,
         services,
         messages,
@@ -1473,6 +1586,9 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         addAchievement,
         updateAchievement,
         deleteAchievement,
+        addHighlight,
+        updateHighlight,
+        deleteHighlight,
         addService,
         updateService,
         deleteService,

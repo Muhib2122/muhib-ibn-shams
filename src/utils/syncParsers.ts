@@ -8,6 +8,7 @@ import type {
   CertificateData,
   EducationData,
   ExperienceData,
+  HighlightData,
   ProfileData,
   ProjectData,
   ResearchData,
@@ -20,6 +21,7 @@ import {
   canonicalCertificateKeys,
   canonicalEducationKeys,
   canonicalExperienceKeys,
+  canonicalHighlightKeys,
   canonicalProjectKeys,
   canonicalSkillKey,
   dedupeKey,
@@ -132,7 +134,7 @@ function makeBaseProposal(
  * Certifications, Projects, Profile) into Pending Sync Proposals requiring approval.
  */
 export function parseLinkedInCsv(
-  fileType: 'positions' | 'education' | 'skills' | 'certifications' | 'projects' | 'profile',
+  fileType: 'positions' | 'education' | 'skills' | 'certifications' | 'projects' | 'profile' | 'shares',
   csvText: string,
   sourceUrl?: string
 ): Array<Omit<SyncProposalData, 'id'>> {
@@ -308,7 +310,67 @@ export function parseLinkedInCsv(
           action: 'update',
         });
       }
+    } else if (fileType === 'shares') {
+      const commentary = (row['sharecommentary'] || row['commentary'] || row['post text'] || row['text'] || '').trim();
+      const postUrl = (row['sharelink'] || row['post url'] || row['url'] || row['sharedurl'] || '').trim();
+      const publishedDate = (row['date'] || row['published date'] || '').trim().split(' ')[0] || '';
+      const impressionsRaw = (row['impressions'] || row['reach'] || row['views'] || '').trim();
+      const reactionsNum = parseInt(row['likes'] || row['reactions'] || '', 10);
+      const commentsNum = parseInt(row['comments'] || '', 10);
+      const repostsNum = parseInt(row['reposts'] || row['shares'] || '', 10);
+      if (!commentary && !postUrl) continue;
+
+      const firstLine = commentary.split(/\n+/)[0]?.trim() || 'LinkedIn Highlight';
+      const title = trimAtWordBoundary(firstLine, 84).replace(/\.$/, '');
+      const summary = trimAtWordBoundary(commentary || firstLine, 190);
+      const tags = Array.from(
+        new Set(
+          (commentary.match(/#([A-Za-z0-9_]+)/g) || [])
+            .map((t) => t.replace(/^#/, ''))
+            .slice(0, 5)
+        )
+      );
+
+      proposals.push(
+        makeBaseProposal(
+          'linkedin',
+          'highlights',
+          `Post: ${title}`,
+          `LinkedIn post highlight (${publishedDate || 'Recent'}${impressionsRaw ? ` · ${impressionsRaw} reach` : ''}).`,
+          {
+            title,
+            summary,
+            postText: commentary,
+            category: 'LinkedIn Post',
+            sourceLabel: 'LinkedIn Post',
+            sourceUrl: postUrl || sourceUrl || '',
+            mediaImage: '',
+            publishedDate,
+            impressions: impressionsRaw || undefined,
+            reactions: Number.isFinite(reactionsNum) ? reactionsNum : undefined,
+            comments: Number.isFinite(commentsNum) ? commentsNum : undefined,
+            reposts: Number.isFinite(repostsNum) ? repostsNum : undefined,
+            tags: tags.length > 0 ? tags : ['LinkedIn', 'Engineering'],
+            pinned: Boolean(impressionsRaw),
+            featured: true,
+            published: true,
+            order: 99,
+          },
+          `li-post-${title}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 64),
+          postUrl || sourceUrl
+        )
+      );
     }
+  }
+
+  if (fileType === 'shares') {
+    const parseReachScore = (p: Omit<SyncProposalData, 'id'>) => {
+      const imp = String(p.proposedData?.impressions || '').replace(/[^0-9.]/g, '');
+      const impNum = parseFloat(imp) || 0;
+      const reactNum = Number(p.proposedData?.reactions || 0);
+      return impNum * 10 + reactNum;
+    };
+    proposals.sort((a, b) => parseReachScore(b) - parseReachScore(a));
   }
 
   return proposals;
@@ -391,6 +453,7 @@ export interface PortfolioMatchSnapshot {
   experience: ExperienceData[];
   certificates: CertificateData[];
   achievements: AchievementData[];
+  highlights?: HighlightData[];
 }
 
 export function annotateDuplicateProposals<T extends Omit<SyncProposalData, 'id'> & { id?: string }>(
@@ -403,6 +466,17 @@ export function annotateDuplicateProposals<T extends Omit<SyncProposalData, 'id'
 
     if (prop.targetSection === 'profile' && snapshot.profile) {
       matched = snapshot.profile as unknown as Record<string, unknown>;
+    } else if (prop.targetSection === 'highlights' && Array.isArray(snapshot.highlights)) {
+      const targetKeys = new Set(
+        canonicalHighlightKeys(
+          String(p.title || prop.title || ''),
+          String(p.sourceUrl || prop.sourceUrl || '')
+        )
+      );
+      const found = snapshot.highlights.find((h) =>
+        canonicalHighlightKeys(h.title, h.sourceUrl).some((k) => targetKeys.has(k))
+      );
+      if (found) matched = found as unknown as Record<string, unknown>;
     } else if (prop.targetSection === 'certificates') {
       const targetKeys = new Set(
         canonicalCertificateKeys(

@@ -32,7 +32,7 @@ interface Tilt3DCardProps {
 export function Tilt3DCard({
   children,
   className = '',
-  maxTilt = 6.5,
+  maxTilt = 7.5,
   accentColor = '#d17b56',
 }: Tilt3DCardProps) {
   const prefersReduced = useReducedMotion();
@@ -42,7 +42,7 @@ export function Tilt3DCard({
   const normX = useMotionValue(0);
   const normY = useMotionValue(0);
 
-  const springConfig = { stiffness: 210, damping: 24, mass: 0.6 };
+  const springConfig = { stiffness: 230, damping: 24, mass: 0.55 };
   const rotateX = useSpring(
     useTransform(normY, [-0.5, 0.5], [maxTilt, -maxTilt]),
     springConfig
@@ -51,13 +51,14 @@ export function Tilt3DCard({
     useTransform(normX, [-0.5, 0.5], [-maxTilt, maxTilt]),
     springConfig
   );
+  const scaleSpring = useSpring(hovered && !prefersReduced ? 1.015 : 1, springConfig);
 
   const glareX = useSpring(
-    useTransform(normX, [-0.5, 0.5], ['12%', '88%']),
+    useTransform(normX, [-0.5, 0.5], ['10%', '90%']),
     springConfig
   );
   const glareY = useSpring(
-    useTransform(normY, [-0.5, 0.5], ['12%', '88%']),
+    useTransform(normY, [-0.5, 0.5], ['10%', '90%']),
     springConfig
   );
 
@@ -77,7 +78,7 @@ export function Tilt3DCard({
   };
 
   return (
-    <div style={{ perspective: '1200px' }} className={`relative ${className}`}>
+    <div style={{ perspective: '1300px' }} className={`relative ${className}`}>
       <motion.div
         ref={ref}
         onPointerEnter={() => setHovered(true)}
@@ -86,9 +87,10 @@ export function Tilt3DCard({
         style={{
           rotateX: prefersReduced ? 0 : rotateX,
           rotateY: prefersReduced ? 0 : rotateY,
+          scale: scaleSpring,
           transformStyle: 'preserve-3d',
           boxShadow: hovered
-            ? '0 30px 60px -22px rgba(74, 53, 38, 0.24), 0 12px 26px -10px rgba(209, 123, 86, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.96)'
+            ? '0 34px 68px -20px rgba(74, 53, 38, 0.28), 0 14px 28px -10px rgba(209, 123, 86, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.98)'
             : '0 20px 42px -22px rgba(74, 53, 38, 0.16), 0 6px 16px -10px rgba(74, 53, 38, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.78)',
         }}
         className="relative h-full w-full rounded-[inherit] will-change-transform transition-shadow duration-300"
@@ -97,10 +99,10 @@ export function Tilt3DCard({
         <motion.div
           aria-hidden="true"
           className="pointer-events-none absolute -inset-[1px] rounded-[inherit] z-0"
-          animate={{ opacity: hovered ? 0.9 : 0 }}
+          animate={{ opacity: hovered ? 0.95 : 0 }}
           transition={{ duration: 0.25 }}
           style={{
-            border: `1px solid ${accentColor}66`,
+            border: `1px solid ${accentColor}77`,
           }}
         />
 
@@ -113,17 +115,17 @@ export function Tilt3DCard({
             background: useTransform(
               [glareX, glareY],
               ([x, y]) =>
-                `radial-gradient(380px circle at ${x} ${y}, rgba(255, 241, 224, 0.34), transparent 65%)`
+                `radial-gradient(420px circle at ${x} ${y}, rgba(255, 241, 224, 0.36), transparent 64%)`
             ),
           }}
         />
 
-        {/* Card Content with subtle Z-depth elevation */}
+        {/* Card Content with physical Z-depth elevation */}
         <div
           className="relative z-[2] h-full rounded-[inherit]"
           style={{
-            transform: hovered ? 'translateZ(12px)' : 'translateZ(0px)',
-            transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transform: hovered ? 'translateZ(18px)' : 'translateZ(0px)',
+            transition: 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
           {children}
@@ -138,7 +140,7 @@ interface Page3DTransitionProps {
 }
 
 /**
- * Calm spatial 3D route entrance wrapper.
+ * Calm spatial 3D route entrance wrapper with subtle perspective settle.
  */
 export function Page3DTransition({ children }: Page3DTransitionProps) {
   const prefersReduced = useReducedMotion();
@@ -149,10 +151,10 @@ export function Page3DTransition({ children }: Page3DTransitionProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.994 }}
+      initial={{ opacity: 0, y: 18, scale: 0.992 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.996 }}
-      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+      exit={{ opacity: 0, y: -12, scale: 0.996 }}
+      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
       className="will-change-transform"
     >
       {children}
@@ -166,7 +168,11 @@ interface Stagger3DGridProps {
 }
 
 export function Stagger3DGrid({ children, className = '' }: Stagger3DGridProps) {
-  return <div className={className}>{children}</div>;
+  return (
+    <div style={{ perspective: '1400px' }} className={className}>
+      {children}
+    </div>
+  );
 }
 
 interface Stagger3DItemProps {
@@ -183,18 +189,58 @@ export function Stagger3DItem({ children, className = '' }: Stagger3DItemProps) 
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16, scale: 0.985 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      initial={{ opacity: 0, y: 24, rotateX: 8, scale: 0.975 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
       viewport={{ once: true, amount: 'some' }}
       transition={{
         type: 'spring',
-        stiffness: 200,
-        damping: 26,
+        stiffness: 185,
+        damping: 25,
+        mass: 0.75,
       }}
+      style={{ transformStyle: 'preserve-3d' }}
       className={className}
     >
       {children}
     </motion.div>
+  );
+}
+
+/**
+ * Scroll-Linked 3D Architectural Stage Frame for Hero & Highlighted Showcase Sections.
+ * Responds organically to real scroll progress with subtle 3D depth pitch & elevation.
+ */
+export function Hero3DParallaxFrame({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start start', 'end start'],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], [0, 36]);
+  const rotateX = useTransform(scrollYProgress, [0, 1], [0, 5.5]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.97]);
+  const opacity = useTransform(scrollYProgress, [0, 0.9], [1, 0.86]);
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div ref={ref} style={{ perspective: '1400px' }}>
+      <motion.div
+        style={{ y, rotateX, scale, opacity, transformStyle: 'preserve-3d' }}
+        className={`will-change-transform ${className}`}
+      >
+        {children}
+      </motion.div>
+    </div>
   );
 }
 
@@ -223,13 +269,11 @@ export function ScrollProgressRail() {
 
 /**
  * Calm tactile architectural project card wrapper.
- * Keeps the exported API name OrbitalProjectCard for compatibility while
- * rendering gentle physical 3D tilt, warm rim lighting, and zero neon AI rings.
  */
 export function OrbitalProjectCard({
   children,
   className = '',
-  maxTilt = 5.5,
+  maxTilt = 6.5,
   accentColor = '#d17b56',
   secondaryColor = '#4f7f6e',
 }: Tilt3DCardProps) {

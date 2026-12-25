@@ -27,6 +27,7 @@ interface VercelRes {
 }
 
 type SupportedSection =
+  | 'highlights'
   | 'research'
   | 'projects'
   | 'experience'
@@ -204,6 +205,7 @@ function extractDoi(input: string): string | null {
 
 function normalizeSection(hint: string, fallback: SupportedSection): SupportedSection {
   const allowed: SupportedSection[] = [
+    'highlights',
     'research',
     'projects',
     'experience',
@@ -230,7 +232,7 @@ function inferSectionFromText(title: string, desc: string, host = ''): Supported
     return 'education';
   }
   if (/linkedin/.test(host)) {
-    return 'experience';
+    return 'highlights';
   }
   return 'projects';
 }
@@ -321,6 +323,22 @@ function buildSectionPayload(opts: {
         proficiencyLabel: 'Proficient',
         order: 99,
         published: true,
+      };
+    case 'highlights':
+      return {
+        title: title.slice(0, 120),
+        summary: desc.slice(0, 220),
+        postText: desc,
+        category: 'LinkedIn Post',
+        sourceLabel: opts.organization || 'LinkedIn Highlight',
+        sourceUrl: opts.sourceUrl,
+        mediaImage: opts.imageUrl || '',
+        publishedDate: dateStr.slice(0, 10),
+        tags: tags.length > 0 ? tags : ['LinkedIn', 'Engineering'],
+        pinned: true,
+        featured: true,
+        published: true,
+        order: 99,
       };
     case 'experience':
       return {

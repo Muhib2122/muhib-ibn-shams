@@ -56,6 +56,7 @@ export class EngineeringSceneManager {
   private hemiLight: THREE.HemisphereLight;
   private keyLight: THREE.DirectionalLight;
   private rimLight: THREE.DirectionalLight;
+  private orbitFillLight: THREE.PointLight;
   private gridMat: THREE.MeshBasicMaterial;
   private outerRingMat: THREE.MeshStandardMaterial;
   private particleMat: THREE.MeshBasicMaterial;
@@ -67,7 +68,7 @@ export class EngineeringSceneManager {
   private currentThemeMode: ThemeMode = 'dark';
 
   private particles: THREE.InstancedMesh;
-  private particleCount = 150;
+  private particleCount = 90;
   private particleSeeds: Float32Array;
   private scratchDummy = new THREE.Object3D();
   private _scratchColor = new THREE.Color();
@@ -81,6 +82,8 @@ export class EngineeringSceneManager {
   private transitionProgress = 1;
   private pointerTarget = new THREE.Vector2(0, 0);
   private pointerCurrent = new THREE.Vector2(0, 0);
+  private scrollTarget = 0;
+  private scrollCurrent = 0;
 
   constructor(
     container: HTMLElement,
@@ -111,7 +114,7 @@ export class EngineeringSceneManager {
     this.renderer.setSize(width, height, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.06;
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.style.width = '100%';
@@ -121,9 +124,9 @@ export class EngineeringSceneManager {
 
     // Scene & Fog
     this.scene = new THREE.Scene();
-    const bgHex = 0x040814;
+    const bgHex = 0xf7eee3;
     this.scene.background = new THREE.Color(bgHex);
-    this.scene.fog = new THREE.FogExp2(bgHex, 0.036);
+    this.scene.fog = new THREE.FogExp2(bgHex, 0.022);
 
     // Studio IBL via PMREMGenerator + RoomEnvironment
     this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
@@ -133,29 +136,29 @@ export class EngineeringSceneManager {
     this.scene.environment = this.envRenderTarget.texture;
 
     // Camera
-    this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 80);
-    this.camera.position.set(4.9, 3.05, 6.4);
+    this.camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 80);
+    this.camera.position.set(5.1, 2.95, 6.5);
 
     // OrbitControls
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.055;
+    this.controls.dampingFactor = 0.05;
     this.controls.enablePan = false;
     this.controls.enableZoom = false;
     this.controls.minDistance = 4.2;
     this.controls.maxDistance = 12.5;
-    this.controls.minPolarAngle = 0.25;
-    this.controls.maxPolarAngle = Math.PI * 0.48;
-    this.controls.target.set(0, 1.35, 0);
+    this.controls.minPolarAngle = 0.28;
+    this.controls.maxPolarAngle = Math.PI * 0.47;
+    this.controls.target.set(0, 1.32, 0);
     this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.55;
+    this.controls.autoRotateSpeed = 0.42;
     this.controls.update();
 
-    // 3-Point Studio Lighting
-    this.hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x090d1a, 0.95);
+    // 4-Point Warm Architectural Studio Lighting
+    this.hemiLight = new THREE.HemisphereLight(0xfff9f1, 0xdec7b2, 1.15);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff4e6, 2.35);
+    this.keyLight = new THREE.DirectionalLight(0xffe9ce, 2.25);
     this.keyLight.position.set(6, 9, 5);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(1024, 1024);
@@ -168,9 +171,14 @@ export class EngineeringSceneManager {
     this.keyLight.shadow.bias = -0.0005;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x22d3ee, 1.15);
+    this.rimLight = new THREE.DirectionalLight(0xd99b7a, 0.85);
     this.rimLight.position.set(-6, 4.5, -5);
     this.scene.add(this.rimLight);
+
+    // Subtle moving warm fill light for natural specular reflections on brushed metal & glass
+    this.orbitFillLight = new THREE.PointLight(0xffdfbf, 1.6, 16, 1.6);
+    this.orbitFillLight.position.set(-3.2, 2.8, 3.8);
+    this.scene.add(this.orbitFillLight);
 
     // Procedural Textures & PBR Material Library
     const maxAniso = Math.min(this.renderer.capabilities.getMaxAnisotropy(), 8);
@@ -180,78 +188,86 @@ export class EngineeringSceneManager {
       Object.values(this.materials).filter((v): v is THREE.Material => v instanceof THREE.Material)
     );
 
-    // Grounded Studio Calibration Stage (y = 0)
+    // Grounded Architectural Stone & Brass Turntable Stage (y = 0)
     this.stageGroup = new THREE.Group();
     this.scene.add(this.stageGroup);
 
     this.gridMat = new THREE.MeshBasicMaterial({
       map: this.textures.studioGrid,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.22,
       depthWrite: false,
     });
-    const gridPlane = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 9.5), this.gridMat);
+    const gridPlane = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 8.8), this.gridMat);
     gridPlane.rotation.x = -Math.PI / 2;
-    gridPlane.position.y = 0.005;
+    gridPlane.position.y = 0.006;
     this.stageGroup.add(gridPlane);
 
     const plinthRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.85, 0.03, 12, 72),
+      new THREE.TorusGeometry(2.74, 0.022, 16, 84),
       this.materials.machinedSteel
     );
     plinthRing.rotation.x = Math.PI / 2;
-    plinthRing.position.y = 0.01;
+    plinthRing.position.y = 0.008;
     this.stageGroup.add(plinthRing);
 
-    // Soft travertine architectural plinth under the 3D apparatus
+    // Two-tier warm travertine architectural pedestal (no harsh flat cylinder)
     const plinthBaseMat = new THREE.MeshStandardMaterial({
-      color: 0xe9ddd0,
-      roughness: 0.88,
+      color: 0xe6d8c9,
+      roughness: 0.9,
       metalness: 0.04,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.56,
     });
-    const plinthDisc = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.68, 2.86, 0.06, 64),
+    const plinthUpper = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.46, 2.6, 0.045, 72),
       plinthBaseMat
     );
-    plinthDisc.position.y = -0.032;
-    plinthDisc.receiveShadow = !this.isSoftwareGl;
-    this.stageGroup.add(plinthDisc);
+    plinthUpper.position.y = -0.022;
+    plinthUpper.receiveShadow = !this.isSoftwareGl;
+    this.stageGroup.add(plinthUpper);
+
+    const plinthLower = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.68, 2.86, 0.04, 72),
+      plinthBaseMat
+    );
+    plinthLower.position.y = -0.062;
+    plinthLower.receiveShadow = !this.isSoftwareGl;
+    this.stageGroup.add(plinthLower);
 
     this.outerRingMat = new THREE.MeshStandardMaterial({
-      color: 0xd17b56,
-      emissive: 0xa95c3c,
-      emissiveIntensity: 0.28,
-      roughness: 0.42,
-      metalness: 0.3,
+      color: 0xc88d65,
+      emissive: 0x7c492e,
+      emissiveIntensity: 0.08,
+      roughness: 0.3,
+      metalness: 0.72,
     });
-    const outerGlowRing = new THREE.Mesh(
-      new THREE.TorusGeometry(3.45, 0.018, 12, 96),
+    const outerBezelRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.25, 0.014, 14, 96),
       this.outerRingMat
     );
-    outerGlowRing.rotation.x = Math.PI / 2;
-    outerGlowRing.position.y = 0.012;
-    this.stageGroup.add(outerGlowRing);
+    outerBezelRing.rotation.x = Math.PI / 2;
+    outerBezelRing.position.y = 0.005;
+    this.stageGroup.add(outerBezelRing);
 
     // Model Pivot
     this.modelPivot = new THREE.Group();
     this.stageGroup.add(this.modelPivot);
 
-    // InstancedMesh Serene Sunlit Dust Motes / Floating Pebbles
-    const nodeGeo = new THREE.IcosahedronGeometry(0.032, 1);
+    // Soft Warm Atmospheric Dust Motes (Spheres, slow organic buoyancy)
+    const nodeGeo = new THREE.SphereGeometry(0.02, 8, 8);
     this.particleMat = new THREE.MeshBasicMaterial({
       color: 0xd99b7a,
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.25,
     });
     this.particles = new THREE.InstancedMesh(nodeGeo, this.particleMat, this.particleCount);
     this.particleSeeds = new Float32Array(this.particleCount * 4);
     for (let i = 0; i < this.particleCount; i++) {
-      this.particleSeeds[i * 4 + 0] = (Math.random() - 0.5) * 18;
-      this.particleSeeds[i * 4 + 1] = Math.random() * 8 - 0.5;
-      this.particleSeeds[i * 4 + 2] = (Math.random() - 0.5) * 18;
-      this.particleSeeds[i * 4 + 3] = 0.28 + Math.random() * 0.65;
+      this.particleSeeds[i * 4 + 0] = (Math.random() - 0.5) * 16;
+      this.particleSeeds[i * 4 + 1] = Math.random() * 7.5 - 0.4;
+      this.particleSeeds[i * 4 + 2] = (Math.random() - 0.5) * 16;
+      this.particleSeeds[i * 4 + 3] = 0.22 + Math.random() * 0.55;
     }
     this.scene.add(this.particles);
 
@@ -302,12 +318,12 @@ export class EngineeringSceneManager {
     this.currentModel = built;
     this.currentModelId = id;
     this.transitionProgress = 0;
-    this.modelPivot.scale.setScalar(0.78);
-    this.modelPivot.position.y = -0.35;
-    this.modelPivot.rotation.y = -0.45;
+    this.modelPivot.scale.setScalar(0.88);
+    this.modelPivot.position.y = -0.18;
+    this.modelPivot.rotation.y = -0.28;
     this.modelPivot.add(built.group);
 
-    // Tint stage ring & rim light dynamically to match active engineering apparatus
+    // Subtle rim & fill tint adaptation per model without neon blowouts
     const meta = ENGINEERING_MODELS.find((m) => m.id === id);
     if (meta?.accentColor) {
       this.applyAccentTint(meta.accentColor);
@@ -318,10 +334,9 @@ export class EngineeringSceneManager {
     if (this.disposed) return;
     try {
       this._scratchColor.set(hex);
-      this.outerRingMat.color.copy(this._scratchColor);
-      this.outerRingMat.emissive.copy(this._scratchColor);
-      this.rimLight.color.copy(this._scratchColor);
-      this.particleMat.color.copy(this._scratchColor);
+      this.outerRingMat.color.lerpColors(new THREE.Color(0xc88d65), this._scratchColor, 0.35);
+      this.rimLight.color.lerpColors(new THREE.Color(0xd99b7a), this._scratchColor, 0.45);
+      this.particleMat.color.lerpColors(new THREE.Color(0xd99b7a), this._scratchColor, 0.4);
     } catch {
       // Ignore malformed colors
     }
@@ -332,62 +347,53 @@ export class EngineeringSceneManager {
     this.currentThemeMode = mode;
 
     if (mode === 'day') {
-      // Morning Sanctuary: warm sunlit alabaster-peach & soft sandstone bounce
       const bg = new THREE.Color(0xf7eee3);
       this.scene.background = bg;
-      this.scene.fog = new THREE.FogExp2(0xf7eee3, 0.022);
-      this.renderer.toneMappingExposure = 1.02;
+      this.scene.fog = new THREE.FogExp2(0xf7eee3, 0.02);
+      this.renderer.toneMappingExposure = 1.03;
       this.hemiLight.color.setHex(0xfff9f1);
       this.hemiLight.groundColor.setHex(0xdec7b2);
       this.hemiLight.intensity = 1.25;
       this.keyLight.color.setHex(0xffe9ce);
-      this.keyLight.intensity = 2.0;
+      this.keyLight.intensity = 2.05;
       this.rimLight.color.setHex(0xd99b7a);
       this.rimLight.intensity = 0.72;
-      this.outerRingMat.color.setHex(0xd17b56);
-      this.outerRingMat.emissive.setHex(0xa85b3b);
-      this.outerRingMat.emissiveIntensity = 0.22;
-      this.particleMat.color.setHex(0xd69672);
-      this.gridMat.opacity = 0.14;
-      this.particleMat.opacity = 0.34;
+      this.orbitFillLight.intensity = 1.4;
+      this.outerRingMat.emissiveIntensity = 0.06;
+      this.gridMat.opacity = 0.16;
+      this.particleMat.opacity = 0.24;
     } else if (mode === 'black') {
-      // Quiet Tea House: deep warm obsidian with muted peach & sage glow
       const bg = new THREE.Color(0x100e0d);
       this.scene.background = bg;
-      this.scene.fog = new THREE.FogExp2(0x100e0d, 0.032);
-      this.renderer.toneMappingExposure = 1.06;
+      this.scene.fog = new THREE.FogExp2(0x100e0d, 0.03);
+      this.renderer.toneMappingExposure = 1.08;
       this.hemiLight.color.setHex(0xe5c3a8);
       this.hemiLight.groundColor.setHex(0x1c1714);
-      this.hemiLight.intensity = 0.82;
+      this.hemiLight.intensity = 0.85;
       this.keyLight.color.setHex(0xffe5c8);
       this.keyLight.intensity = 2.15;
       this.rimLight.color.setHex(0x7eb09b);
-      this.rimLight.intensity = 0.92;
-      this.outerRingMat.color.setHex(0xe09876);
-      this.outerRingMat.emissive.setHex(0x9a5538);
-      this.outerRingMat.emissiveIntensity = 0.4;
-      this.particleMat.color.setHex(0xe3b193);
-      this.gridMat.opacity = 0.26;
-      this.particleMat.opacity = 0.36;
+      this.rimLight.intensity = 0.88;
+      this.orbitFillLight.intensity = 1.8;
+      this.outerRingMat.emissiveIntensity = 0.16;
+      this.gridMat.opacity = 0.2;
+      this.particleMat.opacity = 0.26;
     } else {
-      // Evening Cedar Dusk: calm warm walnut twilight with sage & peach rim
       const bg = new THREE.Color(0x1b1714);
       this.scene.background = bg;
-      this.scene.fog = new THREE.FogExp2(0x1b1714, 0.03);
-      this.renderer.toneMappingExposure = 1.05;
+      this.scene.fog = new THREE.FogExp2(0x1b1714, 0.028);
+      this.renderer.toneMappingExposure = 1.06;
       this.hemiLight.color.setHex(0xe8c7ad);
       this.hemiLight.groundColor.setHex(0x231d19);
-      this.hemiLight.intensity = 0.92;
+      this.hemiLight.intensity = 0.94;
       this.keyLight.color.setHex(0xffe7cb);
       this.keyLight.intensity = 2.1;
       this.rimLight.color.setHex(0x7eb09b);
-      this.rimLight.intensity = 0.88;
-      this.outerRingMat.color.setHex(0xe09876);
-      this.outerRingMat.emissive.setHex(0xa85b3b);
-      this.outerRingMat.emissiveIntensity = 0.42;
-      this.particleMat.color.setHex(0xe2ad8c);
-      this.gridMat.opacity = 0.24;
-      this.particleMat.opacity = 0.38;
+      this.rimLight.intensity = 0.85;
+      this.orbitFillLight.intensity = 1.7;
+      this.outerRingMat.emissiveIntensity = 0.14;
+      this.gridMat.opacity = 0.19;
+      this.particleMat.opacity = 0.28;
     }
   }
 
@@ -399,7 +405,12 @@ export class EngineeringSceneManager {
   public setInspectMode(enabled: boolean): void {
     if (this.disposed) return;
     this.controls.enableZoom = enabled;
-    this.controls.autoRotateSpeed = enabled ? 0.35 : 0.55;
+    this.controls.autoRotateSpeed = enabled ? 0.3 : 0.42;
+  }
+
+  public setScrollProgress(progress: number): void {
+    if (this.disposed) return;
+    this.scrollTarget = THREE.MathUtils.clamp(progress, 0, 1);
   }
 
   private scheduleNextFrame(): void {
@@ -446,8 +457,8 @@ export class EngineeringSceneManager {
     const elapsed = this.clock.elapsedTime;
 
     if (this.transitionProgress < 1) {
-      const damp = 1 - Math.exp(-7.5 * dt);
-      this.transitionProgress = Math.min(1, this.transitionProgress + dt * 1.9);
+      const damp = 1 - Math.exp(-5.8 * dt);
+      this.transitionProgress = Math.min(1, this.transitionProgress + dt * 1.45);
       const nextScale = THREE.MathUtils.lerp(this.modelPivot.scale.x, 1, damp);
       this.modelPivot.scale.setScalar(nextScale);
       this.modelPivot.position.y = THREE.MathUtils.lerp(this.modelPivot.position.y, 0, damp);
@@ -459,11 +470,25 @@ export class EngineeringSceneManager {
       }
     }
 
-    const pDamp = 1 - Math.exp(-4.5 * dt);
+    const pDamp = 1 - Math.exp(-4.0 * dt);
     this.pointerCurrent.x = THREE.MathUtils.lerp(this.pointerCurrent.x, this.pointerTarget.x, pDamp);
     this.pointerCurrent.y = THREE.MathUtils.lerp(this.pointerCurrent.y, this.pointerTarget.y, pDamp);
-    this.stageGroup.rotation.z = -this.pointerCurrent.x * 0.025;
-    this.stageGroup.rotation.x = this.pointerCurrent.y * 0.018;
+
+    const sDamp = 1 - Math.exp(-3.5 * dt);
+    this.scrollCurrent = THREE.MathUtils.lerp(this.scrollCurrent, this.scrollTarget, sDamp);
+
+    // Subtle organic scroll + pointer 3D parallax arc
+    this.stageGroup.rotation.z = -this.pointerCurrent.x * 0.022;
+    this.stageGroup.rotation.x = this.pointerCurrent.y * 0.016 - this.scrollCurrent * 0.045;
+    this.stageGroup.rotation.y = this.scrollCurrent * 0.55;
+    this.stageGroup.position.y = Math.sin(elapsed * 0.55) * 0.035 - this.scrollCurrent * 0.16;
+
+    // Slow studio fill light sweeps gracefully around hardware surfaces for realistic reflections
+    this.orbitFillLight.position.set(
+      Math.cos(elapsed * 0.32 + this.pointerCurrent.x * 0.6) * 4.2,
+      2.6 + Math.sin(elapsed * 0.45) * 0.5,
+      Math.sin(elapsed * 0.32 + this.pointerCurrent.y * 0.6) * 4.2
+    );
 
     if (this.currentModel) {
       this.currentModel.update(elapsed, dt);
@@ -476,14 +501,14 @@ export class EngineeringSceneManager {
       const bz = this.particleSeeds[idx + 2];
       const speed = this.particleSeeds[idx + 3];
 
-      const y = ((by + elapsed * 0.14 * speed) % 8.5) - 0.5;
+      const y = ((by + elapsed * 0.09 * speed) % 7.5) - 0.3;
       this.scratchDummy.position.set(
-        bx + Math.sin(elapsed * 0.4 + i) * 0.15,
+        bx + Math.sin(elapsed * 0.3 + i) * 0.12,
         y,
-        bz + Math.cos(elapsed * 0.35 + i) * 0.15
+        bz + Math.cos(elapsed * 0.28 + i) * 0.12
       );
-      this.scratchDummy.rotation.set(elapsed * 0.5 * speed, elapsed * 0.3 * speed, 0);
-      this.scratchDummy.scale.setScalar(0.75 + Math.sin(elapsed * 1.2 + i) * 0.3);
+      this.scratchDummy.rotation.set(0, 0, 0);
+      this.scratchDummy.scale.setScalar(0.75 + Math.sin(elapsed * 0.9 + i) * 0.25);
       this.scratchDummy.updateMatrix();
       this.particles.setMatrixAt(i, this.scratchDummy.matrix);
     }

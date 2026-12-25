@@ -132,51 +132,51 @@ export function createMaterialLibrary(
   });
 
   const emissiveCyan = new THREE.MeshStandardMaterial({
-    color: 0x22d3ee,
-    emissive: 0x06b6d4,
-    emissiveIntensity: 1.4,
-    roughness: 0.3,
-    metalness: 0.2,
+    color: 0x4f7f6e,
+    emissive: 0x3f6e5e,
+    emissiveIntensity: 0.65,
+    roughness: 0.28,
+    metalness: 0.25,
   });
 
   const emissiveAmber = new THREE.MeshStandardMaterial({
-    color: 0xfbbf24,
-    emissive: 0xf59e0b,
-    emissiveIntensity: 1.3,
-    roughness: 0.3,
-    metalness: 0.2,
+    color: 0xd98b5f,
+    emissive: 0xc8704a,
+    emissiveIntensity: 0.68,
+    roughness: 0.28,
+    metalness: 0.25,
   });
 
   const emissiveEmerald = new THREE.MeshStandardMaterial({
-    color: 0x34d399,
-    emissive: 0x10b981,
-    emissiveIntensity: 1.4,
+    color: 0x5c8f79,
+    emissive: 0x447561,
+    emissiveIntensity: 0.62,
     roughness: 0.3,
-    metalness: 0.2,
+    metalness: 0.22,
   });
 
   const emissiveIndigo = new THREE.MeshStandardMaterial({
-    color: 0x818cf8,
-    emissive: 0x6366f1,
-    emissiveIntensity: 1.4,
-    roughness: 0.3,
-    metalness: 0.2,
+    color: 0x8b7d70,
+    emissive: 0x6b5f55,
+    emissiveIntensity: 0.55,
+    roughness: 0.32,
+    metalness: 0.25,
   });
 
   const emissiveRose = new THREE.MeshStandardMaterial({
-    color: 0xfb7185,
-    emissive: 0xf43f5e,
-    emissiveIntensity: 1.45,
+    color: 0xd17b56,
+    emissive: 0xb8633f,
+    emissiveIntensity: 0.68,
     roughness: 0.28,
-    metalness: 0.2,
+    metalness: 0.22,
   });
 
   const emissiveViolet = new THREE.MeshStandardMaterial({
-    color: 0xc084fc,
-    emissive: 0xa855f7,
-    emissiveIntensity: 1.45,
-    roughness: 0.28,
-    metalness: 0.2,
+    color: 0xc4956a,
+    emissive: 0x9e7149,
+    emissiveIntensity: 0.62,
+    roughness: 0.3,
+    metalness: 0.25,
   });
 
   const allMaterials = [

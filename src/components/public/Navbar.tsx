@@ -21,6 +21,7 @@ export default function Navbar() {
   const navLinks = [
     { label: 'Home', path: '/' },
     { label: 'About', path: '/about' },
+    { label: 'Highlights', path: '/highlights' },
     { label: 'Education', path: '/education' },
     { label: 'Skills', path: '/skills' },
     { label: 'Projects', path: '/projects' },
@@ -185,9 +186,9 @@ export default function Navbar() {
                 onClick={() => setIsOpen(false)}
                 className={`block px-4 py-2.5 rounded-xl text-sm font-medium ${
                   location.pathname === link.path
-                    ? 'bg-blue-500/10 text-blue-500 border border-blue-500/20'
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-border)]'
                     : isDay
-                    ? 'text-slate-700 hover:bg-slate-100'
+                    ? 'text-[#564c44] hover:bg-[#f2e8dc]'
                     : 'text-gray-300 hover:bg-gray-900'
                 }`}
               >
@@ -202,11 +203,11 @@ export default function Navbar() {
               onClick={() => setIsOpen(false)}
               className={`flex items-center justify-center space-x-2 w-full px-4 py-3 rounded-xl border mt-2 ${
                 isDay
-                  ? 'bg-slate-100 text-slate-800 border-slate-200'
+                  ? 'bg-[#fffbf6] text-[#2b241f] border-[#dfd0c0]'
                   : 'bg-gray-900 text-gray-200 border-gray-800'
               }`}
             >
-              <Download className="w-4 h-4 text-blue-500" />
+              <Download className="w-4 h-4 text-[var(--accent-secondary)]" />
               <span>Live CV / PDF</span>
             </Link>
           )}

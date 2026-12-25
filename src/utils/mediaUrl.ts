@@ -222,3 +222,16 @@ export function canonicalProjectKeys(title: unknown, slug?: unknown, githubUrl?:
   }
   return Array.from(new Set(keys));
 }
+
+export function canonicalHighlightKeys(title: unknown, sourceUrl?: unknown): string[] {
+  const keys: string[] = [];
+  const t = dedupeKey(title);
+  if (t) keys.push(`hl_title:${t}`);
+  const cleanUrl = String(sourceUrl || '').trim().toLowerCase().split('?')[0];
+  if (cleanUrl && cleanUrl !== 'https://www.linkedin.com/in/muhib-ibn-shams-main') {
+    keys.push(`hl_url:${cleanUrl}`);
+  }
+  const driveId = sourceUrl ? extractGoogleDriveFileId(String(sourceUrl)) : null;
+  if (driveId) keys.push(`hl_drive:${driveId.toLowerCase()}`);
+  return Array.from(new Set(keys));
+}

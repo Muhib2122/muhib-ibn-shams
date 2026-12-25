@@ -20,6 +20,7 @@ import ProjectDetail from './components/public/ProjectDetail';
 import Research from './components/public/Research';
 import Experience from './components/public/Experience';
 import Achievements from './components/public/Achievements';
+import Highlights from './components/public/Highlights';
 import Contact from './components/public/Contact';
 import UserPanel from './components/public/UserPanel';
 import LiveCvPage from './components/public/LiveCvPage';
@@ -38,6 +39,7 @@ import AdminResearch from './components/admin/AdminResearch';
 import AdminExperience from './components/admin/AdminExperience';
 import AdminCertificates from './components/admin/AdminCertificates';
 import AdminAchievements from './components/admin/AdminAchievements';
+import AdminHighlights from './components/admin/AdminHighlights';
 import AdminResume from './components/admin/AdminResume';
 import AdminServices from './components/admin/AdminServices';
 import AdminMessages from './components/admin/AdminMessages';
@@ -113,6 +115,7 @@ export default function App() {
               <Route path="experience" element={<AdminExperience />} />
               <Route path="certificates" element={<AdminCertificates />} />
               <Route path="achievements" element={<AdminAchievements />} />
+              <Route path="highlights" element={<AdminHighlights />} />
               <Route path="resume" element={<AdminResume />} />
               <Route path="sync" element={<AdminSyncCenter />} />
               <Route path="services" element={<AdminServices />} />
@@ -134,6 +137,7 @@ export default function App() {
             <Route path="/" element={<PublicLayout />}>
               <Route index element={<Home />} />
               <Route path="about" element={<About />} />
+              <Route path="highlights" element={<Highlights />} />
               <Route path="education" element={<Education />} />
               <Route path="skills" element={<Skills />} />
               <Route path="projects" element={<Projects />} />
@@ -168,6 +172,7 @@ export default function App() {
                   <Route path="experience" element={<AdminExperience />} />
                   <Route path="certificates" element={<AdminCertificates />} />
                   <Route path="achievements" element={<AdminAchievements />} />
+                  <Route path="highlights" element={<AdminHighlights />} />
                   <Route path="resume" element={<AdminResume />} />
                   <Route path="sync" element={<AdminSyncCenter />} />
                   <Route path="services" element={<AdminServices />} />
