@@ -5,16 +5,15 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ChevronDown,
-  ChevronUp,
-  Eye,
-  EyeOff,
   Play,
   Pause,
   Shuffle,
   ChevronLeft,
   ChevronRight,
   Grid,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
   X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -25,7 +24,7 @@ import {
   EngineeringModelId,
 } from '../../three/types';
 import { usePortfolio } from '../../context/PortfolioContext';
-import { resolveThemeMode } from '../../utils/themeUtils';
+import { resolveThemeMode, ThemeMode } from '../../utils/themeUtils';
 
 interface EngineeringStudioCanvasProps {
   activeModel: EngineeringModelId;
@@ -34,6 +33,7 @@ interface EngineeringStudioCanvasProps {
   onToggleAutoShuffle: () => void;
   inspectMode: boolean;
   onToggleInspectMode: () => void;
+  heightClass?: string;
 }
 
 const CATEGORIES: Array<'All' | EngineeringModelCategory> = [
@@ -46,6 +46,13 @@ const CATEGORIES: Array<'All' | EngineeringModelCategory> = [
   'Lab & Quantum',
 ];
 
+function readActiveDocumentTheme(fallback: ThemeMode): ThemeMode {
+  if (typeof document === 'undefined') return fallback;
+  const attr = document.documentElement.getAttribute('data-theme');
+  if (attr === 'day' || attr === 'dark' || attr === 'black') return attr;
+  return fallback;
+}
+
 export default function EngineeringStudioCanvas({
   activeModel,
   onSelectModel,
@@ -53,9 +60,14 @@ export default function EngineeringStudioCanvas({
   onToggleAutoShuffle,
   inspectMode,
   onToggleInspectMode,
+  heightClass = 'h-[360px] sm:h-[430px] lg:h-[465px]',
 }: EngineeringStudioCanvasProps) {
   const { siteSettings } = usePortfolio();
-  const themeMode = resolveThemeMode(siteSettings);
+  const baseTheme = resolveThemeMode(siteSettings);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
+    readActiveDocumentTheme(baseTheme)
+  );
+
   const shuffleIntervalMs =
     Math.max(4, Math.min(60, siteSettings?.shuffleIntervalSec || 10)) * 1000;
 
@@ -64,13 +76,26 @@ export default function EngineeringStudioCanvas({
   const activeModelRef = useRef<EngineeringModelId>(activeModel);
   activeModelRef.current = activeModel;
 
-  const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
   const [galleryOpen, setGalleryOpen] = useState<boolean>(false);
   const [galleryCategory, setGalleryCategory] = useState<
     'All' | EngineeringModelCategory
   >('All');
 
-  // Initialize WebGL studio once cleanly
+  // Observe document data-theme attribute so UserPanel Viewer Theme Preview stays in sync live
+  useEffect(() => {
+    setThemeMode(readActiveDocumentTheme(baseTheme));
+    if (typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => {
+      setThemeMode(readActiveDocumentTheme(baseTheme));
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    return () => observer.disconnect();
+  }, [baseTheme]);
+
+  // Initialize WebGL studio once cleanly inside the framed viewport
   useEffect(() => {
     const el = mountRef.current;
     if (!el) return;
@@ -96,26 +121,36 @@ export default function EngineeringStudioCanvas({
     managerRef.current?.setThemeMode(themeMode);
   }, [themeMode]);
 
-  // Toggle Inspect 3D zoom/controls
+  // Toggle Fullscreen 3D View zoom/controls & body scroll lock
   useEffect(() => {
     managerRef.current?.setInspectMode(inspectMode);
+    if (inspectMode) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prevOverflow;
+      };
+    }
   }, [inspectMode]);
 
-  // Smooth scroll-linked 3D camera arc choreography
+  // Escape key closes gallery drawer first, or exits Fullscreen 3D View
   useEffect(() => {
-    const onScroll = () => {
-      const doc = document.documentElement;
-      const maxScroll = Math.max(doc.scrollHeight - window.innerHeight, 1);
-      managerRef.current?.setScrollProgress(window.scrollY / maxScroll);
+    if (!galleryOpen && !inspectMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (galleryOpen) {
+        setGalleryOpen(false);
+      } else if (inspectMode) {
+        onToggleInspectMode();
+      }
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [galleryOpen, inspectMode, onToggleInspectMode]);
 
-  // Automatic randomized non-repeating background shuffle through all 24 realistic engineering models
+  // Automatic non-repeating background shuffle — automatically paused while inspecting 3D View or picking from drawer
   useEffect(() => {
-    if (!autoShuffle) return;
+    if (!autoShuffle || inspectMode || galleryOpen) return;
     const timer = window.setInterval(() => {
       const candidates = ENGINEERING_MODELS.filter(
         (m) => m.id !== activeModelRef.current
@@ -124,7 +159,7 @@ export default function EngineeringStudioCanvas({
       if (pick) onSelectModel(pick.id);
     }, shuffleIntervalMs);
     return () => window.clearInterval(timer);
-  }, [autoShuffle, shuffleIntervalMs, onSelectModel]);
+  }, [autoShuffle, inspectMode, galleryOpen, shuffleIntervalMs, onSelectModel]);
 
   const currentIdx = Math.max(
     0,
@@ -145,79 +180,177 @@ export default function EngineeringStudioCanvas({
     if (pick) onSelectModel(pick.id);
   };
 
+  const handleResetView = () => {
+    managerRef.current?.resetCamera();
+  };
+
   const filteredModels =
     galleryCategory === 'All'
       ? ENGINEERING_MODELS
       : ENGINEERING_MODELS.filter((m) => m.category === galleryCategory);
 
   const isDay = themeMode === 'day';
-
-  const vignetteBackground = isDay
-    ? 'radial-gradient(circle at 50% 40%, rgba(251, 245, 238, 0.04) 0%, rgba(242, 229, 214, 0.44) 68%, rgba(226, 215, 203, 0.62) 100%)'
+  const surfaceBg = isDay
+    ? 'rgba(255, 251, 246, 0.92)'
     : themeMode === 'black'
-    ? 'radial-gradient(circle at 50% 42%, rgba(17, 15, 14, 0.08) 0%, rgba(11, 10, 9, 0.72) 100%)'
-    : 'radial-gradient(circle at 50% 42%, rgba(27, 23, 20, 0.12) 0%, rgba(20, 17, 15, 0.68) 100%)';
+    ? 'rgba(21, 18, 16, 0.92)'
+    : 'rgba(33, 28, 25, 0.92)';
+  const surfaceBorder = isDay ? '#dfd0c0' : '#3d342e';
+  const headingInk = isDay ? '#2b241f' : '#faf2e8';
+  const mutedInk = isDay ? '#6d6258' : '#b7a99b';
+  const chipBg = isDay ? '#f4ebe1' : '#2a231f';
+  const chipHoverText = isDay ? '#2b241f' : '#faf2e8';
 
   return (
-    <>
-      {/* Full-viewport persistent 3D WebGL stage */}
+    <div
+      className={
+        inspectMode
+          ? 'fixed inset-0 z-[55] w-screen h-screen select-none'
+          : `relative w-full ${heightClass} rounded-[28px] overflow-hidden border shadow-2xl select-none`
+      }
+      style={{
+        borderColor: inspectMode ? undefined : surfaceBorder,
+        backgroundColor: isDay ? '#f7eee3' : themeMode === 'black' ? '#100e0d' : '#1b1714',
+      }}
+    >
+      {/* Interactive Three.js WebGL Stage (drag to orbit anytime; zoom enabled in Fullscreen 3D View) */}
       <div
         ref={mountRef}
-        className={`fixed inset-0 w-screen h-screen z-0 ${
-          inspectMode ? 'cursor-grab active:cursor-grabbing' : ''
-        }`}
+        className="w-full h-full cursor-grab active:cursor-grabbing"
         aria-label={`Interactive 3D Scene: ${currentMeta.label}`}
       />
 
-      {/* Subtle atmospheric sunlight vignette for peaceful legible typography */}
-      <div
-        className={`fixed inset-0 z-[1] pointer-events-none transition-opacity duration-500 ${
-          inspectMode ? 'opacity-10' : 'opacity-72'
-        }`}
-        style={{ background: vignetteBackground }}
-      />
-
-      {/* Expandable 24-Model 3D Studio Quick Selector Drawer (Solid rgba, no backdrop-filter) */}
-      <AnimatePresence>
-        {galleryOpen && !dockCollapsed && (
-          <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 14, scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-4xl rounded-3xl border shadow-2xl p-4 sm:p-5 pointer-events-auto ${
-              isDay
-                ? 'bg-[#fffbf6]/97 border-[#dfd0c0] text-[#2b241f]'
-                : themeMode === 'black'
-                ? 'bg-[#151210]/96 border-[#38302a] text-[#faf2e8]'
-                : 'bg-[#211c19]/96 border-[#3d342e] text-[#faf2e8]'
-            }`}
+      {/* Top HUD inside Stage */}
+      <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 z-10 flex items-start justify-between gap-2">
+        <div
+          className="pointer-events-auto px-3 py-2 rounded-2xl border backdrop-blur-md max-w-[72%]"
+          style={{
+            backgroundColor: surfaceBg,
+            borderColor: surfaceBorder,
+          }}
+        >
+          <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-[var(--accent-primary)]">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: currentMeta.accentColor }}
+            />
+            <span className="truncate">
+              {currentMeta.tag} · {currentIdx + 1}/{ENGINEERING_MODELS.length}
+            </span>
+          </div>
+          <div
+            className="text-xs sm:text-sm font-semibold truncate mt-0.5"
+            style={{ color: headingInk }}
           >
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--app-border)]">
+            {currentMeta.label}
+          </div>
+          <div className="text-[10px] font-mono mt-0.5" style={{ color: mutedInk }}>
+            {inspectMode
+              ? 'Drag to orbit · Scroll to zoom · Esc to exit'
+              : 'Drag inside window to rotate'}
+          </div>
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
+          {inspectMode && (
+            <button
+              type="button"
+              onClick={handleResetView}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium backdrop-blur-md transition-colors"
+              style={{
+                backgroundColor: surfaceBg,
+                borderColor: surfaceBorder,
+                color: headingInk,
+              }}
+              title="Reset 3D Camera"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
+              <span className="hidden sm:inline">Reset</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onToggleInspectMode}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold backdrop-blur-md transition-all ${
+              inspectMode
+                ? 'peaceful-btn-primary keep-white border-transparent'
+                : ''
+            }`}
+            style={
+              inspectMode
+                ? undefined
+                : {
+                    backgroundColor: surfaceBg,
+                    borderColor: surfaceBorder,
+                    color: headingInk,
+                  }
+            }
+            title={inspectMode ? 'Exit Fullscreen 3D View' : 'Open Fullscreen 3D View'}
+          >
+            {inspectMode ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Exit 3D View</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" />
+                <span>3D View</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Expandable 24-Model Selector Drawer */}
+      <AnimatePresence>
+        {galleryOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            className={`z-30 rounded-3xl border shadow-2xl p-4 sm:p-5 pointer-events-auto ${
+              inspectMode
+                ? 'fixed bottom-20 left-1/2 -translate-x-1/2 w-[94vw] max-w-4xl'
+                : 'absolute inset-3.5 bottom-16 flex flex-col'
+            }`}
+            style={{
+              backgroundColor: isDay
+                ? 'rgba(255, 251, 246, 0.97)'
+                : themeMode === 'black'
+                ? 'rgba(21, 18, 16, 0.97)'
+                : 'rgba(33, 28, 25, 0.97)',
+              borderColor: surfaceBorder,
+              color: headingInk,
+            }}
+          >
+            <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-[var(--app-border)] shrink-0">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--accent-primary)]">
-                  Interactive 3D Engineering Stage
+                  24 Animated Engineering Models
                 </div>
-                <div className="text-sm sm:text-base font-bold">
-                  Select Any of {ENGINEERING_MODELS.length} Animated 3D Scenes
+                <div className="text-sm font-bold" style={{ color: headingInk }}>
+                  Choose a 3D Apparatus
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setGalleryOpen(false)}
-                className={`p-1.5 rounded-lg border transition-colors ${
-                  isDay
-                    ? 'bg-[#f4ebe1] hover:bg-[#e8dccf] border-[#dfd0c0] text-[#564c44]'
-                    : 'bg-[#2a231f] hover:bg-[#362d28] border-[#3d342e] text-[#d5c9bc]'
-                }`}
+                className="p-1.5 rounded-lg border transition-colors"
+                style={{
+                  backgroundColor: chipBg,
+                  borderColor: surfaceBorder,
+                  color: chipHoverText,
+                }}
                 aria-label="Close 24-Scene Drawer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Category filter bar */}
-            <div className="flex flex-wrap gap-1.5 py-3">
+            <div className="flex flex-wrap gap-1.5 py-2.5 shrink-0">
               {CATEGORIES.map((cat) => {
                 const selected = galleryCategory === cat;
                 return (
@@ -226,12 +359,17 @@ export default function EngineeringStudioCanvas({
                     type="button"
                     onClick={() => setGalleryCategory(cat)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition-colors ${
-                      selected
-                        ? 'peaceful-btn-primary keep-white'
-                        : isDay
-                        ? 'bg-[#f4ebe1] text-[#564c44] hover:bg-[#eadfd3]'
-                        : 'bg-[#2a231f] text-[#cfc4b8] hover:text-[#faf2e8] border border-[#3d342e]'
+                      selected ? 'peaceful-btn-primary keep-white' : ''
                     }`}
+                    style={
+                      selected
+                        ? undefined
+                        : {
+                            backgroundColor: chipBg,
+                            color: mutedInk,
+                            border: `1px solid ${surfaceBorder}`,
+                          }
+                    }
                   >
                     {cat}
                   </button>
@@ -239,8 +377,11 @@ export default function EngineeringStudioCanvas({
               })}
             </div>
 
-            {/* 24-Model Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[42vh] overflow-y-auto pr-1">
+            <div
+              className={`grid grid-cols-2 sm:grid-cols-3 gap-2 overflow-y-auto pr-1 ${
+                inspectMode ? 'md:grid-cols-4 max-h-[42vh]' : 'flex-1 min-h-0'
+              }`}
+            >
               {filteredModels.map((model) => {
                 const idx = ENGINEERING_MODELS.findIndex((m) => m.id === model.id);
                 const isSelected = model.id === activeModel;
@@ -250,28 +391,34 @@ export default function EngineeringStudioCanvas({
                     type="button"
                     onClick={() => {
                       onSelectModel(model.id);
+                      setGalleryOpen(false);
                     }}
                     className={`text-left p-2.5 rounded-xl border transition-all ${
                       isSelected
-                        ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent-border)]'
-                        : isDay
-                        ? 'bg-[#fbf5ee] border-[#e2d4c5] hover:border-[var(--accent-primary)]'
-                        : 'bg-[#26201c]/90 border-[#38302a] hover:border-[var(--accent-primary)]'
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)]'
+                        : 'hover:border-[var(--accent-primary)]'
                     }`}
+                    style={
+                      isSelected
+                        ? undefined
+                        : {
+                            backgroundColor: isDay ? '#fbf5ee' : '#26201c',
+                            borderColor: surfaceBorder,
+                          }
+                    }
                   >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-[10px] font-mono text-[var(--app-muted)]">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[10px] font-mono" style={{ color: mutedInk }}>
                         #{String(idx + 1).padStart(2, '0')} · {model.tag}
                       </span>
                       <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: model.accentColor }}
                       />
                     </div>
                     <div
-                      className={`text-xs font-semibold truncate mt-1 ${
-                        isDay ? 'text-[#2b241f]' : 'text-[#faf2e8]'
-                      }`}
+                      className="text-xs font-semibold truncate mt-1"
+                      style={{ color: headingInk }}
                     >
                       {model.label}
                     </div>
@@ -283,170 +430,99 @@ export default function EngineeringStudioCanvas({
         )}
       </AnimatePresence>
 
-      {/* Compact Collapsible Bottom-Center 3D Dock */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-auto max-w-[96vw]">
-        {dockCollapsed ? (
+      {/* Bottom Compact Control Bar cleanly inside the Stage */}
+      <div className="pointer-events-none absolute bottom-3.5 left-3.5 right-3.5 z-20 flex justify-center">
+        <div
+          className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 rounded-2xl border backdrop-blur-md peaceful-dock-3d max-w-full overflow-x-auto"
+          style={{
+            backgroundColor: surfaceBg,
+            borderColor: surfaceBorder,
+            color: headingInk,
+          }}
+        >
           <button
             type="button"
-            onClick={() => setDockCollapsed(false)}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl border text-xs font-mono shadow-xl transition-colors ${
-              isDay
-                ? 'bg-[#fffbf6]/95 border-[#dfd0c0] text-[#2b241f] hover:border-[var(--accent-primary)]'
-                : 'bg-[#211c19]/95 border-[#3d342e] text-[#faf2e8] hover:border-[var(--accent-primary)]'
-            }`}
+            onClick={() => handleStep(-1)}
+            className="p-1.5 rounded-lg border transition-colors shrink-0"
+            style={{
+              backgroundColor: chipBg,
+              borderColor: surfaceBorder,
+              color: chipHoverText,
+            }}
+            title="Previous 3D Model"
           >
-            <span
-              className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: currentMeta.accentColor }}
-            />
-            <span>
-              3D ({currentIdx + 1}/{ENGINEERING_MODELS.length}): {currentMeta.label}
-            </span>
-            <ChevronUp className="w-3.5 h-3.5 text-[var(--app-muted)]" />
+            <ChevronLeft className="w-4 h-4" />
           </button>
-        ) : (
-          <div
-            className={`flex items-center gap-1.5 sm:gap-2.5 px-3 py-2 rounded-2xl border backdrop-blur-md peaceful-dock-3d ${
-              isDay
-                ? 'bg-[#fffbf6]/92 border-[#dfd0c0] text-[#2b241f]'
-                : 'bg-[#211c19]/92 border-[#3d342e] text-[#faf2e8]'
+
+          <button
+            type="button"
+            onClick={() => setGalleryOpen((v) => !v)}
+            className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              galleryOpen ? 'peaceful-btn-primary keep-white border-transparent' : ''
             }`}
+            style={
+              galleryOpen
+                ? undefined
+                : {
+                    backgroundColor: chipBg,
+                    borderColor: surfaceBorder,
+                    color: headingInk,
+                  }
+            }
+            title="Browse All 24 3D Models"
           >
-            <button
-              type="button"
-              onClick={() => handleStep(-1)}
-              className={`p-1.5 rounded-lg border transition-colors ${
-                isDay
-                  ? 'bg-[#f4ebe1] hover:bg-[#eadfd3] text-[#564c44] border-[#dfd0c0]'
-                  : 'bg-[#2a231f] hover:bg-[#362d28] text-[#d5c9bc] hover:text-[#faf2e8] border-[#3d342e]'
-              }`}
-              title="Previous 3D Model"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+            <Grid className="w-3.5 h-3.5 shrink-0" />
+            <span>24 Scenes</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setGalleryOpen((v) => !v)}
-              className="min-w-[130px] sm:min-w-[175px] text-center px-1.5 py-0.5 rounded-lg hover:bg-[var(--accent-soft)] transition-colors"
-              title="Click to browse all 24 animated 3D models"
-            >
-              <div className="text-[10px] font-mono tracking-wider text-[var(--accent-primary)] uppercase leading-none">
-                {currentMeta.tag} • {currentIdx + 1}/{ENGINEERING_MODELS.length}
-              </div>
-              <div
-                className={`text-xs sm:text-sm font-semibold truncate mt-0.5 ${
-                  isDay ? 'text-[#2b241f]' : 'text-[#faf2e8]'
-                }`}
-              >
-                {currentMeta.label}
-              </div>
-            </button>
+          <button
+            type="button"
+            onClick={() => handleStep(1)}
+            className="p-1.5 rounded-lg border transition-colors shrink-0"
+            style={{
+              backgroundColor: chipBg,
+              borderColor: surfaceBorder,
+              color: chipHoverText,
+            }}
+            title="Next 3D Model"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
 
-            <button
-              type="button"
-              onClick={() => handleStep(1)}
-              className={`p-1.5 rounded-lg border transition-colors ${
-                isDay
-                  ? 'bg-[#f4ebe1] hover:bg-[#eadfd3] text-[#564c44] border-[#dfd0c0]'
-                  : 'bg-[#2a231f] hover:bg-[#362d28] text-[#d5c9bc] hover:text-[#faf2e8] border-[#3d342e]'
-              }`}
-              title="Next 3D Model"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+          <div
+            className="h-4 w-px shrink-0"
+            style={{ backgroundColor: surfaceBorder }}
+          />
 
-            <div className={`h-5 w-px shrink-0 ${isDay ? 'bg-[#dfd0c0]' : 'bg-[#3d342e]'}`} />
+          <button
+            type="button"
+            onClick={handleShuffle}
+            className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--accent-soft)] hover:bg-[var(--accent-primary)] hover:text-white text-[var(--accent-primary)] border border-[var(--accent-border)] text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+            title="Shuffle 3D Engineering Scene"
+          >
+            <Shuffle className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">Shuffle</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setGalleryOpen((v) => !v)}
-              className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                galleryOpen
-                  ? 'peaceful-btn-primary keep-white'
-                  : isDay
-                  ? 'bg-[#f4ebe1] border-[#dfd0c0] text-[#3f3730] hover:border-[var(--accent-primary)]'
-                  : 'bg-[#2a231f] border-[#3d342e] text-[#d5c9bc] hover:text-[#faf2e8]'
-              }`}
-              title="Browse All 24 3D Models"
-            >
-              <Grid className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden md:inline">24 Scenes</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShuffle}
-              className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--accent-soft)] hover:bg-[var(--accent-primary)] hover:text-white text-[var(--accent-primary)] border border-[var(--accent-border)] text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
-              title="Shuffle 3D Engineering Scene"
-            >
-              <Shuffle className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Shuffle</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleAutoShuffle}
-              className={`p-1.5 rounded-xl border text-xs shrink-0 transition-colors ${
-                autoShuffle
-                  ? 'bg-[var(--accent-sage-soft)] border-[#4f7f6e]/35 text-[var(--accent-secondary)]'
-                  : isDay
-                  ? 'bg-[#f4ebe1] border-[#dfd0c0] text-[#7f7368]'
-                  : 'bg-[#2a231f] border-[#3d342e] text-[#a49587] hover:text-[#faf2e8]'
-              }`}
-              title={autoShuffle ? 'Pause Auto-Shuffle' : 'Resume Auto-Shuffle'}
-            >
-              {autoShuffle ? (
-                <Pause className="w-3.5 h-3.5" />
-              ) : (
-                <Play className="w-3.5 h-3.5" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleInspectMode}
-              className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                inspectMode
-                  ? 'bg-[var(--accent-sage-soft)] border-[#4f7f6e]/40 text-[var(--accent-secondary)]'
-                  : isDay
-                  ? 'bg-[#f4ebe1] border-[#dfd0c0] text-[#3f3730] hover:border-[var(--accent-secondary)]'
-                  : 'bg-[#2a231f] border-[#3d342e] text-[#d5c9bc] hover:text-[#faf2e8]'
-              }`}
-              title={
-                inspectMode
-                  ? 'Return to Portfolio Content'
-                  : 'Inspect Full 3D Studio'
-              }
-            >
-              {inspectMode ? (
-                <EyeOff className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <Eye className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span className="hidden md:inline">
-                {inspectMode ? 'Show UI' : '3D View'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setGalleryOpen(false);
-                setDockCollapsed(true);
-              }}
-              className={`p-1.5 rounded-lg transition-colors ${
-                isDay
-                  ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800'
-              }`}
-              title="Collapse Dock"
-            >
-              <ChevronDown className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
+          <button
+            type="button"
+            onClick={onToggleAutoShuffle}
+            className="p-1.5 rounded-xl border text-xs shrink-0 transition-colors"
+            style={{
+              backgroundColor: autoShuffle ? 'var(--accent-sage-soft)' : chipBg,
+              borderColor: autoShuffle ? 'rgba(79, 127, 110, 0.35)' : surfaceBorder,
+              color: autoShuffle ? 'var(--accent-secondary)' : mutedInk,
+            }}
+            title={autoShuffle ? 'Pause Auto-Shuffle' : 'Resume Auto-Shuffle'}
+          >
+            {autoShuffle ? (
+              <Pause className="w-3.5 h-3.5" />
+            ) : (
+              <Play className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
       </div>
-    </>
+    </div>
   );
 }

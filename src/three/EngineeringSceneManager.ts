@@ -136,22 +136,22 @@ export class EngineeringSceneManager {
     this.scene.environment = this.envRenderTarget.texture;
 
     // Camera
-    this.camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 80);
-    this.camera.position.set(5.1, 2.95, 6.5);
+    this.camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 80);
+    this.camera.position.set(4.8, 2.6, 6.0);
 
     // OrbitControls
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.05;
+    this.controls.dampingFactor = 0.055;
     this.controls.enablePan = false;
     this.controls.enableZoom = false;
-    this.controls.minDistance = 4.2;
-    this.controls.maxDistance = 12.5;
-    this.controls.minPolarAngle = 0.28;
-    this.controls.maxPolarAngle = Math.PI * 0.47;
-    this.controls.target.set(0, 1.32, 0);
+    this.controls.minDistance = 3.1;
+    this.controls.maxDistance = 13.5;
+    this.controls.minPolarAngle = 0.25;
+    this.controls.maxPolarAngle = Math.PI * 0.48;
+    this.controls.target.set(0, 1.18, 0);
     this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.42;
+    this.controls.autoRotateSpeed = 0.45;
     this.controls.update();
 
     // 4-Point Warm Architectural Studio Lighting
@@ -405,7 +405,18 @@ export class EngineeringSceneManager {
   public setInspectMode(enabled: boolean): void {
     if (this.disposed) return;
     this.controls.enableZoom = enabled;
-    this.controls.autoRotateSpeed = enabled ? 0.3 : 0.42;
+    this.controls.autoRotateSpeed = enabled ? 0.34 : 0.45;
+    if (enabled) {
+      this.scrollTarget = 0;
+    }
+  }
+
+  public resetCamera(): void {
+    if (this.disposed) return;
+    this.camera.position.set(4.8, 2.6, 6.0);
+    this.controls.target.set(0, 1.18, 0);
+    this.scrollTarget = 0;
+    this.controls.update();
   }
 
   public setScrollProgress(progress: number): void {

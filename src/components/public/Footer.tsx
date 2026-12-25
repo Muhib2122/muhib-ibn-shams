@@ -5,9 +5,10 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Cpu, Globe, Github, Linkedin, Mail, ArrowUpRight, BookOpen } from 'lucide-react';
+import { Cpu, Globe, ArrowUpRight } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { resolveAccentHex, resolveThemeMode } from '../../utils/themeUtils';
+import BrandSocialIcon from '../ui/BrandSocialIcon';
 
 export default function Footer() {
   const { siteSettings, profile, socialLinks } = usePortfolio();
@@ -20,7 +21,7 @@ export default function Footer() {
 
   return (
     <footer
-      className={`border-t pt-16 pb-24 transition-colors ${
+      className={`border-t pt-16 pb-20 transition-colors ${
         isDay
           ? 'bg-white/95 border-slate-200 text-slate-600'
           : themeMode === 'black'
@@ -40,7 +41,7 @@ export default function Footer() {
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg keep-white"
                 style={{
-                  background: `linear-gradient(135deg, ${accentHex}, #06b6d4)`,
+                  background: `linear-gradient(135deg, ${accentHex}, #4f7f6e)`,
                 }}
               >
                 <Cpu className="w-5 h-5" />
@@ -89,31 +90,21 @@ export default function Footer() {
               Connect
             </h3>
             <p className="text-sm mb-4">{profile?.email || 'aiub58muhib@gmail.com'}</p>
-            <div className="flex items-center flex-wrap gap-3">
+            <div className="flex items-center flex-wrap gap-2.5">
               {visibleLinks.map((link) => (
                 <a
                   key={link.id || link.platform}
                   href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target={link.url.startsWith('mailto:') ? undefined : '_blank'}
+                  rel={link.url.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
                   className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all ${
                     isDay
-                      ? 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200 hover:border-blue-500'
-                      : 'bg-gray-900 border-gray-800 text-gray-300 hover:text-white hover:bg-gray-800 hover:border-blue-500/50'
+                      ? 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200 hover:border-[var(--accent-primary)]'
+                      : 'bg-gray-900 border-gray-800 text-gray-300 hover:text-white hover:bg-gray-800 hover:border-[var(--accent-primary)]'
                   }`}
                   title={link.platform}
                 >
-                  {link.platform.toLowerCase().includes('github') ? (
-                    <Github className="w-4 h-4" />
-                  ) : link.platform.toLowerCase().includes('linkedin') ? (
-                    <Linkedin className="w-4 h-4" />
-                  ) : link.platform.toLowerCase().includes('mail') ? (
-                    <Mail className="w-4 h-4" />
-                  ) : link.platform.toLowerCase().includes('research') ? (
-                    <BookOpen className="w-4 h-4" />
-                  ) : (
-                    <Globe className="w-4 h-4" />
-                  )}
+                  <BrandSocialIcon platform={link.platform} url={link.url} className="w-4 h-4" />
                 </a>
               ))}
             </div>

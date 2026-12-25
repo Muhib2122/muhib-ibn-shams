@@ -231,6 +231,17 @@ const KNOWN_DRIVE_CERT_IMAGE_MAP: Record<
   '1evh80pooladqrm0ox_vyfvofy_s7rku7': { image: '/images/real/ysdi-ncc-cert.png' },
 };
 
+function normalizeProjectCategory(cat?: string | null): string {
+  const raw = String(cat || '').trim().toLowerCase();
+  if (raw.includes('power') || raw.includes('simulink') || raw.includes('grid')) {
+    return 'Power & Simulation';
+  }
+  if (raw.includes('web') || raw.includes('fintech') || raw.includes('mobile') || raw === 'ai & web apps') {
+    return 'Web & AI Apps';
+  }
+  return 'Embedded & Hardware';
+}
+
 function sanitizeAndDedupeProjects(list: ProjectData[], preferIncoming = false): ProjectData[] {
   const seenKeys = new Map<string, number>();
   const out: ProjectData[] = [];
@@ -249,6 +260,7 @@ function sanitizeAndDedupeProjects(list: ProjectData[], preferIncoming = false):
     const item: ProjectData = {
       ...raw,
       title: cleanTitle || raw.title,
+      category: normalizeProjectCategory(raw.category),
       shortDescription: cleanShort,
       fullDescription: cleanFull,
       coverImage: cleanCover,
@@ -458,7 +470,11 @@ function sanitizeAndDedupeEducation(list: EducationData[], preferIncoming = fals
   const seen = new Map<string, number>();
   const out: EducationData[] = [];
   for (const raw of list) {
-    const keys = canonicalEducationKeys(raw.degree, raw.institution);
+    const cleanDesc = decodeHtmlEntities(raw.description || '')
+      .replace(/\s*with GPA\s+[\d.]+\s*\/\s*[\d.]+\.?$/i, '.')
+      .trim();
+    const cleanedRaw: EducationData = { ...raw, description: cleanDesc };
+    const keys = canonicalEducationKeys(cleanedRaw.degree, cleanedRaw.institution);
     const existingIdx = keys.map((k) => seen.get(k)).find((i) => i !== undefined);
     if (existingIdx !== undefined) {
       const prev = out[existingIdx];
@@ -467,21 +483,21 @@ function sanitizeAndDedupeEducation(list: EducationData[], preferIncoming = fals
         ...(preferIncoming
           ? {
               description:
-                raw.description && raw.description.length > (prev.description?.length || 0)
-                  ? raw.description
+                cleanedRaw.description && cleanedRaw.description.length > (prev.description?.length || 0)
+                  ? cleanedRaw.description
                   : prev.description,
               achievements:
-                Array.isArray(raw.achievements) && raw.achievements.length > (prev.achievements?.length || 0)
-                  ? raw.achievements
+                Array.isArray(cleanedRaw.achievements) && cleanedRaw.achievements.length > (prev.achievements?.length || 0)
+                  ? cleanedRaw.achievements
                   : prev.achievements,
             }
           : {}),
-        startDate: prev.startDate || raw.startDate,
-        endDate: prev.endDate || raw.endDate,
+        startDate: prev.startDate || cleanedRaw.startDate,
+        endDate: prev.endDate || cleanedRaw.endDate,
       };
       keys.forEach((k) => seen.set(k, existingIdx));
     } else {
-      const idx = out.push(raw) - 1;
+      const idx = out.push(cleanedRaw) - 1;
       keys.forEach((k) => seen.set(k, idx));
     }
   }
@@ -492,7 +508,9 @@ function sanitizeAndDedupeExperience(list: ExperienceData[], preferIncoming = fa
   const seen = new Map<string, number>();
   const out: ExperienceData[] = [];
   for (const raw of list) {
-    const cleanDesc = decodeHtmlEntities(raw.description);
+    const cleanDesc = decodeHtmlEntities(raw.description)
+      .replace(/^1st Convocation,\s*Bangladesh University of Textiles\s*\(BUTEX\)\s+/i, '')
+      .trim();
     const item: ExperienceData = { ...raw, description: cleanDesc };
     const keys = canonicalExperienceKeys(raw.position, raw.organization);
     const existingIdx = keys.map((k) => seen.get(k)).find((i) => i !== undefined);
@@ -508,7 +526,8 @@ function sanitizeAndDedupeExperience(list: ExperienceData[], preferIncoming = fa
             }
           : {}),
         description:
-          item.description.length > prev.description.length && !item.description.startsWith('1st Convocation, Bangladesh University of Textiles (BUTEX) I served')
+          item.description.length > prev.description.length &&
+          !/^I served as an? Event Manager at 1st Convocation/i.test(item.description)
             ? item.description
             : prev.description.length >= item.description.length
             ? prev.description
@@ -531,28 +550,38 @@ const IGNORED_NOISY_SKILL_KEYS = new Set([
   'skill:career development professional development communication leadership job readiness',
 ]);
 
+function normalizeSkillCategory(rawSkill: SkillData): SkillData['category'] {
+  const nameKey = dedupeKey(rawSkill.name);
+  if (nameKey.includes('customer support') || nameKey.includes('event coordination') || nameKey.includes('kyc')) {
+    return 'Soft Skills';
+  }
+  return rawSkill.category;
+}
+
 function sanitizeAndDedupeSkills(list: SkillData[], preferIncoming = false): SkillData[] {
   const seen = new Map<string, number>();
   const out: SkillData[] = [];
   for (const raw of list) {
     const k = canonicalSkillKey(raw.name);
     if (!k || IGNORED_NOISY_SKILL_KEYS.has(k)) continue;
-    const isLinkedInTagStub = raw.description === 'Imported from LinkedIn profile skills.';
+    const normalized: SkillData = { ...raw, category: normalizeSkillCategory(raw) };
+    const isLinkedInTagStub = normalized.description === 'Imported from LinkedIn profile skills.';
     const existingIdx = seen.get(k);
     if (existingIdx !== undefined) {
       const prev = out[existingIdx];
       out[existingIdx] = {
         ...prev,
-        ...(preferIncoming && raw.description && !isLinkedInTagStub
-          ? { description: raw.description }
+        ...(preferIncoming && normalized.description && !isLinkedInTagStub
+          ? { description: normalized.description }
           : {}),
+        category: normalized.category,
         description:
           prev.description && prev.description !== 'Imported from LinkedIn profile skills.'
             ? prev.description
-            : raw.description,
+            : normalized.description,
       };
     } else if (!isLinkedInTagStub) {
-      const idx = out.push(raw) - 1;
+      const idx = out.push(normalized) - 1;
       seen.set(k, idx);
     }
   }
@@ -592,13 +621,16 @@ function sanitizeAndDedupeHighlights(list: HighlightData[], preferIncoming = fal
   for (const raw of list) {
     const cleanTitle = decodeHtmlEntities(raw.title || '');
     if (!cleanTitle) continue;
+    const rawMedia = sanitizeImageUrl(raw.mediaImage);
+    const isMismatchedButexCert =
+      dedupeKey(cleanTitle).includes('butex') && rawMedia.includes('ysdi-soft-skills-cert');
     const item: HighlightData = {
       ...raw,
       id: raw.id || `hl_${dedupeKey(cleanTitle).slice(0, 24) || out.length}`,
       title: cleanTitle,
       summary: decodeHtmlEntities(raw.summary || ''),
       postText: decodeHtmlEntities(raw.postText || ''),
-      mediaImage: sanitizeImageUrl(raw.mediaImage),
+      mediaImage: isMismatchedButexCert ? '' : rawMedia,
       tags: Array.isArray(raw.tags) ? raw.tags.map((t) => decodeHtmlEntities(String(t))).filter(Boolean) : [],
     };
     const keys = canonicalHighlightKeys(cleanTitle, raw.sourceUrl);

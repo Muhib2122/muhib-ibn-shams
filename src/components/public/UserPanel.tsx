@@ -6,9 +6,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
-  Box,
-  Bookmark,
-  BookmarkCheck,
   Check,
   Copy,
   Cpu,
@@ -16,12 +13,8 @@ import {
   Eye,
   GraduationCap,
   Layers,
-  Mail,
-  Pause,
-  Play,
   RotateCcw,
   Search,
-  Shuffle,
   Sparkles,
   Sun,
   Moon,
@@ -30,7 +23,6 @@ import {
   BookOpen,
   Briefcase,
   Award,
-  Shield,
   Sliders,
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -42,12 +34,10 @@ import {
 } from '../../three/types';
 import {
   applySiteThemeToDocument,
-  resolveAccentHex,
   resolveThemeMode,
   ThemeMode,
 } from '../../utils/themeUtils';
 import {
-  OrbitalProjectCard,
   Stagger3DGrid,
   Stagger3DItem,
   Tilt3DCard,
@@ -57,6 +47,7 @@ import {
   useSectionCustomization,
 } from './SectionStudioRenderer';
 import type { PublicStudioContextValue } from './PublicLayout';
+import EngineeringStudioCanvas from '../3d/EngineeringStudioCanvas';
 
 const MODEL_CATEGORIES: Array<'All' | EngineeringModelCategory> = [
   'All',
@@ -68,8 +59,6 @@ const MODEL_CATEGORIES: Array<'All' | EngineeringModelCategory> = [
   'Lab & Quantum',
 ];
 
-const BOOKMARKS_KEY = 'portfolio_user_panel_bookmarks_v1';
-
 export default function UserPanel() {
   const {
     profile,
@@ -80,7 +69,6 @@ export default function UserPanel() {
     achievements,
     resume,
     siteSettings,
-    isAdmin,
   } = usePortfolio();
 
   const studio = useOutletContext<PublicStudioContextValue | undefined>();
@@ -92,7 +80,6 @@ export default function UserPanel() {
     subheadingEffectClass,
   } = useSectionCustomization('user-panel');
   const activeModel: EngineeringModelId = studio?.activeModel ?? 'microgrid_hub';
-  const autoShuffle = studio?.autoShuffle ?? true;
 
   const [selectedCategory, setSelectedCategory] = useState<
     'All' | EngineeringModelCategory
@@ -102,18 +89,9 @@ export default function UserPanel() {
   const [localThemeOverride, setLocalThemeOverride] = useState<
     ThemeMode | null
   >(null);
-  const [bookmarkedSlugs, setBookmarkedSlugs] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(BOOKMARKS_KEY);
-      return raw ? (JSON.parse(raw) as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
 
   const adminTheme = resolveThemeMode(siteSettings);
   const effectiveTheme = localThemeOverride ?? adminTheme;
-  const accentHex = resolveAccentHex(siteSettings);
 
   useEffect(() => {
     if (!localThemeOverride) return;
@@ -125,7 +103,7 @@ export default function UserPanel() {
         seoTitle: '',
         seoDescription: '',
         maintenanceMode: false,
-        themeColor: '#3b82f6',
+        themeColor: '#d17b56',
       }),
       themeMode: localThemeOverride,
     });
@@ -136,32 +114,11 @@ export default function UserPanel() {
     applySiteThemeToDocument(siteSettings);
   };
 
-  const toggleBookmark = (slug: string) => {
-    setBookmarkedSlugs((prev) => {
-      const next = prev.includes(slug)
-        ? prev.filter((s) => s !== slug)
-        : [...prev, slug];
-      try {
-        localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
-      return next;
-    });
-  };
-
   const handleCopyEmail = () => {
     const email = profile?.email || 'aiub58muhib@gmail.com';
     navigator.clipboard?.writeText(email);
     setCopiedEmail(true);
     window.setTimeout(() => setCopiedEmail(false), 2600);
-  };
-
-  const handleRandomScene = () => {
-    if (!studio) return;
-    const candidates = ENGINEERING_MODELS.filter((m) => m.id !== activeModel);
-    const pick = candidates[Math.floor(Math.random() * candidates.length)];
-    if (pick) studio.setActiveModel(pick.id);
   };
 
   const publishedProjects = useMemo(
@@ -195,11 +152,6 @@ export default function UserPanel() {
   const activeSceneMeta =
     ENGINEERING_MODELS.find((m) => m.id === activeModel) ||
     ENGINEERING_MODELS[0];
-
-  const bookmarkedProjects = useMemo(
-    () => publishedProjects.filter((p) => bookmarkedSlugs.includes(p.slug)),
-    [publishedProjects, bookmarkedSlugs]
-  );
 
   const quickNavLinks = [
     {
@@ -248,44 +200,48 @@ export default function UserPanel() {
 
   return (
     <div className="relative py-14 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-      {/* Top 3D User Panel Command Hero */}
+      {/* Top 3D User Panel Command Hero + Live Interactive 3D Stage */}
       <motion.section
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch"
       >
-        <div className="lg:col-span-8">
-          <Tilt3DCard maxTilt={5}>
-            <div className="portfolio-card h-full p-7 sm:p-10 rounded-3xl bg-gray-950/90 border border-gray-800 shadow-2xl flex flex-col justify-between space-y-7">
+        <div className="lg:col-span-6">
+          <Tilt3DCard maxTilt={4}>
+            <div className="peaceful-card-3d h-full p-7 sm:p-9 rounded-3xl flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-400 text-xs font-medium tracking-wide">
+                  <span className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-primary)] text-xs font-medium tracking-wide">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>
                       {panelCustom?.customKicker?.trim() ||
                         'Interactive 3D Portfolio Studio'}
                     </span>
                   </span>
+                  <span className="text-xs font-mono text-[var(--app-muted)]">
+                    {ENGINEERING_MODELS.findIndex((m) => m.id === activeModel) + 1} /{' '}
+                    {ENGINEERING_MODELS.length}
+                  </span>
                 </div>
 
                 <h1
-                  className={`text-3xl sm:text-5xl font-extrabold text-white tracking-tight ${headingEffectClass}`}
-                  style={headingStyle}
+                  className={`text-3xl sm:text-4xl font-semibold text-[var(--app-heading)] tracking-tight ${headingEffectClass}`}
+                  style={{ fontFamily: "'Fraunces', Georgia, serif", ...headingStyle }}
                 >
                   {panelCustom?.customHeading?.trim() ||
-                    `${profile?.fullName || 'Muhib Ibn Shams'} · User Workspace`}
+                    `${profile?.fullName || 'Muhib Ibn Shams'} · 3D Studio`}
                 </h1>
                 <p
-                  className={`text-base sm:text-lg text-gray-300 font-light max-w-2xl leading-relaxed ${subheadingEffectClass}`}
+                  className={`text-sm sm:text-base text-[var(--app-text)] font-light leading-relaxed ${subheadingEffectClass}`}
                   style={subheadingStyle}
                 >
                   {panelCustom?.customSubheading?.trim() ||
-                    `Explore all ${ENGINEERING_MODELS.length} real-time animated 3D engineering models, inspect hardware builds, bookmark favorite projects, and customize your viewing atmosphere smoothly.`}
+                    `Rotate, zoom, and inspect all ${ENGINEERING_MODELS.length} interactive 3D engineering models or switch viewing atmosphere below.`}
                 </p>
 
                 {panelCustom?.sectionBannerImage && (
-                  <figure className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900">
+                  <figure className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-solid)]">
                     <img
                       src={panelCustom.sectionBannerImage}
                       alt={
@@ -293,10 +249,10 @@ export default function UserPanel() {
                         'User Panel visual banner'
                       }
                       referrerPolicy="no-referrer"
-                      className="w-full max-h-60 object-cover"
+                      className="w-full max-h-52 object-cover"
                     />
                     {panelCustom.sectionBannerCaption && (
-                      <figcaption className="px-4 py-2 text-xs font-mono text-gray-400 border-t border-gray-800">
+                      <figcaption className="px-4 py-2 text-xs font-mono text-[var(--app-muted)] border-t border-[var(--app-border)]">
                         {panelCustom.sectionBannerCaption}
                       </figcaption>
                     )}
@@ -304,175 +260,131 @@ export default function UserPanel() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => studio?.setInspectMode(true)}
-                  className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl peaceful-btn-primary font-semibold keep-white"
-                >
-                  <Eye className="w-4 h-4" />
-                  <span>Full 3D Stage Inspect</span>
-                </button>
-
-                {resume?.published !== false && (
-                  <Link
-                    to="/resume"
-                    className="inline-flex items-center space-x-2 px-5 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-200 font-medium transition-colors"
-                  >
-                    <Download className="w-4 h-4 text-[var(--accent-primary)]" />
-                    <span>Resume (PDF)</span>
-                  </Link>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  className="inline-flex items-center space-x-2 px-5 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-200 font-medium transition-colors"
-                >
-                  {copiedEmail ? (
-                    <>
-                      <Check className="w-4 h-4 text-emerald-400" />
-                      <span className="text-emerald-400">Email Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-4 h-4 text-cyan-400" />
-                      <span>Copy Email</span>
-                    </>
-                  )}
-                </button>
-
-                <Link
-                  to="/contact"
-                  className="inline-flex items-center space-x-2 px-5 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-200 font-medium transition-colors"
-                >
-                  <Mail className="w-4 h-4 text-blue-400" />
-                  <span>Contact</span>
-                </Link>
-              </div>
-            </div>
-          </Tilt3DCard>
-        </div>
-
-        {/* Live 3D Stage Telemetry & Viewing Comfort Card */}
-        <div className="lg:col-span-4">
-          <Tilt3DCard maxTilt={6} glowColor="rgba(16, 185, 129, 0.16)">
-            <div className="portfolio-card h-full p-6 sm:p-7 rounded-3xl bg-gray-950/90 border border-gray-800 shadow-2xl flex flex-col justify-between space-y-6">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-cyan-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Box className="w-4 h-4" />
-                    <span>Live 3D Stage</span>
-                  </span>
-                  <span className="text-xs font-mono text-gray-400">
-                    {ENGINEERING_MODELS.findIndex((m) => m.id === activeModel) +
-                      1}{' '}
-                    / {ENGINEERING_MODELS.length}
-                  </span>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-gray-900/90 border border-gray-800 space-y-1.5">
+              {/* Active 3D Apparatus Info & Viewing Theme Preview */}
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl bg-[var(--app-surface-muted)] border border-[var(--app-border)] space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono uppercase text-blue-400">
+                    <span className="text-[11px] font-mono uppercase text-[var(--accent-primary)]">
                       {activeSceneMeta.category} · {activeSceneMeta.tag}
                     </span>
                     <span
-                      className="w-3 h-3 rounded-full shrink-0"
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: activeSceneMeta.accentColor }}
                     />
                   </div>
-                  <div className="text-lg font-bold text-white">
+                  <div className="text-base font-semibold text-[var(--app-heading)]">
                     {activeSceneMeta.label}
                   </div>
-                  <p className="text-xs text-gray-400 leading-relaxed">
+                  <p className="text-xs text-[var(--app-muted)] leading-relaxed">
                     {activeSceneMeta.description}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-[var(--app-muted)]">
+                    <span className="flex items-center gap-1.5 uppercase">
+                      <Sliders className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                      <span>Viewer Theme Preview</span>
+                    </span>
+                    {localThemeOverride && (
+                      <button
+                        type="button"
+                        onClick={handleResetTheme}
+                        className="inline-flex items-center gap-1 text-[var(--accent-primary)] hover:underline"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'day' as ThemeMode, label: 'Day', icon: Sun },
+                      { id: 'dark' as ThemeMode, label: 'Dark', icon: Moon },
+                      {
+                        id: 'black' as ThemeMode,
+                        label: 'Black',
+                        icon: Contrast,
+                      },
+                    ].map((mode) => {
+                      const Icon = mode.icon;
+                      const active = effectiveTheme === mode.id;
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          onClick={() => setLocalThemeOverride(mode.id)}
+                          className={`flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                            active
+                              ? 'peaceful-btn-primary keep-white border-transparent'
+                              : 'bg-[var(--app-surface-solid)] text-[var(--app-text)] border-[var(--app-border)] hover:border-[var(--accent-primary)]'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{mode.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <button
                     type="button"
-                    onClick={handleRandomScene}
-                    className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 text-xs font-mono transition-colors"
+                    onClick={() => studio?.setInspectMode(true)}
+                    className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-2xl peaceful-btn-primary text-sm font-semibold keep-white"
                   >
-                    <Shuffle className="w-3.5 h-3.5" />
-                    <span>Shuffle 3D</span>
+                    <Eye className="w-4 h-4" />
+                    <span>Fullscreen 3D View</span>
                   </button>
+
+                  {resume?.published !== false && (
+                    <Link
+                      to="/resume"
+                      className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-2xl bg-[var(--app-surface-solid)] hover:bg-[var(--app-surface-muted)] border border-[var(--app-border-strong)] text-[var(--app-heading)] text-sm font-medium transition-colors"
+                    >
+                      <Download className="w-4 h-4 text-[var(--accent-secondary)]" />
+                      <span>Resume (PDF)</span>
+                    </Link>
+                  )}
+
                   <button
                     type="button"
-                    onClick={() => studio?.setAutoShuffle(!autoShuffle)}
-                    className={`flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl border text-xs font-mono transition-colors ${
-                      autoShuffle
-                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                        : 'bg-gray-900 border-gray-800 text-gray-300 hover:text-white'
-                    }`}
+                    onClick={handleCopyEmail}
+                    className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-2xl bg-[var(--app-surface-solid)] hover:bg-[var(--app-surface-muted)] border border-[var(--app-border-strong)] text-[var(--app-heading)] text-sm font-medium transition-colors"
                   >
-                    {autoShuffle ? (
+                    {copiedEmail ? (
                       <>
-                        <Pause className="w-3.5 h-3.5" />
-                        <span>Auto: ON</span>
+                        <Check className="w-4 h-4 text-[var(--accent-secondary)]" />
+                        <span className="text-[var(--accent-secondary)]">Copied</span>
                       </>
                     ) : (
                       <>
-                        <Play className="w-3.5 h-3.5" />
-                        <span>Auto: OFF</span>
+                        <Copy className="w-4 h-4 text-[var(--accent-primary)]" />
+                        <span>Copy Email</span>
                       </>
                     )}
                   </button>
                 </div>
               </div>
-
-              {/* Visitor Local Viewing Theme Control */}
-              <div className="pt-4 border-t border-gray-800 space-y-2.5">
-                <div className="flex items-center justify-between text-[11px] font-mono text-gray-400">
-                  <span className="flex items-center gap-1.5 uppercase">
-                    <Sliders className="w-3.5 h-3.5 text-blue-400" />
-                    <span>Viewer Theme Preview</span>
-                  </span>
-                  {localThemeOverride && (
-                    <button
-                      type="button"
-                      onClick={handleResetTheme}
-                      className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Reset</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'day' as ThemeMode, label: 'Day', icon: Sun },
-                    { id: 'dark' as ThemeMode, label: 'Dark', icon: Moon },
-                    {
-                      id: 'black' as ThemeMode,
-                      label: 'Black',
-                      icon: Contrast,
-                    },
-                  ].map((mode) => {
-                    const Icon = mode.icon;
-                    const active = effectiveTheme === mode.id;
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        onClick={() => setLocalThemeOverride(mode.id)}
-                        className={`flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
-                          active
-                            ? 'bg-blue-600 text-white border-blue-500 keep-white'
-                            : 'bg-gray-900 text-gray-300 border-gray-800 hover:border-gray-700'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                        <span>{mode.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           </Tilt3DCard>
+        </div>
+
+        {/* Dedicated Embedded Interactive 3D Viewport */}
+        <div className="lg:col-span-6 flex items-stretch">
+          {studio ? (
+            <EngineeringStudioCanvas
+              activeModel={studio.activeModel}
+              onSelectModel={studio.setActiveModel}
+              autoShuffle={studio.autoShuffle}
+              onToggleAutoShuffle={studio.toggleAutoShuffle}
+              inspectMode={studio.inspectMode}
+              onToggleInspectMode={studio.toggleInspectMode}
+              heightClass="h-full min-h-[380px] sm:min-h-[430px]"
+            />
+          ) : null}
         </div>
       </motion.section>
 
@@ -480,15 +392,15 @@ export default function UserPanel() {
       <section className="space-y-5">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <span className="text-blue-400 font-mono text-xs uppercase tracking-wider">
+            <span className="text-[var(--accent-primary)] font-mono text-xs uppercase tracking-wider">
               Quick Navigation
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mt-1">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--app-heading)] mt-1">
               Explore Portfolio Modules
             </h2>
           </div>
-          <span className="text-xs font-mono text-gray-400 hidden sm:inline">
-            AIUB · B.Sc. in EEE (2024–Present)
+          <span className="text-xs font-mono text-[var(--app-muted)] hidden sm:inline">
+            AIUB · B.Sc. in EEE (2024–2028)
           </span>
         </div>
 
@@ -497,20 +409,20 @@ export default function UserPanel() {
             const Icon = item.icon;
             return (
               <Stagger3DItem key={item.path}>
-                <Tilt3DCard maxTilt={9}>
+                <Tilt3DCard maxTilt={7}>
                   <Link
                     to={item.path}
-                    className="portfolio-card h-full p-5 rounded-2xl bg-gray-950/90 border border-gray-800 hover:border-blue-500/50 transition-colors flex flex-col justify-between space-y-4 group"
+                    className="peaceful-card-3d h-full p-5 rounded-2xl flex flex-col justify-between space-y-4 group"
                   >
                     <div className="flex items-center justify-between">
-                      <Icon className={`w-5 h-5 ${item.accent}`} />
-                      <ArrowRight className="w-4 h-4 text-gray-500 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all" />
+                      <Icon className="w-5 h-5 text-[var(--accent-primary)]" />
+                      <ArrowRight className="w-4 h-4 text-[var(--app-muted)] group-hover:text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-all" />
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
+                      <div className="text-sm font-semibold text-[var(--app-heading)] group-hover:text-[var(--accent-primary)] transition-colors">
                         {item.label}
                       </div>
-                      <div className="text-[11px] font-mono text-gray-400 mt-0.5">
+                      <div className="text-[11px] font-mono text-[var(--app-muted)] mt-0.5">
                         {item.count}
                       </div>
                     </div>
@@ -522,30 +434,29 @@ export default function UserPanel() {
         </Stagger3DGrid>
       </section>
 
-      {/* Interactive 24-Scene 3D Engineering Background Studio Explorer */}
-      <section className="space-y-6">
+      {/* Interactive 24-Scene 3D Engineering Explorer */}
+      <section className="space-y-6 pb-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span className="text-cyan-400 font-mono text-xs uppercase tracking-wider">
+            <span className="text-[var(--accent-secondary)] font-mono text-xs uppercase tracking-wider">
               24 Real-Time Procedural WebGL Apparatus
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-white mt-1">
+            <h2 className="text-2xl sm:text-4xl font-semibold text-[var(--app-heading)] mt-1">
               3D Engineering Scene Explorer (24 Models)
             </h2>
-            <p className="text-sm text-gray-400 mt-1 max-w-2xl">
-              Click any engineering apparatus card below to transition the
-              live 3D background stage immediately with smooth damped motion.
+            <p className="text-sm text-[var(--app-text)] mt-1 max-w-2xl">
+              Select any apparatus below to load it onto the interactive 3D stage above, or click the eye icon to inspect fullscreen.
             </p>
           </div>
 
           <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--app-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={sceneSearch}
               onChange={(e) => setSceneSearch(e.target.value)}
               placeholder="Search 24 3D models..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-gray-950/90 border border-gray-800 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--app-surface-solid)] border border-[var(--app-border-strong)] text-sm text-[var(--app-heading)] placeholder-[var(--app-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
             />
           </div>
         </div>
@@ -563,10 +474,10 @@ export default function UserPanel() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-mono transition-all ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-mono transition-all border ${
                   selected
-                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 keep-white'
-                    : 'bg-gray-950/85 text-gray-300 border border-gray-800 hover:border-blue-500/40'
+                    ? 'peaceful-btn-primary keep-white border-transparent'
+                    : 'bg-[var(--app-surface-solid)] text-[var(--app-text)] border-[var(--app-border)] hover:border-[var(--accent-primary)]'
                 }`}
               >
                 {cat} ({count})
@@ -584,19 +495,19 @@ export default function UserPanel() {
             return (
               <Stagger3DItem key={scene.id}>
                 <Tilt3DCard
-                  maxTilt={8}
-                  glowColor={`${scene.accentColor}26`}
+                  maxTilt={6}
+                  accentColor={scene.accentColor}
                 >
                   <div
-                    className={`portfolio-card h-full p-5 rounded-2xl border transition-all flex flex-col justify-between space-y-4 ${
+                    className={`peaceful-card-3d h-full p-5 rounded-2xl border transition-all flex flex-col justify-between space-y-4 ${
                       isActive
-                        ? 'bg-blue-950/55 border-blue-500 ring-1 ring-blue-500/40 shadow-xl'
-                        : 'bg-gray-950/90 border-gray-800 hover:border-blue-500/45'
+                        ? 'border-[var(--accent-primary)] ring-1 ring-[var(--accent-border)]'
+                        : ''
                     }`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono text-gray-400">
+                        <span className="text-[11px] font-mono text-[var(--app-muted)]">
                           #{String(globalIdx).padStart(2, '0')} · {scene.tag}
                         </span>
                         <span
@@ -605,26 +516,26 @@ export default function UserPanel() {
                         />
                       </div>
 
-                      <h3 className="text-base font-bold text-white leading-snug">
+                      <h3 className="text-base font-semibold text-[var(--app-heading)] leading-snug">
                         {scene.label}
                       </h3>
-                      <p className="text-xs text-gray-400 leading-relaxed">
+                      <p className="text-xs text-[var(--app-text)] leading-relaxed">
                         {scene.description}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-gray-800/80">
-                      <span className="text-[10px] font-mono text-gray-500 uppercase">
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--app-border)]">
+                      <span className="text-[10px] font-mono text-[var(--app-muted)] uppercase">
                         {scene.category}
                       </span>
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => studio?.setActiveModel(scene.id)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-colors ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border transition-colors ${
                             isActive
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                              : 'bg-blue-600/20 hover:bg-blue-600/35 text-blue-400 border border-blue-500/30'
+                              ? 'bg-[var(--accent-sage-soft)] text-[var(--accent-secondary)] border-[#4f7f6e]/35'
+                              : 'bg-[var(--accent-soft)] hover:bg-[var(--accent-primary)] hover:text-white text-[var(--accent-primary)] border-[var(--accent-border)]'
                           }`}
                         >
                           {isActive ? 'Active' : 'Load 3D'}
@@ -635,8 +546,8 @@ export default function UserPanel() {
                             studio?.setActiveModel(scene.id);
                             studio?.setInspectMode(true);
                           }}
-                          className="p-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-300 hover:text-white transition-colors"
-                          title={`Inspect ${scene.label} in Full 3D`}
+                          className="p-1.5 rounded-lg bg-[var(--app-surface-muted)] hover:bg-[var(--accent-soft)] border border-[var(--app-border)] text-[var(--app-heading)] transition-colors"
+                          title={`Inspect ${scene.label} in Fullscreen 3D`}
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
@@ -644,91 +555,6 @@ export default function UserPanel() {
                     </div>
                   </div>
                 </Tilt3DCard>
-              </Stagger3DItem>
-            );
-          })}
-        </Stagger3DGrid>
-      </section>
-
-      {/* Interactive Project Bookmarks Shelf */}
-      <section className="space-y-6 pb-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="text-emerald-400 font-mono text-xs uppercase tracking-wider">
-              Personal Saved Shortlist
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mt-1">
-              Bookmark Engineering Projects ({bookmarkedProjects.length} Saved)
-            </h2>
-          </div>
-          <Link
-            to="/projects"
-            className="inline-flex items-center space-x-1.5 text-sm font-semibold text-blue-400 hover:text-blue-300"
-          >
-            <span>Open Full Projects Catalog</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-7">
-          {publishedProjects.slice(0, 6).map((project, pIdx) => {
-            const isSaved = bookmarkedSlugs.includes(project.slug);
-            return (
-              <Stagger3DItem key={project.id || project.slug}>
-                <OrbitalProjectCard
-                  accentColor={pIdx % 2 === 0 ? '#38bdf8' : '#10b981'}
-                  secondaryColor={pIdx % 2 === 0 ? '#22d3ee' : '#34d399'}
-                >
-                  <div className="portfolio-card h-full rounded-3xl bg-gray-950/92 border border-gray-800 hover:border-blue-500/45 overflow-hidden flex flex-col justify-between shadow-xl">
-                    <div className="p-6 space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                          {project.category}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => toggleBookmark(project.slug)}
-                          className={`p-2 rounded-xl border transition-colors ${
-                            isSaved
-                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                              : 'bg-gray-900 border-gray-800 text-gray-400 hover:text-white'
-                          }`}
-                          title={
-                            isSaved
-                              ? 'Remove from Saved Projects'
-                              : 'Save Project to Shortlist'
-                          }
-                        >
-                          {isSaved ? (
-                            <BookmarkCheck className="w-4 h-4" />
-                          ) : (
-                            <Bookmark className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-
-                      <h3 className="text-lg font-bold text-white">
-                        {project.title}
-                      </h3>
-                      <p className="text-xs text-gray-400 line-clamp-2 leading-relaxed">
-                        {project.shortDescription}
-                      </p>
-                    </div>
-
-                    <div className="px-6 py-4 border-t border-gray-800/80 flex items-center justify-between">
-                      <span className="text-[11px] font-mono text-gray-400">
-                        {project.technologies.slice(0, 2).join(' · ')}
-                      </span>
-                      <Link
-                        to={`/projects/${project.slug}`}
-                        className="inline-flex items-center space-x-1 text-xs font-semibold text-blue-400 hover:text-blue-300"
-                      >
-                        <span>Inspect & Roadmap</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                </OrbitalProjectCard>
               </Stagger3DItem>
             );
           })}

@@ -24,6 +24,7 @@ import {
 } from '../ui/Motion3DPrimitives';
 import { SectionExtraBlocks, useSectionCustomization } from './SectionStudioRenderer';
 import RealProjectCover from '../ui/RealProjectCover';
+import { isPlaceholderOrAiImage, normalizeRealMediaUrl } from '../../utils/mediaUrl';
 
 const CATEGORIES: Array<'All' | HighlightCategory> = [
   'All',
@@ -140,6 +141,10 @@ export default function Highlights() {
               typeof item.reactions === 'number' ||
               typeof item.comments === 'number' ||
               typeof item.reposts === 'number';
+            const realMedia =
+              item.mediaImage && !isPlaceholderOrAiImage(item.mediaImage)
+                ? normalizeRealMediaUrl(item.mediaImage)
+                : '';
             return (
               <Stagger3DItem key={item.id || item.title || idx}>
                 <Tilt3DCard
@@ -147,12 +152,13 @@ export default function Highlights() {
                   accentColor={idx % 2 === 0 ? '#d17b56' : '#4f7f6e'}
                 >
                   <article className="peaceful-card-3d h-full rounded-3xl overflow-hidden flex flex-col">
-                    {item.mediaImage && (
+                    {realMedia && (
                       <RealProjectCover
-                        src={item.mediaImage}
+                        src={realMedia}
                         alt={item.title}
                         category={item.category}
                         heightClass="h-52"
+                        hideOverlayBadge
                       />
                     )}
 

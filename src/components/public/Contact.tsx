@@ -14,9 +14,11 @@ import {
   Phone,
   Copy,
   MessageSquare,
+  ExternalLink,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Tilt3DCard } from '../ui/Motion3DPrimitives';
+import BrandSocialIcon, { getBrandVisualMeta } from '../ui/BrandSocialIcon';
 import {
   SectionExtraBlocks,
   SectionHeaderStyled,
@@ -69,58 +71,60 @@ export default function Contact() {
     }
   };
 
+  const visibleSocialLinks = socialLinks.filter((link) => link.published !== false);
+
   return (
-    <div className="relative min-h-[88vh] py-20 overflow-hidden flex items-center">
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full space-y-16">
+    <div className="relative min-h-[86vh] py-16 sm:py-20 overflow-hidden flex items-center">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full space-y-12">
         <SectionHeaderStyled
           sectionKey="contact"
           defaultKicker="AVAILABLE FOR COLLABORATION & RESEARCH"
-          defaultHeading="Let's Build Something Impactful"
-          defaultSubheading="Reach out for renewable energy system inquiries, smart grid research, or embedded hardware collaborations."
+          defaultHeading="Let's Connect Calmly"
+          defaultSubheading="Reach out directly or visit any of my verified engineering, academic, and research profiles below."
           className="max-w-3xl"
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
-          {/* Contact Information & Direct Actions */}
-          <div className="space-y-6">
-            <Tilt3DCard maxTilt={5}>
-              <div className="portfolio-card p-8 rounded-3xl bg-gray-950/90 border border-gray-800 space-y-8 shadow-2xl">
-                <div className="space-y-2">
-                  <span className="text-xs font-mono text-blue-400 uppercase tracking-wider">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Contact Information & Website Profiles with Calm Logos */}
+          <div className="lg:col-span-5 space-y-6">
+            <Tilt3DCard maxTilt={4}>
+              <div className="peaceful-card-3d p-7 sm:p-8 rounded-3xl space-y-7">
+                <div className="space-y-1">
+                  <span className="text-xs font-mono text-[var(--accent-primary)] uppercase tracking-wider">
                     Direct Contact
                   </span>
-                  <h3 className="text-2xl font-bold text-white">
+                  <h3 className="text-2xl font-semibold text-[var(--app-heading)]">
                     Get in Touch
                   </h3>
                 </div>
 
-                <div className="space-y-6">
+                <div className="space-y-5">
                   <div className="flex items-start space-x-4 group">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400 flex-shrink-0 group-hover:scale-110 transition-transform">
+                    <div className="w-11 h-11 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] flex-shrink-0 group-hover:scale-105 transition-transform">
                       <Mail className="w-5 h-5" />
                     </div>
                     <div className="flex-grow overflow-hidden">
-                      <span className="block text-xs font-mono text-gray-400 uppercase">
+                      <span className="block text-[11px] font-mono text-[var(--app-muted)] uppercase">
                         Email Address
                       </span>
-                      <div className="flex items-center justify-between mt-1">
+                      <div className="flex items-center justify-between mt-0.5 gap-2">
                         <a
-                          href={`mailto:${profile?.email}`}
-                          className="text-white hover:text-blue-400 font-medium truncate text-sm"
+                          href={`mailto:${profile?.email || 'aiub58muhib@gmail.com'}`}
+                          className="text-[var(--app-heading)] hover:text-[var(--accent-primary)] font-medium truncate text-sm transition-colors"
                         >
                           {profile?.email || 'aiub58muhib@gmail.com'}
                         </a>
                         <button
                           type="button"
                           onClick={handleCopyEmail}
-                          className="p-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white transition-colors"
+                          className="p-2 rounded-xl bg-[var(--app-surface-muted)] border border-[var(--app-border)] text-[var(--app-muted)] hover:text-[var(--app-heading)] transition-colors shrink-0"
                           title="Copy Email"
                         >
-                          <Copy className="w-4 h-4" />
+                          <Copy className="w-3.5 h-3.5" />
                         </button>
                       </div>
                       {copied && (
-                        <span className="text-[10px] text-green-400 font-mono mt-1 block">
+                        <span className="text-[11px] text-[var(--accent-secondary)] font-mono mt-1 block">
                           Copied to clipboard!
                         </span>
                       )}
@@ -128,52 +132,78 @@ export default function Contact() {
                   </div>
 
                   <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 rounded-2xl bg-cyan-600/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 flex-shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bg-[var(--accent-sage-soft)] border border-[#4f7f6e]/25 flex items-center justify-center text-[var(--accent-secondary)] flex-shrink-0">
                       <MapPin className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="block text-xs font-mono text-gray-400 uppercase">
+                      <span className="block text-[11px] font-mono text-[var(--app-muted)] uppercase">
                         Location
                       </span>
-                      <span className="text-white font-medium text-sm mt-0.5 block">
+                      <span className="text-[var(--app-heading)] font-medium text-sm mt-0.5 block">
                         {profile?.location || 'Dhaka, Bangladesh'}
                       </span>
                     </div>
                   </div>
 
                   <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400 flex-shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] flex-shrink-0">
                       <Phone className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="block text-xs font-mono text-gray-400 uppercase">
+                      <span className="block text-[11px] font-mono text-[var(--app-muted)] uppercase">
                         Phone / WhatsApp
                       </span>
-                      <span className="text-white font-medium text-sm mt-0.5 block">
-                        {profile?.phone || '+880 1700 000000'}
+                      <span className="text-[var(--app-heading)] font-medium text-sm mt-0.5 block">
+                        {profile?.phone || '+880 1764262579'}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-6 border-t border-gray-800 space-y-4">
-                  <span className="text-xs font-mono text-gray-400 uppercase tracking-wider">
-                    Social Channels
-                  </span>
-                  <div className="flex flex-wrap gap-3">
-                    {socialLinks
-                      .filter((link) => link.published !== false)
-                      .map((link) => (
+                {/* Calm Website & Social Logo Cards */}
+                <div className="pt-6 border-t border-[var(--app-border)] space-y-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono text-[var(--app-muted)] uppercase tracking-wider">
+                      Websites &amp; Profiles
+                    </span>
+                    <span className="text-[11px] font-mono text-[var(--app-muted)]">
+                      {visibleSocialLinks.length} links
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {visibleSocialLinks.map((link) => {
+                      const meta = getBrandVisualMeta(link.platform, link.url);
+                      const isMail = link.url.startsWith('mailto:');
+                      return (
                         <a
                           key={link.id || link.platform}
                           href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-4 py-2 rounded-xl bg-gray-950 border border-gray-800 text-sm text-gray-300 hover:text-white hover:border-blue-500/50 transition-all font-mono"
+                          target={isMail ? undefined : '_blank'}
+                          rel={isMail ? undefined : 'noopener noreferrer'}
+                          className="group flex items-center gap-3 p-3 rounded-2xl bg-[var(--app-surface-solid)] border border-[var(--app-border)] hover:border-[var(--accent-border)] hover:-translate-y-0.5 transition-all"
                         >
-                          {link.platform}
+                          <div
+                            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${meta.badgeBgClass} ${meta.iconColorClass}`}
+                          >
+                            <BrandSocialIcon
+                              platform={link.platform}
+                              url={link.url}
+                              className="w-[18px] h-[18px]"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold text-[var(--app-heading)] truncate flex items-center gap-1">
+                              <span className="truncate">{link.platform}</span>
+                            </div>
+                            <div className="text-[10px] font-mono text-[var(--app-muted)] truncate">
+                              {meta.subtitle}
+                            </div>
+                          </div>
+                          <ExternalLink className="w-3.5 h-3.5 text-[var(--app-muted)] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                         </a>
-                      ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -181,35 +211,35 @@ export default function Contact() {
           </div>
 
           {/* Contact Form */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-7">
             <Tilt3DCard maxTilt={3}>
-              <div className="portfolio-card p-8 sm:p-12 rounded-3xl bg-gray-950/90 border border-gray-800 shadow-2xl">
+              <div className="peaceful-card-3d p-8 sm:p-10 rounded-3xl">
                 {success ? (
                   <div className="py-20 text-center space-y-6">
-                    <div className="w-20 h-20 rounded-full bg-green-500/10 border border-green-500/30 flex items-center justify-center text-green-400 mx-auto">
+                    <div className="w-20 h-20 rounded-full bg-[var(--accent-sage-soft)] border border-[#4f7f6e]/30 flex items-center justify-center text-[var(--accent-secondary)] mx-auto">
                       <CheckCircle className="w-10 h-10" />
                     </div>
-                    <h3 className="text-3xl font-bold text-white">
-                      Transmission Successful!
+                    <h3 className="text-3xl font-semibold text-[var(--app-heading)]">
+                      Message Sent Successfully!
                     </h3>
-                    <p className="text-gray-300 max-w-md mx-auto leading-relaxed">
-                      Thank you for your message. It has been delivered straight
-                      to my inbox and safely recorded — I will respond shortly.
+                    <p className="text-[var(--app-text)] max-w-md mx-auto leading-relaxed">
+                      Thank you for reaching out. Your message has been delivered
+                      to my inbox and recorded safely — I will respond shortly.
                     </p>
                     <button
                       type="button"
                       onClick={() => setSuccess(false)}
-                      className="px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-all shadow-lg shadow-blue-600/25 keep-white"
+                      className="px-8 py-4 rounded-2xl peaceful-btn-primary font-semibold keep-white"
                     >
                       Send Another Message
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-6">
-                    <div className="flex items-center space-x-3 pb-4 border-b border-gray-800">
-                      <MessageSquare className="w-6 h-6 text-blue-400" />
-                      <h3 className="text-2xl font-bold text-white">
-                        Direct Transmission Form
+                    <div className="flex items-center space-x-3 pb-4 border-b border-[var(--app-border)]">
+                      <MessageSquare className="w-5 h-5 text-[var(--accent-primary)]" />
+                      <h3 className="text-2xl font-semibold text-[var(--app-heading)]">
+                        Send a Direct Message
                       </h3>
                     </div>
 
@@ -222,7 +252,7 @@ export default function Contact() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-300">
+                        <label className="text-sm font-medium text-[var(--app-heading)]">
                           Your Name *
                         </label>
                         <input
@@ -233,12 +263,12 @@ export default function Contact() {
                           onChange={(e) =>
                             setFormData({ ...formData, name: e.target.value })
                           }
-                          className="w-full px-5 py-4 rounded-2xl bg-gray-950 border border-gray-800 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+                          className="w-full px-5 py-3.5 rounded-2xl bg-[var(--app-surface-solid)] border border-[var(--app-border-strong)] text-[var(--app-heading)] placeholder-[var(--app-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
                         />
                       </div>
 
                       <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-300">
+                        <label className="text-sm font-medium text-[var(--app-heading)]">
                           Your Email *
                         </label>
                         <input
@@ -249,13 +279,13 @@ export default function Contact() {
                           onChange={(e) =>
                             setFormData({ ...formData, email: e.target.value })
                           }
-                          className="w-full px-5 py-4 rounded-2xl bg-gray-950 border border-gray-800 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+                          className="w-full px-5 py-3.5 rounded-2xl bg-[var(--app-surface-solid)] border border-[var(--app-border-strong)] text-[var(--app-heading)] placeholder-[var(--app-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-300">
+                      <label className="text-sm font-medium text-[var(--app-heading)]">
                         Subject
                       </label>
                       <input
@@ -265,34 +295,34 @@ export default function Contact() {
                         onChange={(e) =>
                           setFormData({ ...formData, subject: e.target.value })
                         }
-                        className="w-full px-5 py-4 rounded-2xl bg-gray-950 border border-gray-800 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+                        className="w-full px-5 py-3.5 rounded-2xl bg-[var(--app-surface-solid)] border border-[var(--app-border-strong)] text-[var(--app-heading)] placeholder-[var(--app-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-300">
+                      <label className="text-sm font-medium text-[var(--app-heading)]">
                         Message *
                       </label>
                       <textarea
                         required
-                        rows={6}
+                        rows={5}
                         placeholder="Write your inquiry or project details here..."
                         value={formData.message}
                         onChange={(e) =>
                           setFormData({ ...formData, message: e.target.value })
                         }
-                        className="w-full px-5 py-4 rounded-2xl bg-gray-950 border border-gray-800 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors resize-none"
+                        className="w-full px-5 py-3.5 rounded-2xl bg-[var(--app-surface-solid)] border border-[var(--app-border-strong)] text-[var(--app-heading)] placeholder-[var(--app-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors resize-none"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full sm:w-auto inline-flex items-center justify-center space-x-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-semibold shadow-xl shadow-blue-600/30 transition-all disabled:opacity-50 transform hover:-translate-y-0.5 keep-white"
+                      className="w-full sm:w-auto inline-flex items-center justify-center space-x-3 px-9 py-4 rounded-2xl peaceful-btn-primary font-semibold disabled:opacity-50 keep-white"
                     >
-                      <Send className="w-5 h-5" />
+                      <Send className="w-4 h-4" />
                       <span>
-                        {submitting ? 'Transmitting...' : 'Send Message'}
+                        {submitting ? 'Sending...' : 'Send Message'}
                       </span>
                     </button>
                   </form>

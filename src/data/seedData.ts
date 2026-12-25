@@ -82,7 +82,7 @@ export const initialEducation: EducationData[] = [
     endDate: '2022',
     current: false,
     description:
-      'Completed Higher Secondary Certificate in the Science group with GPA 4.78 / 5.00.',
+      'Completed Higher Secondary Certificate in the Science stream under the Dinajpur Education Board.',
     achievements: [
       'GPA: 4.78 / 5.00 (Passed 2022)'
     ],
@@ -98,7 +98,7 @@ export const initialEducation: EducationData[] = [
     endDate: '2020',
     current: false,
     description:
-      'Completed Secondary School Certificate in the Science group with GPA 4.78 / 5.00.',
+      'Completed Secondary School Certificate in the Science stream with active student leadership involvement.',
     achievements: [
       'GPA: 4.78 / 5.00 (Passed 2020)',
       'Assistant Discipline Secretary, PLSCR Students Organization (Jun 2018 – May 2019)'
@@ -171,7 +171,7 @@ export const initialSkills: SkillData[] = [
   },
   {
     name: 'Customer Support & KYC Operations',
-    category: 'Electrical Engineering',
+    category: 'Soft Skills',
     description:
       'Live chat and email support for global cryptocurrency exchange users, KYC verification checks, deposit/withdrawal help, and ticket escalation.',
     icon: 'Sun',
@@ -181,7 +181,7 @@ export const initialSkills: SkillData[] = [
   },
   {
     name: 'Event Coordination, MS Office & Research',
-    category: 'Programming',
+    category: 'Soft Skills',
     description:
       'Large-scale university convocation seating operations, technical report writing in MS Office, primary survey analysis, and GitHub workflows.',
     icon: 'GitBranch',
@@ -201,7 +201,7 @@ export const initialProjects: ProjectData[] = [
       'A personal embedded-AI web platform pairing an ESP32 microcontroller with a 0.96-inch SSD1306 OLED display. You can sketch custom pixel expressions, preview live animations, control the bot over WebSocket, and generate ready-to-flash Arduino C++ code directly from the browser.',
     coverImage: '/images/real/facebot-web-real.png',
     galleryImages: [],
-    category: 'Embedded AI & IoT',
+    category: 'Embedded & Hardware',
     technologies: ['ESP32', 'TypeScript', 'React', 'WebSocket', 'Firebase', 'Gemini AI'],
     hardwareComponents: ['ESP32 Microcontroller', '0.96" SSD1306 OLED Display (I2C)'],
     softwareTools: ['React', 'Vite', 'Express', 'Arduino IDE', 'Tailwind CSS'],
@@ -230,7 +230,7 @@ export const initialProjects: ProjectData[] = [
       '/images/real/solar-tracker-team.jpg',
       '/images/real/solar-tracker-circuit.png'
     ],
-    category: 'Embedded Systems & Solar',
+    category: 'Embedded & Hardware',
     technologies: ['Arduino Uno', 'C++', 'SG90 Servo', 'LDR Sensors', 'PWM Control'],
     hardwareComponents: ['Arduino Uno', 'SG90 Micro Servo Motor', '2× LDR Sensors', '2× 1kΩ Resistors', 'Mini Solar Panel Frame'],
     softwareTools: ['Arduino IDE', 'AC Lab Hardware Prototype'],
@@ -259,7 +259,7 @@ export const initialProjects: ProjectData[] = [
       '/images/real/9bus-currents-real.jpg',
       '/images/real/9bus-voltages-real.jpg'
     ],
-    category: 'Power Systems & Simulation',
+    category: 'Power & Simulation',
     technologies: ['MATLAB', 'Simulink', 'Three-Phase Fault Analysis', 'Power Distribution'],
     hardwareComponents: [],
     softwareTools: ['MATLAB', 'Simulink', 'Simscape Electrical'],
@@ -283,7 +283,7 @@ export const initialProjects: ProjectData[] = [
       'Acash models real Bangladesh-style mobile financial workflows with dedicated portals for Customers, Agents, Merchants, and Administrators. Includes live QR payment scanning/standee generation, KYC verification, interactive Leaflet merchant maps, downloadable PDF statements, and dashboard analytics.',
     coverImage: '/images/real/acash-web-real.png',
     galleryImages: [],
-    category: 'FinTech & Full-Stack',
+    category: 'Web & AI Apps',
     technologies: ['TypeScript', 'React', 'Express', 'Firebase', 'QRCode', 'jsPDF'],
     hardwareComponents: [],
     softwareTools: ['Vite', 'Tailwind CSS', 'Leaflet', 'Recharts', 'Vercel'],
@@ -308,7 +308,7 @@ export const initialProjects: ProjectData[] = [
       'Aladdin AI brings conversational AI chat and natural-language image generation together in a responsive dark-gold browser interface with Markdown/code formatting, OTP verification via EmailJS, and local conversation persistence.',
     coverImage: '/images/real/aladdin-web-real.png',
     galleryImages: [],
-    category: 'AI & Web Apps',
+    category: 'Web & AI Apps',
     technologies: ['TypeScript', 'Groq Cloud', 'Llama 3.3 70B', 'Pollinations AI', 'EmailJS'],
     hardwareComponents: [],
     softwareTools: ['React', 'Motion', 'Tailwind CSS', 'Vercel'],
@@ -336,7 +336,7 @@ export const initialProjects: ProjectData[] = [
       '/images/real/datalogger-lcd-real.jpg',
       '/images/real/datalogger-wiring-real.jpg'
     ],
-    category: 'Instrumentation & Arduino',
+    category: 'Embedded & Hardware',
     technologies: ['Arduino Uno', 'Temperature Sensor', 'Photocell / LDR', 'RGB LCD', 'SD Card Module'],
     hardwareComponents: ['Arduino Uno', 'Temperature Sensor', 'Photocell (LDR)', 'RGB Backlight LCD', 'MicroSD Module'],
     softwareTools: ['Arduino IDE', 'Serial Monitor'],
@@ -361,7 +361,7 @@ export const initialProjects: ProjectData[] = [
       'Designed an expandable data logging setup pairing Arduino with a multiplexer circuit so multiple environmental and electrical sensors can share analog ADC channels cleanly for organized measurement logging.',
     coverImage: '',
     galleryImages: [],
-    category: 'Instrumentation',
+    category: 'Embedded & Hardware',
     technologies: ['Arduino', 'Analog Multiplexer', 'Sensors', 'Data Logging'],
     hardwareComponents: ['Arduino Board', 'Analog Multiplexer IC', 'Environmental Sensors'],
     softwareTools: ['Arduino IDE', 'Serial Plotter / CSV'],
@@ -384,7 +384,7 @@ export const initialProjects: ProjectData[] = [
       'Built in Kotlin with Android Studio as an open-source mobile AI companion focused on low memory footprint and straightforward chat usability on entry-level Android phones.',
     coverImage: '',
     galleryImages: [],
-    category: 'Mobile & AI',
+    category: 'Web & AI Apps',
     technologies: ['Kotlin', 'Android', 'Gemini API'],
     hardwareComponents: [],
     softwareTools: ['Android Studio', 'Gradle'],
@@ -408,7 +408,7 @@ export const initialProjects: ProjectData[] = [
       'Built with HTML, CSS, JavaScript, and Firebase to simulate a full Bangladeshi e-commerce workflow: customers can search/filter products, review cart totals with 4% VAT, submit bKash transaction IDs at checkout, track orders by Order ID, and download PDF order summaries, while admins manage inventory and order approvals.',
     coverImage: '/images/real/wholesome-web-real.png',
     galleryImages: [],
-    category: 'Web Development',
+    category: 'Web & AI Apps',
     technologies: ['HTML', 'CSS', 'JavaScript', 'Firebase', 'PWA'],
     hardwareComponents: [],
     softwareTools: ['Firebase', 'GitHub Pages'],
@@ -464,7 +464,7 @@ export const initialExperience: ExperienceData[] = [
     endDate: 'Present',
     current: true,
     description:
-      'Build practical embedded prototypes (Arduino single-axis solar tracker, LCD/SD sensor data loggers, FaceBot ESP32 portal), MATLAB/Simulink 9-bus fault studies, and full-stack web apps including Acash MFS, Aladdin AI, MY.shamsai, and Wholesome Shop.',
+      'Design and ship embedded hardware prototypes and responsive React/TypeScript web utilities while documenting circuit simulations, firmware, and lab benchmarks on GitHub.',
     skillsGained: ['ESP32 & Arduino', 'MATLAB / Simulink', 'React & TypeScript', 'Firebase & Vercel'],
     order: 2,
     published: true
@@ -740,7 +740,7 @@ export const initialHighlights: HighlightData[] = [
     category: 'Research Highlight',
     sourceLabel: 'SSRN · ResearchGate',
     sourceUrl: 'https://doi.org/10.2139/ssrn.7740778',
-    mediaImage: '/images/research-energy-bd.jpg',
+    mediaImage: '',
     publishedDate: 'August 2026',
     tags: ['SSRN', 'Renewable Energy', 'Solar PV', 'Bangladesh'],
     pinned: true,
@@ -794,7 +794,7 @@ export const initialHighlights: HighlightData[] = [
     category: 'Leadership & Event',
     sourceLabel: 'LinkedIn Experience · BUTEX',
     sourceUrl: 'https://www.linkedin.com/in/muhib-ibn-shams-main',
-    mediaImage: '/images/real/ysdi-soft-skills-cert.png',
+    mediaImage: '',
     publishedDate: 'December 2025',
     tags: ['Leadership', 'Event Operations', 'BUTEX'],
     pinned: false,
@@ -816,7 +816,7 @@ export const initialHighlights: HighlightData[] = [
     publishedDate: 'July 2026',
     tags: ['OSA AIUB', 'Telescope Engineering', 'Data Analysis'],
     pinned: false,
-    featured: false,
+    featured: true,
     published: true,
     order: 5,
   },

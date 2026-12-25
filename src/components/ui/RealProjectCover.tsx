@@ -13,6 +13,7 @@ interface RealProjectCoverProps {
   category: string;
   heightClass?: string;
   className?: string;
+  hideOverlayBadge?: boolean;
 }
 
 /**
@@ -26,6 +27,7 @@ export default function RealProjectCover({
   category,
   heightClass = 'h-60',
   className = '',
+  hideOverlayBadge = false,
 }: RealProjectCoverProps) {
   const [failed, setFailed] = useState(false);
   const cleaned = !isPlaceholderOrAiImage(src) ? normalizeRealMediaUrl(src) : '';
@@ -58,7 +60,7 @@ export default function RealProjectCover({
         </div>
       )}
 
-      {showImg && (
+      {showImg && !hideOverlayBadge && (
         <div className="absolute top-4 left-4">
           <span className="px-3 py-1 rounded-full text-xs font-mono bg-[#241e1b]/88 text-[#faf2e8] border border-[#faf2e8]/20 keep-white">
             {category}
