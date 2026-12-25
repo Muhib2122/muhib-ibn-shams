@@ -17,6 +17,7 @@ import {
   SectionHeaderStyled,
   useSectionCustomization,
 } from './SectionStudioRenderer';
+import RealProjectCover from '../ui/RealProjectCover';
 
 const ORBITAL_PALETTES = [
   { primary: '#38bdf8', secondary: '#22d3ee' },
@@ -102,19 +103,12 @@ export default function Projects() {
                 secondaryColor={palette.secondary}
               >
                 <div className="portfolio-card h-full rounded-3xl bg-gray-950/92 border border-gray-800 overflow-hidden hover:border-blue-500/50 transition-all flex flex-col group shadow-2xl">
-                  <div className="relative h-60 overflow-hidden bg-gray-950">
-                    <img
-                      src={project.coverImage}
-                      alt={project.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute top-4 left-4">
-                      <span className="px-3 py-1 rounded-full text-xs font-mono bg-blue-950/95 text-blue-300 border border-blue-500/30 keep-white">
-                        {project.category}
-                      </span>
-                    </div>
-                  </div>
+                  <RealProjectCover
+                    src={project.coverImage}
+                    alt={project.title}
+                    category={project.category}
+                    heightClass="h-60"
+                  />
 
                   <div className="p-6 flex-grow flex flex-col justify-between space-y-4">
                     <div className="space-y-3">

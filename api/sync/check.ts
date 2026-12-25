@@ -53,17 +53,23 @@ interface DetectedCandidate {
 }
 
 function stripTags(html: string): string {
-  return html
+  let text = html
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/<[^>]+>/g, ' ');
+  for (let i = 0; i < 2; i++) {
+    const next = text
+      .replace(/&amp;/gi, '&')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&#160;/g, ' ')
+      .replace(/&#x0*a0;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/g, "'");
+    if (next === text) break;
+    text = next;
+  }
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 function isSafePublicUrl(rawUrl: string): boolean {
@@ -166,7 +172,7 @@ function buildRssPayload(
         slug,
         shortDescription: desc.slice(0, 220),
         fullDescription: desc,
-        coverImage: imageUrl || '/images/solar-telemetry.jpg',
+        coverImage: imageUrl || '',
         galleryImages: [],
         category: isLinkedIn ? 'LinkedIn Post' : 'Engineering',
         technologies: [],

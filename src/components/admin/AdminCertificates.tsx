@@ -32,8 +32,7 @@ export default function AdminCertificates() {
       title: '',
       issuingOrganization: '',
       issueDate: '',
-      certificateImage:
-        'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=800&q=80',
+      certificateImage: '',
       verificationUrl: '',
       description: '',
       order: certificates.length + 1,

@@ -98,7 +98,7 @@ function buildFallbackData(
         slug,
         shortDescription: summary.slice(0, 220),
         fullDescription: summary,
-        coverImage: imageUrl || '/images/solar-telemetry.jpg',
+        coverImage: imageUrl || '',
         galleryImages: [],
         category: source === 'linkedin' ? 'LinkedIn Post' : 'Engineering',
         technologies: [],

@@ -84,6 +84,12 @@ function isSafePublicUrl(rawUrl: string): URL | null {
 function resolveSafeImageUrl(raw: string | undefined, base?: URL): string {
   const val = String(raw || '').trim();
   if (!val) return '';
+  const driveMatch = val.match(
+    /(?:drive\.google\.com\/(?:file\/d\/|open\?(?:.*&)?id=|uc\?(?:.*&)?id=|thumbnail\?(?:.*&)?id=)|docs\.google\.com\/.*\/d\/)([a-zA-Z0-9_-]{15,})/i
+  );
+  if (driveMatch?.[1]) {
+    return `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w1600`;
+  }
   try {
     const resolved = base ? new URL(val, base) : new URL(val);
     if (!isSafePublicUrl(resolved.toString())) return '';
@@ -94,16 +100,21 @@ function resolveSafeImageUrl(raw: string | undefined, base?: URL): string {
 }
 
 function stripTags(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  let text = html.replace(/<[^>]+>/g, ' ');
+  for (let i = 0; i < 2; i++) {
+    const next = text
+      .replace(/&amp;/gi, '&')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&#160;/g, ' ')
+      .replace(/&#x0*a0;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/g, "'");
+    if (next === text) break;
+    text = next;
+  }
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 function extractMeta(html: string, key: string): string {
@@ -331,7 +342,7 @@ function buildSectionPayload(opts: {
         slug,
         shortDescription: (desc || `Synced from ${opts.sourceUrl}`).slice(0, 220),
         fullDescription: desc || `Synced from ${opts.sourceUrl}`,
-        coverImage: opts.imageUrl || '/images/solar-telemetry.jpg',
+        coverImage: opts.imageUrl || '',
         galleryImages: [],
         category: opts.category || 'Engineering',
         technologies: tags,
@@ -372,7 +383,7 @@ async function fetchCrossRefByDoi(
       };
     };
     const msg = json.message;
-    const title = msg?.title?.[0]?.trim();
+    const title = msg?.title?.[0] ? stripTags(msg.title[0]) : '';
     if (!title) return null;
     const authors = (msg?.author || [])
       .map((a) => [a.given, a.family].filter(Boolean).join(' ').trim())

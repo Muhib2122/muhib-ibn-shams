@@ -128,6 +128,25 @@ export default async function handler(req: any, res: any) {
           return res.status(400).json({ ok: false, error: 'Proposal data is required.' });
         }
         const list = await readBlobJson<Array<Record<string, unknown>>>(BLOB_PATHS.syncProposals, []);
+        const cleanTitleKey = (val: unknown) =>
+          String(val || '')
+            .replace(/&amp;/gi, '&')
+            .replace(/&nbsp;/gi, ' ')
+            .replace(/&#160;/g, ' ')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim();
+        const normTitle = cleanTitleKey(incoming.title);
+        const extId = String(incoming.externalId || '').trim().toLowerCase();
+        const dup = list.find((p) => {
+          if (incoming.id && p.id === incoming.id) return true;
+          if (extId && String(p.externalId || '').trim().toLowerCase() === extId) return true;
+          const pTitle = cleanTitleKey(p.title);
+          return Boolean(normTitle && pTitle === normTitle && p.status === 'pending');
+        });
+        if (dup) {
+          return res.status(200).json({ ok: true, id: String(dup.id || ''), duplicateSkipped: true, syncProposals: list });
+        }
         const id =
           typeof incoming.id === 'string' && incoming.id.trim()
             ? incoming.id.trim()

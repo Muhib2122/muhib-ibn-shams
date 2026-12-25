@@ -8,6 +8,7 @@ import { useParams, Link } from 'react-router-dom';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { ArrowLeft, ExternalLink, Github, Cpu, Wrench, CheckCircle2 } from 'lucide-react';
 import ProjectRoadmapTimeline from './ProjectRoadmapTimeline';
+import RealProjectCover from '../ui/RealProjectCover';
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -92,13 +93,13 @@ export default function ProjectDetail() {
         </div>
       </div>
 
-      {/* Cover Image */}
+      {/* Cover Image (Real photos only — calm fallback when none uploaded yet) */}
       <div className="relative z-10 rounded-3xl overflow-hidden border border-gray-800 bg-gray-900 shadow-2xl">
-        <img
+        <RealProjectCover
           src={project.coverImage}
           alt={project.title}
-          referrerPolicy="no-referrer"
-          className="w-full h-[420px] sm:h-[500px] object-cover"
+          category={project.category}
+          heightClass="h-[340px] sm:h-[460px]"
         />
       </div>
 

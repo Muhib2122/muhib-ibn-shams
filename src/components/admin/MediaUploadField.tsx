@@ -4,7 +4,8 @@
  */
 
 import React, { useRef, useState } from 'react';
-import { Upload, X, Image as ImageIcon, FileText, Loader2 } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, FileText, Loader2, Link2, Check } from 'lucide-react';
+import { extractGoogleDriveFileId, normalizeRealMediaUrl } from '../../utils/mediaUrl';
 
 interface MediaUploadFieldProps {
   label: string;
@@ -16,8 +17,8 @@ interface MediaUploadFieldProps {
 }
 
 /**
- * Compresses uploaded image files client-side via canvas so thumbnails/photos
- * can be stored reliably in Firestore documents (< 1MB doc limit) and displayed instantly.
+ * Compresses uploaded real image files client-side via canvas for fast loading
+ * inside free Vercel Private Blob storage.
  */
 async function compressImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -27,7 +28,7 @@ async function compressImageToDataUrl(file: File): Promise<string> {
       const img = new window.Image();
       img.onerror = () => reject(new Error('Invalid image format.'));
       img.onload = () => {
-        const maxDim = 960;
+        const maxDim = 1280;
         let { width, height } = img;
         if (width > maxDim || height > maxDim) {
           const ratio = Math.min(maxDim / width, maxDim / height);
@@ -43,7 +44,7 @@ async function compressImageToDataUrl(file: File): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        const compressed = canvas.toDataURL('image/jpeg', 0.8);
+        const compressed = canvas.toDataURL('image/jpeg', 0.84);
         resolve(compressed);
       };
       img.src = String(reader.result);
@@ -65,13 +66,26 @@ export default function MediaUploadField({
   label,
   value,
   onChange,
-  placeholder = 'https://...',
+  placeholder = 'Google Drive, Google Sites, LinkedIn photo URL, or upload...',
   mode = 'image',
-  helperText,
+  helperText = 'Real photos only — paste a Google Drive share link ("Anyone with link"), Google Sites / LinkedIn image URL, or upload from your device.',
 }: MediaUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [processing, setProcessing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [driveConverted, setDriveConverted] = useState(false);
+
+  const handleUrlChange = (raw: string) => {
+    setUploadError(null);
+    if (mode === 'image' && extractGoogleDriveFileId(raw)) {
+      const normalized = normalizeRealMediaUrl(raw);
+      onChange(normalized);
+      setDriveConverted(true);
+      window.setTimeout(() => setDriveConverted(false), 3000);
+      return;
+    }
+    onChange(raw);
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -82,14 +96,14 @@ export default function MediaUploadField({
     try {
       if (mode === 'image') {
         const dataUrl = await compressImageToDataUrl(file);
-        if (dataUrl.length > 750_000) {
-          setUploadError('Image is too large even after compression. Try a smaller photo or paste an image URL.');
+        if (dataUrl.length > 1_200_000) {
+          setUploadError('Image is too large even after compression. Try a smaller photo or paste a Google Drive link.');
         } else {
           onChange(dataUrl);
         }
       } else {
-        if (file.size > 650_000) {
-          setUploadError('File exceeds 650KB Firestore document limit. Upload to Google Drive/Cloud and paste the URL instead.');
+        if (file.size > 1_500_000) {
+          setUploadError('File exceeds 1.5MB. Upload to Google Drive and paste the share link instead.');
         } else {
           const dataUrl = await readFileAsDataUrl(file);
           onChange(dataUrl);
@@ -102,6 +116,8 @@ export default function MediaUploadField({
       if (inputRef.current) inputRef.current.value = '';
     }
   };
+
+  const previewUrl = mode === 'image' ? normalizeRealMediaUrl(value) : value;
 
   return (
     <div className="space-y-2">
@@ -122,7 +138,7 @@ export default function MediaUploadField({
             className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 border border-blue-500/30 text-xs font-medium transition-colors"
           >
             {processing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-            <span>{processing ? 'Processing...' : mode === 'image' ? 'Upload Picture' : 'Upload File'}</span>
+            <span>{processing ? 'Processing...' : mode === 'image' ? 'Upload Real Photo' : 'Upload File'}</span>
           </button>
           {value && (
             <button
@@ -140,9 +156,17 @@ export default function MediaUploadField({
 
       <div className="flex items-center gap-3">
         {mode === 'image' && (
-          <div className="w-14 h-14 rounded-xl bg-gray-950 border border-gray-800 flex-shrink-0 overflow-hidden flex items-center justify-center">
-            {value ? (
-              <img src={value} alt={label} className="w-full h-full object-cover" />
+          <div className="w-16 h-14 rounded-xl bg-gray-950 border border-gray-800 flex-shrink-0 overflow-hidden flex items-center justify-center">
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt={label}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).style.display = 'none';
+                }}
+              />
             ) : (
               <ImageIcon className="w-5 h-5 text-gray-600" />
             )}
@@ -154,15 +178,24 @@ export default function MediaUploadField({
           </div>
         )}
 
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="flex-1 p-3 rounded-xl bg-gray-950 border border-gray-800 text-white focus:border-blue-500 outline-none text-sm font-mono"
-        />
+        <div className="relative flex-1">
+          <Link2 className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => handleUrlChange(e.target.value)}
+            placeholder={placeholder}
+            className="w-full pl-9 pr-3 py-3 rounded-xl bg-gray-950 border border-gray-800 text-white focus:border-blue-500 outline-none text-sm font-mono"
+          />
+        </div>
       </div>
 
+      {driveConverted && (
+        <p className="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-medium">
+          <Check className="w-3.5 h-3.5" />
+          <span>Google Drive link converted automatically to a direct image URL! Make sure sharing is &ldquo;Anyone with the link&rdquo;.</span>
+        </p>
+      )}
       {helperText && <p className="text-[11px] text-gray-500">{helperText}</p>}
       {uploadError && <p className="text-xs text-red-400">{uploadError}</p>}
     </div>

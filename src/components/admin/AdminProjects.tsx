@@ -47,8 +47,7 @@ export default function AdminProjects() {
       slug: '',
       shortDescription: '',
       fullDescription: '',
-      coverImage:
-        'https://images.unsplash.com/photo-1509391365360-e975fb9c36d7?auto=format&fit=crop&w=1000&q=80',
+      coverImage: '',
       galleryImages: [],
       category: 'Renewable Energy',
       technologies: ['Arduino', 'React'],

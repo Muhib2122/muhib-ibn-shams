@@ -20,6 +20,12 @@ import {
   postAdminStoreAction,
 } from '../services/freeStoreClient';
 import {
+  decodeHtmlEntities,
+  dedupeKey,
+  isPlaceholderOrAiImage,
+  normalizeRealMediaUrl,
+} from '../utils/mediaUrl';
+import {
   ProfileData,
   HeroData,
   EducationData,
@@ -179,6 +185,166 @@ function sortByOrder<T extends { order?: number }>(list: T[]): T[] {
   return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
+function sanitizeImageUrl(url?: string | null): string {
+  if (!url) return '';
+  const trimmed = String(url).trim();
+  if (!trimmed || isPlaceholderOrAiImage(trimmed)) return '';
+  return normalizeRealMediaUrl(trimmed);
+}
+
+function normalizeDoiKey(doi?: string | null): string {
+  const raw = String(doi || '').trim().toLowerCase();
+  if (!raw) return '';
+  return raw.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim();
+}
+
+function sanitizeAndDedupeProjects(list: ProjectData[]): ProjectData[] {
+  const seenKeys = new Map<string, number>();
+  const out: ProjectData[] = [];
+  for (const raw of list) {
+    const cleanTitle = decodeHtmlEntities(raw.title);
+    const cleanSlug = String(raw.slug || '').trim().toLowerCase();
+    const cleanCover = sanitizeImageUrl(raw.coverImage);
+    const cleanGallery = Array.isArray(raw.galleryImages)
+      ? raw.galleryImages.map((g) => sanitizeImageUrl(g)).filter(Boolean)
+      : [];
+    const item: ProjectData = {
+      ...raw,
+      title: cleanTitle || raw.title,
+      coverImage: cleanCover,
+      galleryImages: cleanGallery,
+    };
+    const keys = [cleanSlug ? `slug:${cleanSlug}` : '', dedupeKey(cleanTitle) ? `t:${dedupeKey(cleanTitle)}` : ''].filter(Boolean);
+    const existingIdx = keys.map((k) => seenKeys.get(k)).find((i) => i !== undefined);
+    if (existingIdx !== undefined) {
+      const prev = out[existingIdx];
+      out[existingIdx] = {
+        ...prev,
+        coverImage: prev.coverImage || item.coverImage,
+        galleryImages: prev.galleryImages?.length ? prev.galleryImages : item.galleryImages,
+        liveDemoUrl: prev.liveDemoUrl || item.liveDemoUrl,
+        githubUrl: prev.githubUrl || item.githubUrl,
+      };
+      keys.forEach((k) => seenKeys.set(k, existingIdx));
+    } else {
+      const idx = out.push(item) - 1;
+      keys.forEach((k) => seenKeys.set(k, idx));
+    }
+  }
+  return sortByOrder(out);
+}
+
+function sanitizeAndDedupeResearch(list: ResearchData[]): ResearchData[] {
+  const seenKeys = new Map<string, number>();
+  const out: ResearchData[] = [];
+  for (const raw of list) {
+    const cleanTitle = decodeHtmlEntities(raw.title);
+    const cleanAbstract = decodeHtmlEntities(raw.abstract);
+    const cleanDoi = String(raw.doi || '').trim();
+    const doiKey = normalizeDoiKey(cleanDoi);
+    const titleKey = dedupeKey(cleanTitle);
+    const cleanCover = sanitizeImageUrl(raw.coverImage);
+    const item: ResearchData = {
+      ...raw,
+      id: raw.id || `res_${titleKey.slice(0, 24) || out.length}`,
+      title: cleanTitle,
+      abstract: cleanAbstract,
+      doi: cleanDoi,
+      coverImage: cleanCover,
+    };
+    const keys = [doiKey ? `doi:${doiKey}` : '', titleKey ? `t:${titleKey}` : ''].filter(Boolean);
+    const existingIdx = keys.map((k) => seenKeys.get(k)).find((i) => i !== undefined);
+    if (existingIdx !== undefined) {
+      const prev = out[existingIdx];
+      // Prefer richer fields while keeping a single unified entry
+      out[existingIdx] = {
+        ...prev,
+        title: prev.title.length >= item.title.length ? prev.title : item.title,
+        abstract: prev.abstract.length >= item.abstract.length ? prev.abstract : item.abstract,
+        doi: prev.doi || item.doi,
+        pdfUrl: prev.pdfUrl || item.pdfUrl,
+        externalUrl: prev.externalUrl || item.externalUrl,
+        coverImage: prev.coverImage || item.coverImage,
+        journalOrConference: prev.journalOrConference || item.journalOrConference,
+        publicationDate: prev.publicationDate || item.publicationDate,
+      };
+      keys.forEach((k) => seenKeys.set(k, existingIdx));
+    } else {
+      const idx = out.push(item) - 1;
+      keys.forEach((k) => seenKeys.set(k, idx));
+    }
+  }
+  return sortByOrder(out);
+}
+
+function sanitizeAndDedupeCertificates(list: CertificateData[]): CertificateData[] {
+  const seen = new Map<string, number>();
+  const out: CertificateData[] = [];
+  for (const raw of list) {
+    const cleanTitle = decodeHtmlEntities(raw.title);
+    const key = dedupeKey(cleanTitle);
+    const item: CertificateData = {
+      ...raw,
+      title: cleanTitle,
+      certificateImage: sanitizeImageUrl(raw.certificateImage),
+    };
+    const existingIdx = key ? seen.get(key) : undefined;
+    if (existingIdx !== undefined) {
+      const prev = out[existingIdx];
+      out[existingIdx] = {
+        ...prev,
+        certificateImage: prev.certificateImage || item.certificateImage,
+        verificationUrl: prev.verificationUrl || item.verificationUrl,
+      };
+    } else {
+      const idx = out.push(item) - 1;
+      if (key) seen.set(key, idx);
+    }
+  }
+  return sortByOrder(out);
+}
+
+function sanitizeAndDedupeAchievements(list: AchievementData[]): AchievementData[] {
+  const seen = new Map<string, number>();
+  const out: AchievementData[] = [];
+  for (const raw of list) {
+    const cleanTitle = decodeHtmlEntities(raw.title);
+    const key = dedupeKey(cleanTitle);
+    const item: AchievementData = {
+      ...raw,
+      title: cleanTitle,
+      badgeImage: sanitizeImageUrl(raw.badgeImage),
+    };
+    const existingIdx = key ? seen.get(key) : undefined;
+    if (existingIdx !== undefined) {
+      const prev = out[existingIdx];
+      out[existingIdx] = {
+        ...prev,
+        badgeImage: prev.badgeImage || item.badgeImage,
+      };
+    } else {
+      const idx = out.push(item) - 1;
+      if (key) seen.set(key, idx);
+    }
+  }
+  return sortByOrder(out);
+}
+
+function dedupeSimple<T extends { order?: number }>(
+  list: T[],
+  getKey: (item: T) => string
+): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of list) {
+    const k = getKey(item);
+    if (k && seen.has(k)) continue;
+    if (k) seen.add(k);
+    out.push(item);
+  }
+  return sortByOrder(out);
+}
+
 function getCreatedTimestamp(value: unknown): number {
   if (!value) return 0;
   if (typeof value === 'string' || typeof value === 'number') {
@@ -263,31 +429,40 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       setSiteSettings(next.siteSettings);
     }
     if (Array.isArray(raw.education)) {
-      next.education = sortByOrder(raw.education as EducationData[]);
+      next.education = dedupeSimple(
+        raw.education as EducationData[],
+        (e) => dedupeKey(`${e.degree}|${e.institution}`)
+      );
       setEducation(next.education);
     }
     if (Array.isArray(raw.skills)) {
-      next.skills = sortByOrder(raw.skills as SkillData[]);
+      next.skills = dedupeSimple(
+        raw.skills as SkillData[],
+        (s) => dedupeKey(s.name)
+      );
       setSkills(next.skills);
     }
     if (Array.isArray(raw.projects)) {
-      next.projects = sortByOrder(raw.projects as ProjectData[]);
+      next.projects = sanitizeAndDedupeProjects(raw.projects as ProjectData[]);
       setProjects(next.projects);
     }
     if (Array.isArray(raw.research)) {
-      next.research = sortByOrder(raw.research as ResearchData[]);
+      next.research = sanitizeAndDedupeResearch(raw.research as ResearchData[]);
       setResearch(next.research);
     }
     if (Array.isArray(raw.experience)) {
-      next.experience = sortByOrder(raw.experience as ExperienceData[]);
+      next.experience = dedupeSimple(
+        raw.experience as ExperienceData[],
+        (e) => dedupeKey(`${e.position}|${e.organization}`)
+      );
       setExperience(next.experience);
     }
     if (Array.isArray(raw.certificates)) {
-      next.certificates = sortByOrder(raw.certificates as CertificateData[]);
+      next.certificates = sanitizeAndDedupeCertificates(raw.certificates as CertificateData[]);
       setCertificates(next.certificates);
     }
     if (Array.isArray(raw.achievements)) {
-      next.achievements = sortByOrder(raw.achievements as AchievementData[]);
+      next.achievements = sanitizeAndDedupeAchievements(raw.achievements as AchievementData[]);
       setAchievements(next.achievements);
     }
     if (Array.isArray(raw.services)) {
@@ -497,13 +672,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       id: generateId('edu'),
       createdAt: new Date().toISOString(),
     };
-    const next = sortByOrder([...cmsRef.current.education, item]);
+    const next = dedupeSimple(
+      [...cmsRef.current.education, item],
+      (e) => dedupeKey(`${e.degree}|${e.institution}`)
+    );
     setEducation(next);
     await persistCmsSnapshot({ education: next });
   };
   const updateEducation = async (id: string, data: Partial<EducationData>) => {
-    const next = sortByOrder(
-      cmsRef.current.education.map((item) => (item.id === id ? { ...item, ...data } : item))
+    const next = dedupeSimple(
+      cmsRef.current.education.map((item) => (item.id === id ? { ...item, ...data } : item)),
+      (e) => dedupeKey(`${e.degree}|${e.institution}`)
     );
     setEducation(next);
     await persistCmsSnapshot({ education: next });
@@ -517,13 +696,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   // Skill CRUD
   const addSkill = async (data: Omit<SkillData, 'id'>) => {
     const item: SkillData = { ...data, id: generateId('skill') };
-    const next = sortByOrder([...cmsRef.current.skills, item]);
+    const next = dedupeSimple(
+      [...cmsRef.current.skills, item],
+      (s) => dedupeKey(s.name)
+    );
     setSkills(next);
     await persistCmsSnapshot({ skills: next });
   };
   const updateSkill = async (id: string, data: Partial<SkillData>) => {
-    const next = sortByOrder(
-      cmsRef.current.skills.map((item) => (item.id === id ? { ...item, ...data } : item))
+    const next = dedupeSimple(
+      cmsRef.current.skills.map((item) => (item.id === id ? { ...item, ...data } : item)),
+      (s) => dedupeKey(s.name)
     );
     setSkills(next);
     await persistCmsSnapshot({ skills: next });
@@ -539,9 +722,13 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     const item: ProjectData = {
       ...data,
       id: data.id || data.slug,
+      coverImage: sanitizeImageUrl(data.coverImage),
+      galleryImages: Array.isArray(data.galleryImages)
+        ? data.galleryImages.map((g) => sanitizeImageUrl(g)).filter(Boolean)
+        : [],
       createdAt: new Date().toISOString(),
     };
-    const next = sortByOrder([
+    const next = sanitizeAndDedupeProjects([
       ...cmsRef.current.projects.filter((p) => p.slug !== data.slug),
       item,
     ]);
@@ -549,7 +736,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     await persistCmsSnapshot({ projects: next });
   };
   const updateProject = async (slug: string, data: Partial<ProjectData>) => {
-    const next = sortByOrder(
+    const next = sanitizeAndDedupeProjects(
       cmsRef.current.projects.map((item) => (item.slug === slug ? { ...item, ...data } : item))
     );
     setProjects(next);
@@ -566,14 +753,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     const item: ResearchData = {
       ...data,
       id: generateId('res'),
+      title: decodeHtmlEntities(data.title),
+      abstract: decodeHtmlEntities(data.abstract),
+      coverImage: sanitizeImageUrl(data.coverImage),
       createdAt: new Date().toISOString(),
     };
-    const next = sortByOrder([...cmsRef.current.research, item]);
+    const next = sanitizeAndDedupeResearch([...cmsRef.current.research, item]);
     setResearch(next);
     await persistCmsSnapshot({ research: next });
   };
   const updateResearch = async (id: string, data: Partial<ResearchData>) => {
-    const next = sortByOrder(
+    const next = sanitizeAndDedupeResearch(
       cmsRef.current.research.map((item) => (item.id === id ? { ...item, ...data } : item))
     );
     setResearch(next);
@@ -588,13 +778,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   // Experience CRUD
   const addExperience = async (data: Omit<ExperienceData, 'id'>) => {
     const item: ExperienceData = { ...data, id: generateId('exp') };
-    const next = sortByOrder([...cmsRef.current.experience, item]);
+    const next = dedupeSimple(
+      [...cmsRef.current.experience, item],
+      (e) => dedupeKey(`${e.position}|${e.organization}`)
+    );
     setExperience(next);
     await persistCmsSnapshot({ experience: next });
   };
   const updateExperience = async (id: string, data: Partial<ExperienceData>) => {
-    const next = sortByOrder(
-      cmsRef.current.experience.map((item) => (item.id === id ? { ...item, ...data } : item))
+    const next = dedupeSimple(
+      cmsRef.current.experience.map((item) => (item.id === id ? { ...item, ...data } : item)),
+      (e) => dedupeKey(`${e.position}|${e.organization}`)
     );
     setExperience(next);
     await persistCmsSnapshot({ experience: next });
@@ -607,13 +801,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
 
   // Certificate CRUD
   const addCertificate = async (data: Omit<CertificateData, 'id'>) => {
-    const item: CertificateData = { ...data, id: generateId('cert') };
-    const next = sortByOrder([...cmsRef.current.certificates, item]);
+    const item: CertificateData = {
+      ...data,
+      id: generateId('cert'),
+      certificateImage: sanitizeImageUrl(data.certificateImage),
+    };
+    const next = sanitizeAndDedupeCertificates([...cmsRef.current.certificates, item]);
     setCertificates(next);
     await persistCmsSnapshot({ certificates: next });
   };
   const updateCertificate = async (id: string, data: Partial<CertificateData>) => {
-    const next = sortByOrder(
+    const next = sanitizeAndDedupeCertificates(
       cmsRef.current.certificates.map((item) => (item.id === id ? { ...item, ...data } : item))
     );
     setCertificates(next);
@@ -627,13 +825,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
 
   // Achievement CRUD
   const addAchievement = async (data: Omit<AchievementData, 'id'>) => {
-    const item: AchievementData = { ...data, id: generateId('ach') };
-    const next = sortByOrder([...cmsRef.current.achievements, item]);
+    const item: AchievementData = {
+      ...data,
+      id: generateId('ach'),
+      badgeImage: sanitizeImageUrl(data.badgeImage),
+    };
+    const next = sanitizeAndDedupeAchievements([...cmsRef.current.achievements, item]);
     setAchievements(next);
     await persistCmsSnapshot({ achievements: next });
   };
   const updateAchievement = async (id: string, data: Partial<AchievementData>) => {
-    const next = sortByOrder(
+    const next = sanitizeAndDedupeAchievements(
       cmsRef.current.achievements.map((item) => (item.id === id ? { ...item, ...data } : item))
     );
     setAchievements(next);
