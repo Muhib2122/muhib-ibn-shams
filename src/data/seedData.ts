@@ -197,7 +197,7 @@ export const initialProjects: ProjectData[] = [
       'ESP32 Mini Face Bot web studio with a live 0.96-inch SSD1306 OLED expression simulator, pixel touchpad, hardware rig view, and Arduino firmware generator.',
     fullDescription:
       'A personal embedded-AI web platform pairing an ESP32 microcontroller with a 0.96-inch SSD1306 OLED display. You can sketch custom pixel expressions, preview live animations, control the bot over WebSocket, and generate ready-to-flash Arduino C++ code directly from the browser.',
-    coverImage: '',
+    coverImage: '/images/real/facebot-web-real.png',
     galleryImages: [],
     category: 'Embedded AI & IoT',
     technologies: ['ESP32', 'TypeScript', 'React', 'WebSocket', 'Firebase', 'Gemini AI'],
@@ -253,7 +253,10 @@ export const initialProjects: ProjectData[] = [
     fullDescription:
       'Constructed a complete 9-bus power distribution and transmission testbed in MATLAB/Simulink featuring multiple generating units, step-up/step-down 11/0.4 kV transformers, tie lines, distributed loads, and three-phase fault blocks at Bus 2 and Transmission Line 2–7.\n\nScope blocks monitor instantaneous bus voltages and fault currents across local and remote buses for symmetrical and unsymmetrical fault evaluation.',
     coverImage: '/images/real/9bus-simulink-real.jpg',
-    galleryImages: [],
+    galleryImages: [
+      '/images/real/9bus-currents-real.jpg',
+      '/images/real/9bus-voltages-real.jpg'
+    ],
     category: 'Power Systems & Simulation',
     technologies: ['MATLAB', 'Simulink', 'Three-Phase Fault Analysis', 'Power Distribution'],
     hardwareComponents: [],
@@ -276,7 +279,7 @@ export const initialProjects: ProjectData[] = [
       'Full-stack bilingual (English/বাংলা) MFS web application supporting Customers, Agents, Merchants, and Admins with QR payments, KYC flows, and PDF statements.',
     fullDescription:
       'Acash models real Bangladesh-style mobile financial workflows with dedicated portals for Customers, Agents, Merchants, and Administrators. Includes live QR payment scanning/standee generation, KYC verification, interactive Leaflet merchant maps, downloadable PDF statements, and dashboard analytics.',
-    coverImage: '',
+    coverImage: '/images/real/acash-web-real.png',
     galleryImages: [],
     category: 'FinTech & Full-Stack',
     technologies: ['TypeScript', 'React', 'Express', 'Firebase', 'QRCode', 'jsPDF'],
@@ -295,13 +298,13 @@ export const initialProjects: ProjectData[] = [
     order: 4
   },
   {
-    title: 'Aladdin AI v3.0 — Web AI Chat & Image Studio',
+    title: 'Aladdin AI — Web AI Chat & Image Studio',
     slug: 'aladdin-ai-v3',
     shortDescription:
-      'Fast web AI chat and image generation workspace combining Groq Cloud (Llama 3.3 70B) inference with Pollinations image generation and local chat history.',
+      'Fast web AI chat and image generation workspace combining Groq Cloud inference with Pollinations image generation and local chat history.',
     fullDescription:
-      'Aladdin AI v3.0 brings conversational AI chat and natural-language image generation together in a responsive browser interface with Markdown/code formatting, OTP verification via EmailJS, and local conversation persistence.',
-    coverImage: '',
+      'Aladdin AI brings conversational AI chat and natural-language image generation together in a responsive dark-gold browser interface with Markdown/code formatting, OTP verification via EmailJS, and local conversation persistence.',
+    coverImage: '/images/real/aladdin-web-real.png',
     galleryImages: [],
     category: 'AI & Web Apps',
     technologies: ['TypeScript', 'Groq Cloud', 'Llama 3.3 70B', 'Pollinations AI', 'EmailJS'],
@@ -326,8 +329,11 @@ export const initialProjects: ProjectData[] = [
       'Arduino environmental monitor reading temperature and photocell light intensity, saving logs to an SD card while changing LCD backlight color by room state.',
     fullDescription:
       'Developed an Arduino-based logger using a temperature sensor and photocell (LDR) to read ambient conditions, print values onto a character LCD, and write records to an SD card module.\n\nThe LCD backlight responds dynamically to room conditions—red when warm, blue when bright, purple when both hot and bright, and dark when cool and dim—with serial terminal troubleshooting messages.',
-    coverImage: '',
-    galleryImages: [],
+    coverImage: '/images/real/datalogger-breadboard-real.jpg',
+    galleryImages: [
+      '/images/real/datalogger-lcd-real.jpg',
+      '/images/real/datalogger-wiring-real.jpg'
+    ],
     category: 'Instrumentation & Arduino',
     technologies: ['Arduino Uno', 'Temperature Sensor', 'Photocell / LDR', 'RGB LCD', 'SD Card Module'],
     hardwareComponents: ['Arduino Uno', 'Temperature Sensor', 'Photocell (LDR)', 'RGB Backlight LCD', 'MicroSD Module'],
@@ -339,6 +345,7 @@ export const initialProjects: ProjectData[] = [
     results:
       'Verified live temperature/light display on the LCD (e.g., 67.66 Temp / 35 Light test readout) alongside SD card log storage.',
     githubUrl: 'https://github.com/Muhib2122',
+    liveDemoUrl: 'https://sites.google.com/view/muhibibnshams-e-portfolio/project',
     featured: false,
     published: true,
     order: 6
@@ -397,7 +404,7 @@ export const initialProjects: ProjectData[] = [
       'Responsive storefront and admin e-commerce web app featuring product search/sorting, cart, bKash checkout with VAT calculation, order ID tracking, and PDF receipts.',
     fullDescription:
       'Built with HTML, CSS, JavaScript, and Firebase to simulate a full Bangladeshi e-commerce workflow: customers can search/filter products, review cart totals with 4% VAT, submit bKash transaction IDs at checkout, track orders by Order ID, and download PDF order summaries, while admins manage inventory and order approvals.',
-    coverImage: '',
+    coverImage: '/images/real/wholesome-web-real.png',
     galleryImages: [],
     category: 'Web Development',
     technologies: ['HTML', 'CSS', 'JavaScript', 'Firebase', 'PWA'],
@@ -500,47 +507,25 @@ export const initialCertificates: CertificateData[] = [
     published: true
   },
   {
-    title: 'National Career Conference 2026 — "Future of Work in Bangladesh: Skills That Will Dominate 2030"',
-    issuingOrganization: 'Youth Skill Development Institute (YSDI)',
-    issueDate: '2026-03-11',
-    certificateImage: '',
-    verificationUrl: '/certificates/ysdi-ncc-future-of-work-2030.pdf',
-    description:
-      'Certificate of Participation for the keynote skill session on Bangladesh’s 2030 job market and emerging career skillsets (March 11, 2026 · Co-Founder: Shamima Binte Zalil).',
-    order: 2,
-    published: true
-  },
-  {
-    title: 'National Career Conference 2026 — "Why Fresh Graduates Struggle in the Job Market and How to Fix It"',
-    issuingOrganization: 'Youth Skill Development Institute (YSDI)',
-    issueDate: '2026-03-11',
-    certificateImage: '',
-    verificationUrl: '/certificates/ysdi-ncc-fresh-graduates.pdf',
-    description:
-      'Certificate of Participation for the panel discussion exploring graduate job-market challenges and practical strategies to build job-readiness (March 11, 2026).',
-    order: 3,
-    published: true
-  },
-  {
     title: 'National Career Conference 2026 — "Mastering Soft Skills for Career Acceleration"',
     issuingOrganization: 'Youth Skill Development Institute (YSDI)',
     issueDate: '2026-03-11',
-    certificateImage: '',
+    certificateImage: '/images/real/ysdi-soft-skills-cert.png',
     verificationUrl: '/certificates/ysdi-ncc-soft-skills.pdf',
     description:
-      'Certificate of Participation covering communication, confidence, leadership, and career acceleration skills at the National Career Conference 2026 (March 11, 2026).',
-    order: 4,
+      'Certificate of Participation covering communication, confidence, leadership, and career acceleration skills at the National Career Conference 2026 (March 11, 2026 · Co-Founder: Shamima Binte Zalil).',
+    order: 2,
     published: true
   },
   {
     title: 'How to Secure an Erasmus Mundus Scholarship (Webinar)',
     issuingOrganization: 'AIUB Research & Development Club (AIUB R&DC) · OSA AIUB',
     issueDate: '2025-09-08',
-    certificateImage: '',
+    certificateImage: '/images/real/erasmus-mundus-cert.png',
     verificationUrl: '/certificates/erasmus-mundus-aiub-2025.pdf',
     description:
-      'Certificate of Participation for active participation in the Erasmus Mundus Scholarship webinar organized by AIUB Research & Development Club on September 8, 2025.',
-    order: 5,
+      'Certificate of Participation in recognition of active participation in the Erasmus Mundus Scholarship webinar organized by AIUB Research & Development Club on September 8, 2025.',
+    order: 3,
     published: true
   },
   {
@@ -550,7 +535,7 @@ export const initialCertificates: CertificateData[] = [
     certificateImage: '/images/real/ysdi-ncc-cert.png',
     description:
       'Certificate presented to Muhib Ibn Shams for participating in the National Career Conference sessions on CV & LinkedIn optimization, soft skills, and interview strategies.',
-    order: 6,
+    order: 4,
     published: true
   }
 ];
