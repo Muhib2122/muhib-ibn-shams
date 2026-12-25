@@ -138,14 +138,27 @@ export default async function handler(req: any, res: any) {
             .trim();
         const normTitle = cleanTitleKey(incoming.title);
         const extId = String(incoming.externalId || '').trim().toLowerCase();
-        const dup = list.find((p) => {
+        const normUrl = String(incoming.sourceUrl || '').trim().toLowerCase();
+        const dupIdx = list.findIndex((p) => {
           if (incoming.id && p.id === incoming.id) return true;
-          if (extId && String(p.externalId || '').trim().toLowerCase() === extId) return true;
+          if (extId && String(p.externalId || '').trim().toLowerCase() === extId && p.status === 'pending') return true;
+          if (normUrl && String(p.sourceUrl || '').trim().toLowerCase() === normUrl && p.targetSection === incoming.targetSection && p.status === 'pending') return true;
           const pTitle = cleanTitleKey(p.title);
           return Boolean(normTitle && pTitle === normTitle && p.status === 'pending');
         });
-        if (dup) {
-          return res.status(200).json({ ok: true, id: String(dup.id || ''), duplicateSkipped: true, syncProposals: list });
+        if (dupIdx !== -1) {
+          const existing = list[dupIdx];
+          const id = String(existing.id || '');
+          const updated = {
+            ...existing,
+            ...incoming,
+            id,
+            createdAt: typeof existing.createdAt === 'string' ? existing.createdAt : new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+          const next = list.map((p, idx) => (idx === dupIdx ? updated : p));
+          await writeBlobJson(BLOB_PATHS.syncProposals, next);
+          return res.status(200).json({ ok: true, id, updatedInPlace: true, syncProposals: next });
         }
         const id =
           typeof incoming.id === 'string' && incoming.id.trim()

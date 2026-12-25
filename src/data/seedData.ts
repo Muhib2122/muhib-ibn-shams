@@ -22,17 +22,18 @@ import {
 
 export const initialProfile: ProfileData = {
   fullName: 'Muhib Ibn Shams',
-  professionalTitle: 'EEE Undergraduate · Embedded Systems & Power Analysis',
+  professionalTitle:
+    'EEE Student at AIUB · Embedded Systems, Power Systems, NI Multisim & AutoCAD',
   shortBio:
-    'Undergraduate Electrical & Electronic Engineering (EEE) student at AIUB building practical Arduino and ESP32 prototypes, Simulink power system studies, full-stack web apps, and renewable energy policy research.',
+    'Electrical & Electronic Engineering student at AIUB focused on Arduino/ESP32 hardware prototyping, MATLAB/Simulink power system analysis, and clean full-stack web apps.',
   detailedBio:
-    'I am Muhib Ibn Shams, an Electrical and Electronic Engineering (EEE) student at American International University-Bangladesh (AIUB) in Dhaka.\n\nMost of my hands-on engineering time goes into Arduino/ESP32 automation, sensor data logging, MATLAB/Simulink fault simulations, and building clean web applications that connect hardware with everyday software. Alongside university coursework and open-source projects on GitHub, I work remotely in customer support for an international cryptocurrency exchange platform and stay active in energy-transition research.',
+    'I am Muhib Ibn Shams, an undergraduate Electrical and Electronic Engineering (EEE) student at American International University-Bangladesh (AIUB) in Dhaka.\n\nMy core engineering work spans Arduino and ESP32 embedded systems, sensor interfacing, digital/analog I/O control, NI Multisim circuit verification, AutoCAD/TinkerCad schematics, VLSI CMOS fundamentals, and MATLAB/Simulink multi-bus power system fault analysis. Alongside technical builds and open-source web apps, I bring hands-on international customer support experience and university convocation seating operations leadership.',
   profileImage: '/images/muhib-profile.jpg',
   location: 'Bashundhara R/A, Dhaka, Bangladesh',
   university: 'American International University-Bangladesh (AIUB)',
   department: 'Electrical & Electronic Engineering (EEE)',
   academicStatus: 'Undergraduate Student (B.Sc. in EEE)',
-  cgpa: 'Ongoing (2024–Present)',
+  cgpa: 'Ongoing (Jun 2024 – Jun 2028)',
   completedCredits: 'AIUB EEE · Undergraduate',
   email: 'aiub58muhib@gmail.com',
   phone: '+880 1764262579',
@@ -42,9 +43,9 @@ export const initialProfile: ProfileData = {
 
 export const initialHero: HeroData = {
   headline: 'MUHIB IBN SHAMS',
-  subtitle: 'EEE Undergraduate at AIUB · Hardware, Power Systems & Web',
+  subtitle: 'EEE Student at AIUB · Embedded Hardware, Power Systems & Web',
   description:
-    'Building practical Arduino/ESP32 hardware prototypes, MATLAB/Simulink power system models, and clean full-stack web applications—backed by hands-on remote support experience and published renewable energy research.',
+    'Hands-on with Arduino/ESP32 prototyping, MATLAB/Simulink 9-bus power studies, NI Multisim & AutoCAD verification, and full-stack web apps—backed by remote support operations and published SSRN energy research.',
   profileImage: '/images/muhib-profile.jpg',
   primaryCtaText: 'Explore Projects',
   primaryCtaLink: '#projects',
@@ -59,14 +60,14 @@ export const initialEducation: EducationData[] = [
     degree: 'B.Sc. in Electrical and Electronic Engineering (EEE)',
     department: 'Faculty of Engineering · Dhaka',
     campusLogo: '',
-    startDate: '2024',
-    endDate: 'Present',
+    startDate: 'Jun 2024',
+    endDate: 'Jun 2028 (Expected)',
     current: true,
     description:
-      'Pursuing undergraduate coursework across Power Systems Analysis, AC/DC Electrical Circuits, Electronic Devices, Analog & Digital Electronics, Signals & Systems, Electromagnetics, Control Systems, and Microcontroller Prototyping.',
+      'Undergraduate EEE coursework and hands-on laboratory work focusing on embedded systems, microcontroller design, sensor interfacing, digital/analog I/O, interrupt-driven programming, NI Multisim simulation, AutoCAD schematics, Power Systems Fault Analysis, and VLSI CMOS digital logic.',
     achievements: [
-      'Published SSRN / ResearchGate preprint on Bangladesh energy transition and solar feasibility (DOI: 10.2139/ssrn.7740778)',
-      'Completed multi-bus Simulink fault analysis and Arduino/ESP32 hardware projects'
+      'Co-authored SSRN / ResearchGate preprint on Bangladesh energy security and renewable transition (DOI: 10.2139/ssrn.7740778)',
+      'Campus Athletics & Clubs: Cricket, Pool & Futsal'
     ],
     order: 1,
     published: true
@@ -108,60 +109,60 @@ export const initialEducation: EducationData[] = [
 
 export const initialSkills: SkillData[] = [
   {
-    name: 'Arduino & ESP32 Embedded Systems',
+    name: 'Arduino, ESP32 & IoT Sensors',
     category: 'Embedded Systems',
     description:
-      'Writing C/C++ firmware, interfacing LDRs, temperature sensors, I2C OLED displays, SD card modules, and servo/relay actuators.',
+      'Arduino IDE & C/C++ firmware, LDRs, temperature sensors, interrupt/timing control, I2C OLEDs, SD card logging, and relay/servo automation.',
     icon: 'Microchip',
     proficiencyLabel: 'Hands-On',
     order: 1,
     published: true
   },
   {
-    name: 'MATLAB / Simulink',
+    name: 'MATLAB / Simulink & Power Systems',
     category: 'Simulation Tools',
     description:
-      'Multi-bus power system modeling, symmetrical & unsymmetrical fault analysis, voltage/current scope tracing, and renewable integration studies.',
+      'Multi-bus load flow and symmetrical/unsymmetrical fault analysis, voltage/current scope diagnostics, and renewable integration studies.',
     icon: 'Cpu',
     proficiencyLabel: 'Strong',
     order: 2,
     published: true
   },
   {
-    name: 'AutoCAD Electrical (CAD & Drafting)',
+    name: 'AutoCAD & Autodesk Tinkercad',
     category: 'Design Tools',
     description:
-      'Drafting clean circuit layouts, wiring schematics, and laboratory Single Line Diagrams (SLDs).',
+      'CAD schematics, wiring diagrams, Single Line Diagrams (SLDs), and pre-build hardware circuit prototyping in Tinkercad.',
     icon: 'PenTool',
     proficiencyLabel: 'Proficient',
     order: 3,
     published: true
   },
   {
-    name: 'Multisim & LVSim',
+    name: 'NI Multisim & Circuit Verification',
     category: 'Simulation Tools',
     description:
-      'AC/DC circuit simulation, transformer and machine fundamentals, and transient response verification.',
+      'AC/DC circuit simulation, LVSim electrical machine testing, relay/timer control wiring, and transient response checks.',
     icon: 'Activity',
     proficiencyLabel: 'Proficient',
     order: 4,
     published: true
   },
   {
-    name: 'Circuit Wiring, Relays & Data Logging',
+    name: 'VLSI & Digital Logic Fundamentals',
     category: 'Electrical Engineering',
     description:
-      'Breadboard prototyping, multiplexer signal routing, timer & relay control circuits, and real-time SD-card telemetry.',
+      'CMOS device principles, combinational and sequential logic design, counters, flip-flops, and K-map minimization.',
     icon: 'Zap',
-    proficiencyLabel: 'Hands-On',
+    proficiencyLabel: 'Coursework',
     order: 5,
     published: true
   },
   {
-    name: 'React, TypeScript, HTML/CSS & JS',
+    name: 'React, TypeScript, HTML/CSS & Kotlin',
     category: 'Programming',
     description:
-      'Building full-stack responsive web apps, Firebase-backed stores, bilingual FinTech UIs, and Android Kotlin apps.',
+      'Full-stack web apps (React, Vite, Express, Firebase, Vercel) and lightweight Kotlin Android apps published on GitHub.',
     icon: 'Code',
     proficiencyLabel: 'Strong',
     order: 6,
@@ -171,17 +172,17 @@ export const initialSkills: SkillData[] = [
     name: 'Customer Support & KYC Operations',
     category: 'Electrical Engineering',
     description:
-      'Live chat & email support, account and KYC verification handling, deposit/withdrawal issue escalation, and CRM communication.',
+      'Live chat and email support for global cryptocurrency exchange users, KYC verification checks, deposit/withdrawal help, and ticket escalation.',
     icon: 'Sun',
     proficiencyLabel: 'Experienced',
     order: 7,
     published: true
   },
   {
-    name: 'GitHub, Research & Technical Writing',
+    name: 'Event Coordination, MS Office & Research',
     category: 'Programming',
     description:
-      'Version control workflows, primary survey design, data analysis, and structured academic & lab reporting.',
+      'Large-scale university convocation seating operations, technical report writing in MS Office, primary survey analysis, and GitHub workflows.',
     icon: 'GitBranch',
     proficiencyLabel: 'Strong',
     order: 8,
@@ -444,12 +445,12 @@ export const initialExperience: ExperienceData[] = [
   {
     position: 'Customer Support Assistant',
     organization: 'Cryptocurrency Exchange Platform (Remote)',
-    employmentType: 'Remote · Full/Part-Time Support',
+    employmentType: 'Remote · User & KYC Operations',
     startDate: '2024',
     endDate: 'Present',
     current: true,
     description:
-      'Provide responsive live chat and email support for an international user base. Assist users with account verification (KYC), wallet guidance, deposits, withdrawals, and transaction inquiries while escalating complex technical tickets to specialized teams.',
+      'Provide responsive live chat and email support for an international user base. Assist customers with account verification (KYC), wallet guidance, deposits, withdrawals, and transaction inquiries while escalating complex technical tickets cleanly.',
     skillsGained: ['Live Chat & Email Support', 'KYC & Account Operations', 'CRM Communication', 'Transaction Troubleshooting'],
     order: 1,
     published: true
@@ -462,21 +463,21 @@ export const initialExperience: ExperienceData[] = [
     endDate: 'Present',
     current: true,
     description:
-      'Build practical embedded prototypes (Arduino single-axis solar tracker, LCD/SD sensor data loggers, FaceBot ESP32 portal), MATLAB/Simulink 9-bus fault studies, and full-stack web applications including Acash MFS, Aladdin AI v3.0, MY.shamsai, and Wholesome Shop.',
+      'Build practical embedded prototypes (Arduino single-axis solar tracker, LCD/SD sensor data loggers, FaceBot ESP32 portal), MATLAB/Simulink 9-bus fault studies, and full-stack web apps including Acash MFS, Aladdin AI, MY.shamsai, and Wholesome Shop.',
     skillsGained: ['ESP32 & Arduino', 'MATLAB / Simulink', 'React & TypeScript', 'Firebase & Vercel'],
     order: 2,
     published: true
   },
   {
-    position: 'Event Volunteer',
-    organization: 'Bangladesh University of Textiles (BUTEX) — 1st Convocation',
-    employmentType: 'Volunteering',
-    startDate: '2025',
-    endDate: '2025',
+    position: 'Volunteer Executive — Seating Management Team',
+    organization: 'Bangladesh University of Textiles (BUTEX) · 1st Convocation',
+    employmentType: 'Dhaka, Bangladesh · Event Operations',
+    startDate: 'Dec 2025',
+    endDate: 'Dec 2025',
     current: false,
     description:
-      'Supported ceremony coordination, guided guests and participants, and collaborated with the organizing team to keep large-scale convocation logistics running smoothly.',
-    skillsGained: ['Event Coordination', 'Teamwork', 'Public Communication'],
+      'Served on the Seating Management Team during the 1st Convocation of BUTEX, coordinating faculty-wise seating layouts for graduating students, guiding VVIP/VIP guests per official protocol, and working alongside university administration and security staff to resolve real-time seating adjustments smoothly.',
+    skillsGained: ['Event Management', 'Crew Coordination', 'Protocol & Guest Guidance', 'Under-Pressure Execution'],
     order: 3,
     published: true
   },
@@ -497,13 +498,25 @@ export const initialExperience: ExperienceData[] = [
 
 export const initialCertificates: CertificateData[] = [
   {
+    title: '100 Microbe Genome Project: Search for the Missing Microbial Diversity in Rural Environments of Bangladesh',
+    issuingOrganization: 'Dept. of Biochemistry & Molecular Biology, AIUB · AIUB R&DC · OSA AIUB',
+    issueDate: '2026-10-08',
+    certificateImage: '/images/real/microbe-genome-cert.jpg',
+    verificationUrl: 'https://drive.google.com/file/d/1lU6m1qSVvjHEluq3mktGm5O6G71NslRM/view?usp=drivesdk',
+    description:
+      'Certificate of Participation for attending the seminar organized by the Department of Biochemistry and Molecular Biology and co-organized by AIUB Research & Development Club on October 8, 2026 (Signatories: Prof. Dr. S.A.M. Manjur H. Khan & Dr. Mohammad Nazir Hossain).',
+    order: 1,
+    published: true
+  },
+  {
     title: 'Cosmic Spectrum: Where Data Interpretation meets Telescope Engineering',
     issuingOrganization: 'AIUB Astronomy and Space Science Club (AASSC) · OSA AIUB',
     issueDate: '2026-07-02',
     certificateImage: '/images/real/cosmic-spectrum-cert.png',
+    verificationUrl: 'https://drive.google.com/file/d/1ghmOxLgoYGY7CT-NgobsTflADPi5FOA1/view?usp=drivesdk',
     description:
       'Certificate of Participation for completing sessions on Astronomical Data Analysis, Telescope Workshop, Expert Seminars, and Night Sky Observation on July 2, 2026 (Mentors: Dr. Md. Sarowar Hossain & Rethwan Faiz).',
-    order: 1,
+    order: 2,
     published: true
   },
   {
@@ -514,7 +527,7 @@ export const initialCertificates: CertificateData[] = [
     verificationUrl: '/certificates/ysdi-ncc-soft-skills.pdf',
     description:
       'Certificate of Participation covering communication, confidence, leadership, and career acceleration skills at the National Career Conference 2026 (March 11, 2026 · Co-Founder: Shamima Binte Zalil).',
-    order: 2,
+    order: 3,
     published: true
   },
   {
@@ -525,7 +538,7 @@ export const initialCertificates: CertificateData[] = [
     verificationUrl: '/certificates/erasmus-mundus-aiub-2025.pdf',
     description:
       'Certificate of Participation in recognition of active participation in the Erasmus Mundus Scholarship webinar organized by AIUB Research & Development Club on September 8, 2025.',
-    order: 3,
+    order: 4,
     published: true
   },
   {
@@ -533,9 +546,10 @@ export const initialCertificates: CertificateData[] = [
     issuingOrganization: 'Youth Skill Development Institute (YSDI)',
     issueDate: '2025',
     certificateImage: '/images/real/ysdi-ncc-cert.png',
+    verificationUrl: 'https://drive.google.com/file/d/1eVh80POolADQrm0ox_VYfvOFY_S7rkU7/view?usp=drivesdk',
     description:
       'Certificate presented to Muhib Ibn Shams for participating in the National Career Conference sessions on CV & LinkedIn optimization, soft skills, and interview strategies.',
-    order: 4,
+    order: 5,
     published: true
   }
 ];

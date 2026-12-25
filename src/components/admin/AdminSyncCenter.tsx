@@ -30,7 +30,11 @@ import {
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { SyncProposalData, SyncSettingsData, SyncTargetSection } from '../../types';
-import { parseBibtexToProposals, parseLinkedInCsv } from '../../utils/syncParsers';
+import {
+  annotateDuplicateProposals,
+  parseBibtexToProposals,
+  parseLinkedInCsv,
+} from '../../utils/syncParsers';
 import { FeedbackState, StatusBanner } from './AdminFeedback';
 import PendingProposalEditor from './PendingProposalEditor';
 import { getStoreApiBase } from '../../services/freeStoreClient';
@@ -52,7 +56,13 @@ const WEBHOOK_ENDPOINT = 'https://muhib-ibn-shams.vercel.app/api/sync/webhook';
 export default function AdminSyncCenter() {
   const {
     profile,
+    education,
+    skills,
+    projects,
     research,
+    experience,
+    certificates,
+    achievements,
     syncSettings,
     syncProposals,
     refreshingAdmin,
@@ -213,9 +223,20 @@ export default function AdminSyncCenter() {
         return;
       }
 
+      const annotated = annotateDuplicateProposals(data.proposals, {
+        profile,
+        education,
+        skills,
+        projects,
+        research,
+        experience,
+        certificates,
+        achievements,
+      });
+
       let savedCount = 0;
       let saveFailed = false;
-      for (const item of data.proposals) {
+      for (const item of annotated) {
         try {
           await addSyncProposal({
             id: item.id,
@@ -226,7 +247,7 @@ export default function AdminSyncCenter() {
             summary: item.summary,
             externalId: item.externalId,
             sourceUrl: item.sourceUrl,
-            beforeData: null,
+            beforeData: item.beforeData || null,
             proposedData: item.proposedData,
             diffFields: item.diffFields || [],
             status: 'pending',
@@ -299,19 +320,28 @@ export default function AdminSyncCenter() {
         return;
       }
 
-      const item = data.proposals[0];
+      const [item] = annotateDuplicateProposals([data.proposals[0]], {
+        profile,
+        education,
+        skills,
+        projects,
+        research,
+        experience,
+        certificates,
+        achievements,
+      });
       let saveFailed = false;
       try {
         await addSyncProposal({
           id: item.id,
           source: item.source,
           targetSection: item.targetSection,
-          action: 'create',
+          action: item.action || 'create',
           title: item.title,
           summary: item.summary,
           externalId: item.externalId,
           sourceUrl: item.sourceUrl,
-          beforeData: null,
+          beforeData: item.beforeData || null,
           proposedData: item.proposedData,
           diffFields: item.diffFields || [],
           status: 'pending',
@@ -418,9 +448,20 @@ export default function AdminSyncCenter() {
         syncProposals.map((p) => `${p.source}:${(p.externalId || p.title).toLowerCase()}`)
       );
 
+      const annotatedRun = annotateDuplicateProposals(data.proposals || [], {
+        profile,
+        education,
+        skills,
+        projects,
+        research,
+        experience,
+        certificates,
+        achievements,
+      });
+
       let addedCount = 0;
       let dbFailed = false;
-      for (const item of data.proposals || []) {
+      for (const item of annotatedRun) {
         const key = `${item.source}:${(item.externalId || item.title).toLowerCase()}`;
         if (existingKeys.has(key)) continue;
         try {
@@ -433,7 +474,7 @@ export default function AdminSyncCenter() {
             summary: item.summary,
             externalId: item.externalId,
             sourceUrl: item.sourceUrl,
-            beforeData: null,
+            beforeData: item.beforeData || null,
             proposedData: item.proposedData,
             diffFields: item.diffFields || Object.keys(item.proposedData || {}),
             status: 'pending',
@@ -531,7 +572,19 @@ export default function AdminSyncCenter() {
     setFeedback(null);
     try {
       const text = await file.text();
-      const parsed = parseLinkedInCsv(csvType, text, form.linkedinUrl);
+      const parsed = annotateDuplicateProposals(
+        parseLinkedInCsv(csvType, text, form.linkedinUrl),
+        {
+          profile,
+          education,
+          skills,
+          projects,
+          research,
+          experience,
+          certificates,
+          achievements,
+        }
+      );
       if (parsed.length === 0) {
         setFeedback({
           type: 'error',
@@ -575,7 +628,19 @@ export default function AdminSyncCenter() {
     setImporting(true);
     setFeedback(null);
     try {
-      const parsed = parseBibtexToProposals(bibtexText, 'researchgate', form.researchgateUrl);
+      const parsed = annotateDuplicateProposals(
+        parseBibtexToProposals(bibtexText, 'researchgate', form.researchgateUrl),
+        {
+          profile,
+          education,
+          skills,
+          projects,
+          research,
+          experience,
+          certificates,
+          achievements,
+        }
+      );
       if (parsed.length === 0) {
         setFeedback({
           type: 'error',

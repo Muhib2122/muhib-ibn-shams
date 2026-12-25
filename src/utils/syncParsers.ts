@@ -3,7 +3,44 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { SyncProposalData, SyncSource, SyncTargetSection } from '../types';
+import type {
+  AchievementData,
+  CertificateData,
+  EducationData,
+  ExperienceData,
+  ProfileData,
+  ProjectData,
+  ResearchData,
+  SkillData,
+  SyncProposalData,
+  SyncSource,
+  SyncTargetSection,
+} from '../types';
+import {
+  canonicalCertificateKeys,
+  canonicalEducationKeys,
+  canonicalExperienceKeys,
+  canonicalProjectKeys,
+  canonicalSkillKey,
+  dedupeKey,
+  extractGoogleDriveFileId,
+} from './mediaUrl';
+
+const KNOWN_DRIVE_IMAGES: Record<string, string> = {
+  '1lu6m1qsvvjheluq3mktgm5o6g71nslrm': '/images/real/microbe-genome-cert.jpg',
+  '1ghmoxlgoygy7ct-ngobstfladpi5foa1': '/images/real/cosmic-spectrum-cert.png',
+  '1w1y2x8p3ipveufmk3_up7pj57gfjw8ef': '/images/real/erasmus-mundus-cert.png',
+  '1evh80pooladqrm0ox_vyfvofy_s7rku7': '/images/real/ysdi-ncc-cert.png',
+};
+
+function trimAtWordBoundary(text: string, maxLen: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${trimmed.replace(/[.,;:\s]+$/, '')}.`;
+}
 
 /**
  * RFC-4180 compliant minimal CSV parser (handles quoted commas & escaped quotes).
@@ -184,6 +221,9 @@ export function parseLinkedInCsv(
       const title = row['name'] || row['title'] || '';
       const issuingOrganization = row['authority'] || row['organization'] || '';
       if (!title) continue;
+      const certUrl = row['url'] || '';
+      const driveId = (certUrl ? extractGoogleDriveFileId(certUrl) : null)?.toLowerCase() || '';
+      const mappedImg = driveId ? KNOWN_DRIVE_IMAGES[driveId] || '' : '';
       proposals.push(
         makeBaseProposal(
           'linkedin',
@@ -194,19 +234,21 @@ export function parseLinkedInCsv(
             title,
             issuingOrganization: issuingOrganization || 'LinkedIn Certification',
             issueDate: row['started on'] || row['issue date'] || '',
-            certificateImage: '',
-            verificationUrl: row['url'] || '',
+            certificateImage: mappedImg,
+            verificationUrl: certUrl,
             description: row['license number'] ? `Credential ID: ${row['license number']}` : `Issued by ${issuingOrganization || 'Verified Authority'}.`,
             order: 99,
             published: true,
           },
           `li-cert-${title}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
-          row['url'] || sourceUrl
+          certUrl || sourceUrl
         )
       );
     } else if (fileType === 'projects') {
       const title = row['title'] || '';
-      if (!title) continue;
+      const rawDesc = (row['description'] || '').trim();
+      const projUrl = (row['url'] || '').trim();
+      if (!title || (!rawDesc && !projUrl)) continue;
       const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `project-${Date.now()}`;
       proposals.push(
         makeBaseProposal(
@@ -217,8 +259,8 @@ export function parseLinkedInCsv(
           {
             title,
             slug,
-            shortDescription: (row['description'] || title).slice(0, 180),
-            fullDescription: row['description'] || title,
+            shortDescription: trimAtWordBoundary(rawDesc || title, 180),
+            fullDescription: rawDesc || title,
             coverImage: '',
             galleryImages: [],
             category: 'Engineering',
@@ -228,13 +270,13 @@ export function parseLinkedInCsv(
             objectives: '',
             implementationDetails: '',
             results: '',
-            liveDemoUrl: row['url'] || '',
+            liveDemoUrl: projUrl,
             featured: false,
             published: true,
             order: 99,
           },
           `li-proj-${slug}`,
-          row['url'] || sourceUrl
+          projUrl || sourceUrl
         )
       );
     } else if (fileType === 'profile') {
@@ -243,12 +285,12 @@ export function parseLinkedInCsv(
       const fullName = `${firstName} ${lastName}`.trim();
       const headline = row['headline'] || '';
       const summary = row['summary'] || '';
-      const location = row['geo location'] || row['address'] || '';
+      const location = (row['geo location'] || row['address'] || '').replace(/Dhaka,\s*Dhaka,\s*Bangladesh/i, 'Dhaka, Bangladesh');
       const proposed: Record<string, unknown> = {};
       if (fullName) proposed.fullName = fullName;
       if (headline) proposed.professionalTitle = headline;
       if (summary) {
-        proposed.shortBio = summary.slice(0, 220);
+        proposed.shortBio = trimAtWordBoundary(summary, 220);
         proposed.detailedBio = summary;
       }
       if (location) proposed.location = location;
@@ -338,4 +380,101 @@ export function parseBibtexToProposals(
   }
 
   return proposals;
+}
+
+export interface PortfolioMatchSnapshot {
+  profile: ProfileData | null;
+  education: EducationData[];
+  skills: SkillData[];
+  projects: ProjectData[];
+  research: ResearchData[];
+  experience: ExperienceData[];
+  certificates: CertificateData[];
+  achievements: AchievementData[];
+}
+
+export function annotateDuplicateProposals<T extends Omit<SyncProposalData, 'id'> & { id?: string }>(
+  proposals: T[],
+  snapshot: PortfolioMatchSnapshot
+): T[] {
+  return proposals.map((prop) => {
+    const p = (prop.proposedData || {}) as Record<string, unknown>;
+    let matched: Record<string, unknown> | null = null;
+
+    if (prop.targetSection === 'profile' && snapshot.profile) {
+      matched = snapshot.profile as unknown as Record<string, unknown>;
+    } else if (prop.targetSection === 'certificates') {
+      const targetKeys = new Set(
+        canonicalCertificateKeys(
+          String(p.title || prop.title || ''),
+          String(p.verificationUrl || prop.sourceUrl || ''),
+          String(p.certificateImage || '')
+        )
+      );
+      const found = snapshot.certificates.find((c) =>
+        canonicalCertificateKeys(c.title, c.verificationUrl, c.certificateImage).some((k) =>
+          targetKeys.has(k)
+        )
+      );
+      if (found) matched = found as unknown as Record<string, unknown>;
+    } else if (prop.targetSection === 'education') {
+      const targetKeys = new Set(
+        canonicalEducationKeys(String(p.degree || prop.title || ''), String(p.institution || ''))
+      );
+      const found = snapshot.education.find((e) =>
+        canonicalEducationKeys(e.degree, e.institution).some((k) => targetKeys.has(k))
+      );
+      if (found) matched = found as unknown as Record<string, unknown>;
+    } else if (prop.targetSection === 'experience') {
+      const targetKeys = new Set(
+        canonicalExperienceKeys(String(p.position || prop.title || ''), String(p.organization || ''))
+      );
+      const found = snapshot.experience.find((e) =>
+        canonicalExperienceKeys(e.position, e.organization).some((k) => targetKeys.has(k))
+      );
+      if (found) matched = found as unknown as Record<string, unknown>;
+    } else if (prop.targetSection === 'skills') {
+      const k = canonicalSkillKey(String(p.name || prop.title || ''));
+      const found = snapshot.skills.find((s) => canonicalSkillKey(s.name) === k);
+      if (found) matched = found as unknown as Record<string, unknown>;
+    } else if (prop.targetSection === 'projects') {
+      const targetKeys = new Set(
+        canonicalProjectKeys(
+          String(p.title || prop.title || ''),
+          String(p.slug || ''),
+          String(p.githubUrl || ''),
+          String(p.liveDemoUrl || prop.sourceUrl || '')
+        )
+      );
+      const found = snapshot.projects.find((proj) =>
+        canonicalProjectKeys(proj.title, proj.slug, proj.githubUrl, proj.liveDemoUrl).some((k) =>
+          targetKeys.has(k)
+        )
+      );
+      if (found) matched = found as unknown as Record<string, unknown>;
+    } else if (prop.targetSection === 'research') {
+      const tKey = dedupeKey(String(p.title || prop.title || ''));
+      const doiKey = String(p.doi || '').trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '');
+      const found = snapshot.research.find((r) => {
+        const rDoi = String(r.doi || '').trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '');
+        return (doiKey && rDoi && doiKey === rDoi) || (tKey && dedupeKey(r.title) === tKey);
+      });
+      if (found) matched = found as unknown as Record<string, unknown>;
+    } else if (prop.targetSection === 'achievements') {
+      const tKey = dedupeKey(String(p.title || prop.title || ''));
+      const found = snapshot.achievements.find((a) => dedupeKey(a.title) === tKey);
+      if (found) matched = found as unknown as Record<string, unknown>;
+    }
+
+    if (!matched) return prop;
+
+    return {
+      ...prop,
+      action: 'update',
+      beforeData: matched,
+      summary: prop.summary.startsWith('[Update Existing]')
+        ? prop.summary
+        : `[Update Existing] ${prop.summary}`,
+    };
+  });
 }
