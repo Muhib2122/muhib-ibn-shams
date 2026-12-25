@@ -37,11 +37,11 @@ export default function AdminEducation() {
       degree: 'B.Sc. in Electrical and Electronic Engineering (EEE)',
       department: 'Faculty of Engineering',
       campusLogo: '',
-      startDate: '2021',
+      startDate: '2024',
       endDate: 'Present',
       current: true,
       description: '',
-      achievements: ['Dean’s List Honors'],
+      achievements: [],
       order: education.length + 1,
       published: true,
     });

@@ -119,9 +119,9 @@ export default function About() {
                     Academic Standing
                   </h3>
                   <p className="text-sm text-gray-400 leading-relaxed">
-                    Department of Electrical and Electronic Engineering (EEE),
-                    AIUB. CGPA: {profile?.cgpa} with {profile?.completedCredits}{' '}
-                    completed.
+                    Pursuing a B.Sc. in Electrical and Electronic Engineering (EEE)
+                    at AIUB (2024–Present), with SSC &amp; HSC Science completed at
+                    Police Lines School and College, Rangpur (GPA 4.78 / 5.00).
                   </p>
                 </div>
               </Tilt3DCard>
@@ -134,12 +134,12 @@ export default function About() {
                     <Award className="w-5 h-5" />
                   </div>
                   <h3 className="text-lg font-bold text-white">
-                    Research Vision
+                    Engineering &amp; Research Focus
                   </h3>
                   <p className="text-sm text-gray-400 leading-relaxed">
-                    Focusing on intelligent power grids, renewable energy
-                    integration, and robust IoT-enabled embedded hardware
-                    systems.
+                    Working on Arduino/ESP32 hardware, MATLAB/Simulink fault
+                    studies, full-stack web tools, and renewable energy policy
+                    research for Bangladesh.
                   </p>
                 </div>
               </Tilt3DCard>

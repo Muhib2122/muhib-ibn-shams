@@ -267,8 +267,8 @@ export async function generateLiveCvPdf(
   // Academic Quick-Facts bar
   const facts: Array<[string, string]> = [];
   if (profile?.university) facts.push(['INSTITUTION', safeText(profile.university)]);
-  if (profile?.cgpa) facts.push(['CGPA', safeText(profile.cgpa)]);
-  if (profile?.completedCredits) facts.push(['CREDITS', safeText(profile.completedCredits)]);
+  facts.push(['DEPARTMENT', 'EEE (Faculty of Engineering)']);
+  if (profile?.cgpa) facts.push(['TIMELINE', safeText(profile.cgpa)]);
   if (profile?.academicStatus) facts.push(['STATUS', safeText(profile.academicStatus)]);
 
   if (facts.length > 0) {

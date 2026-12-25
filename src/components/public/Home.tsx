@@ -199,10 +199,10 @@ export default function Home() {
               <Tilt3DCard maxTilt={6}>
                 <div className="portfolio-card h-full p-5 sm:p-6 rounded-2xl bg-gray-950/88 border border-gray-800/90">
                   <span className="block text-2xl sm:text-3xl font-bold text-blue-400 whitespace-nowrap">
-                    {profile?.cgpa || '3.28 / 4.00'}
+                    B.Sc. EEE
                   </span>
                   <span className="text-xs text-gray-400 mt-1 block">
-                    {profile?.cgpa?.includes('/') ? 'Cumulative GPA' : 'CGPA / 4.00'}
+                    {profile?.cgpa || 'Ongoing (2024–Present)'}
                   </span>
                 </div>
               </Tilt3DCard>
@@ -211,11 +211,11 @@ export default function Home() {
             <Stagger3DItem>
               <Tilt3DCard maxTilt={9} glowColor="rgba(34, 211, 238, 0.18)">
                 <div className="portfolio-card h-full p-6 rounded-2xl bg-gray-950/88 border border-gray-800/90">
-                  <span className="block text-3xl sm:text-4xl font-extrabold text-cyan-400">
-                    {profile?.completedCredits || '128+'}
+                  <span className="block text-2xl sm:text-3xl font-extrabold text-cyan-400">
+                    SSRN DOI
                   </span>
                   <span className="text-xs text-gray-400 font-mono mt-1 block">
-                    Completed Credits
+                    10.2139/ssrn.7740778
                   </span>
                 </div>
               </Tilt3DCard>

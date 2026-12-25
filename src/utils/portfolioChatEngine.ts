@@ -478,8 +478,8 @@ export function answerFromPortfolioRich(
         `${name} is ${article} ${title} at ${profile?.university || 'AIUB'} (${profile?.department || 'EEE'}).`,
         profile?.detailedBio || profile?.shortBio || '',
         `• Location: ${profile?.location || 'Dhaka, Bangladesh'}`,
-        profile?.cgpa ? `• CGPA: ${profile.cgpa}${profile?.completedCredits ? ` (${profile.completedCredits} completed)` : ''}` : '',
-        `• Contact: ${profile?.email || 'aiub.muhib@gmail.com'}`,
+        profile?.cgpa ? `• Timeline / Standing: ${profile.cgpa}` : '',
+        `• Contact: ${profile?.email || 'aiub58muhib@gmail.com'}`,
       ]
         .filter(Boolean)
         .join('\n')
@@ -496,9 +496,9 @@ export function answerFromPortfolioRich(
     );
     sections.push(
       [
-        `Academic Standing (${name}):`,
-        profile?.cgpa ? `• Current CGPA: ${profile.cgpa}` : '',
-        profile?.completedCredits ? `• Completed Credits: ${profile.completedCredits}` : '',
+        `Academic Background (${name}):`,
+        profile?.academicStatus ? `• Program Status: ${profile.academicStatus}` : '',
+        profile?.cgpa ? `• Timeline: ${profile.cgpa}` : '',
         ...eduLines,
       ]
         .filter(Boolean)
@@ -620,7 +620,7 @@ export function answerFromPortfolioRich(
     sections.push(
       [
         `Contact ${name}:`,
-        `• Email: ${profile?.email || 'aiub.muhib@gmail.com'}`,
+        `• Email: ${profile?.email || 'aiub58muhib@gmail.com'}`,
         profile?.phone ? `• Phone / WhatsApp: ${profile.phone}` : '',
         `• Location: ${profile?.location || 'Dhaka, Bangladesh'}`,
         profile?.googleSitesUrl ? `• Google Sites: ${profile.googleSitesUrl}` : '',
@@ -735,11 +735,11 @@ export function answerFromPortfolioRich(
   // 8. Smart live summary fallback
   return {
     text: [
-      `${name} — ${profile?.professionalTitle || 'EEE Student'} at ${profile?.university || 'AIUB'} (CGPA: ${profile?.cgpa || 'N/A'}).`,
+      `${name} — ${profile?.professionalTitle || 'EEE Student'} at ${profile?.university || 'AIUB'}.`,
       `• Projects (${pubProjects.length}): ${pubProjects.slice(0, 3).map((p) => p.title).join(', ') || 'See /projects'}`,
       `• Core Skills (${pubSkills.length}): ${pubSkills.slice(0, 5).map((s) => s.name).join(', ') || 'See /skills'}`,
-      `• Research (${pubResearch.length}) • Experience (${pubExp.length}) • Live CV: /cv`,
-      `Try asking: "Projects", "CGPA koto?", "Skills & Tools", "Research papers", "CV dao", or "Contact"!`,
+      `• Research (${pubResearch.length} SSRN paper) • Experience (${pubExp.length} roles) • Live CV: /cv`,
+      `Try asking: "Arduino projects", "SSRN paper", "Skills & Tools", "Experience", "Certificates", or "Contact"!`,
     ].join('\n'),
     suggestedRoute: '/cv',
     suggestedLabel: 'Open Live CV',

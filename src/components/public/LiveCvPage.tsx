@@ -214,16 +214,16 @@ export default function LiveCvPage() {
               <span className="text-xs font-bold text-slate-900">{profile?.university || 'AIUB'}</span>
             </div>
             <div>
-              <span className="block text-[10px] font-mono uppercase text-slate-500 font-bold">CGPA</span>
-              <span className="text-xs font-bold text-slate-900">{profile?.cgpa || 'N/A'}</span>
+              <span className="block text-[10px] font-mono uppercase text-slate-500 font-bold">Department</span>
+              <span className="text-xs font-bold text-slate-900">EEE (Faculty of Engineering)</span>
             </div>
             <div>
-              <span className="block text-[10px] font-mono uppercase text-slate-500 font-bold">Credits</span>
-              <span className="text-xs font-bold text-slate-900">{profile?.completedCredits || 'N/A'}</span>
+              <span className="block text-[10px] font-mono uppercase text-slate-500 font-bold">Timeline</span>
+              <span className="text-xs font-bold text-slate-900">{profile?.cgpa || '2024 – Present'}</span>
             </div>
             <div>
               <span className="block text-[10px] font-mono uppercase text-slate-500 font-bold">Status</span>
-              <span className="text-xs font-bold text-slate-900">{profile?.academicStatus || 'Student'}</span>
+              <span className="text-xs font-bold text-slate-900">{profile?.academicStatus || 'Undergraduate'}</span>
             </div>
           </div>
 

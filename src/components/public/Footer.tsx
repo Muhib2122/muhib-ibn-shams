@@ -87,7 +87,7 @@ export default function Footer() {
             <h3 className="text-white font-semibold text-sm mb-4 tracking-wider uppercase">
               Connect
             </h3>
-            <p className="text-sm mb-4">{profile?.email || 'aiub.muhib@gmail.com'}</p>
+            <p className="text-sm mb-4">{profile?.email || 'aiub58muhib@gmail.com'}</p>
             <div className="flex items-center flex-wrap gap-3">
               {visibleLinks.map((link) => (
                 <a

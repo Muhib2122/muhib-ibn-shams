@@ -151,7 +151,7 @@ export default function UserPanel() {
   };
 
   const handleCopyEmail = () => {
-    const email = profile?.email || 'aiub.muhib@gmail.com';
+    const email = profile?.email || 'aiub58muhib@gmail.com';
     navigator.clipboard?.writeText(email);
     setCopiedEmail(true);
     window.setTimeout(() => setCopiedEmail(false), 2600);
@@ -488,7 +488,7 @@ export default function UserPanel() {
             </h2>
           </div>
           <span className="text-xs font-mono text-gray-400 hidden sm:inline">
-            CGPA {profile?.cgpa || '3.78'} · {profile?.completedCredits || '128+'} Credits
+            AIUB · B.Sc. in EEE (2024–Present)
           </span>
         </div>
 

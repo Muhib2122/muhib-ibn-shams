@@ -38,7 +38,7 @@ export default function Contact() {
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = () => {
-    navigator.clipboard.writeText(profile?.email || 'aiub.muhib@gmail.com');
+    navigator.clipboard.writeText(profile?.email || 'aiub58muhib@gmail.com');
     setCopied(true);
     setTimeout(() => setCopied(false), 3000);
   };
@@ -65,7 +65,7 @@ export default function Contact() {
       });
     } catch {
       setSubmitting(false);
-      setError('Failed to send message. Please email directly at aiub.muhib@gmail.com or try again shortly.');
+      setError('Failed to send message. Please email directly at aiub58muhib@gmail.com or try again shortly.');
     }
   };
 
@@ -108,7 +108,7 @@ export default function Contact() {
                           href={`mailto:${profile?.email}`}
                           className="text-white hover:text-blue-400 font-medium truncate text-sm"
                         >
-                          {profile?.email || 'aiub.muhib@gmail.com'}
+                          {profile?.email || 'aiub58muhib@gmail.com'}
                         </a>
                         <button
                           type="button"

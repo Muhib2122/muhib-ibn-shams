@@ -234,15 +234,22 @@ function sanitizeAndDedupeProjects(list: ProjectData[]): ProjectData[] {
   return sortByOrder(out);
 }
 
+const REMOVED_FAKE_RESEARCH_KEYS = new Set([
+  'integration of smart microgrids and renewable energy sources in urban power distribution',
+]);
+
 function sanitizeAndDedupeResearch(list: ResearchData[]): ResearchData[] {
   const seenKeys = new Map<string, number>();
   const out: ResearchData[] = [];
   for (const raw of list) {
     const cleanTitle = decodeHtmlEntities(raw.title);
+    const titleKey = dedupeKey(cleanTitle);
+    if (REMOVED_FAKE_RESEARCH_KEYS.has(titleKey)) {
+      continue;
+    }
     const cleanAbstract = decodeHtmlEntities(raw.abstract);
     const cleanDoi = String(raw.doi || '').trim();
     const doiKey = normalizeDoiKey(cleanDoi);
-    const titleKey = dedupeKey(cleanTitle);
     const cleanCover = sanitizeImageUrl(raw.coverImage);
     const item: ResearchData = {
       ...raw,
@@ -256,17 +263,32 @@ function sanitizeAndDedupeResearch(list: ResearchData[]): ResearchData[] {
     const existingIdx = keys.map((k) => seenKeys.get(k)).find((i) => i !== undefined);
     if (existingIdx !== undefined) {
       const prev = out[existingIdx];
+      const prevAuthors = String(prev.authors || '').trim();
+      const nextAuthors = String(item.authors || '').trim();
+      const bestAuthors = nextAuthors.length > prevAuthors.length ? nextAuthors : prevAuthors;
+      const bestExternalUrl =
+        (prev.externalUrl && prev.externalUrl.includes('researchgate.net') ? prev.externalUrl : '') ||
+        (item.externalUrl && item.externalUrl.includes('researchgate.net') ? item.externalUrl : '') ||
+        prev.externalUrl ||
+        item.externalUrl;
       // Prefer richer fields while keeping a single unified entry
       out[existingIdx] = {
         ...prev,
         title: prev.title.length >= item.title.length ? prev.title : item.title,
         abstract: prev.abstract.length >= item.abstract.length ? prev.abstract : item.abstract,
+        authors: bestAuthors,
         doi: prev.doi || item.doi,
         pdfUrl: prev.pdfUrl || item.pdfUrl,
-        externalUrl: prev.externalUrl || item.externalUrl,
+        externalUrl: bestExternalUrl,
         coverImage: prev.coverImage || item.coverImage,
-        journalOrConference: prev.journalOrConference || item.journalOrConference,
-        publicationDate: prev.publicationDate || item.publicationDate,
+        journalOrConference:
+          prev.journalOrConference && prev.journalOrConference !== 'CrossRef / Scholarly Publication'
+            ? prev.journalOrConference
+            : item.journalOrConference || prev.journalOrConference,
+        publicationDate:
+          prev.publicationDate && prev.publicationDate.length > 4
+            ? prev.publicationDate
+            : item.publicationDate || prev.publicationDate,
         published: Boolean(prev.published || item.published),
       };
       keys.forEach((k) => seenKeys.set(k, existingIdx));
