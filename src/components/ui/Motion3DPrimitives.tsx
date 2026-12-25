@@ -166,30 +166,7 @@ interface Stagger3DGridProps {
 }
 
 export function Stagger3DGrid({ children, className = '' }: Stagger3DGridProps) {
-  const prefersReduced = useReducedMotion();
-
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>;
-  }
-
-  return (
-    <motion.div
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 'some' }}
-      variants={{
-        hidden: {},
-        visible: {
-          transition: {
-            staggerChildren: 0.06,
-          },
-        },
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 interface Stagger3DItemProps {
@@ -206,18 +183,13 @@ export function Stagger3DItem({ children, className = '' }: Stagger3DItemProps) 
 
   return (
     <motion.div
-      variants={{
-        hidden: { opacity: 0, y: 18, scale: 0.98 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          transition: {
-            type: 'spring',
-            stiffness: 200,
-            damping: 26,
-          },
-        },
+      initial={{ opacity: 0, y: 16, scale: 0.985 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{
+        type: 'spring',
+        stiffness: 200,
+        damping: 26,
       }}
       className={className}
     >

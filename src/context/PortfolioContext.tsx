@@ -267,6 +267,7 @@ function sanitizeAndDedupeResearch(list: ResearchData[]): ResearchData[] {
         coverImage: prev.coverImage || item.coverImage,
         journalOrConference: prev.journalOrConference || item.journalOrConference,
         publicationDate: prev.publicationDate || item.publicationDate,
+        published: Boolean(prev.published || item.published),
       };
       keys.forEach((k) => seenKeys.set(k, existingIdx));
     } else {

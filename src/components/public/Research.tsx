@@ -18,6 +18,7 @@ import {
 } from './SectionStudioRenderer';
 import {
   decodeHtmlEntities,
+  dedupeKey,
   isPlaceholderOrAiImage,
   normalizeRealMediaUrl,
 } from '../../utils/mediaUrl';
@@ -44,7 +45,7 @@ export default function Research() {
             ? normalizeRealMediaUrl(res.coverImage)
             : '';
           return (
-            <Stagger3DItem key={res.id || cleanTitle}>
+            <Stagger3DItem key={dedupeKey(cleanTitle) || res.id || cleanTitle}>
               <Tilt3DCard maxTilt={4}>
                 <div className="portfolio-card p-8 sm:p-10 rounded-3xl bg-gray-950/88 border border-gray-800 hover:border-blue-500/50 transition-all space-y-6 shadow-xl">
                   {safeCover && (
