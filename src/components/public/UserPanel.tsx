@@ -316,11 +316,11 @@ export default function UserPanel() {
 
                 {resume?.published !== false && (
                   <Link
-                    to="/cv"
+                    to="/resume"
                     className="inline-flex items-center space-x-2 px-5 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-200 font-medium transition-colors"
                   >
-                    <Download className="w-4 h-4 text-blue-400" />
-                    <span>Live CV / PDF</span>
+                    <Download className="w-4 h-4 text-[var(--accent-primary)]" />
+                    <span>Resume (PDF)</span>
                   </Link>
                 )}
 

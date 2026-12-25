@@ -73,12 +73,13 @@ export default function Footer() {
               Navigation
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li><Link to="/about" className="hover:text-blue-400 transition-colors">About Me</Link></li>
-              <li><Link to="/education" className="hover:text-blue-400 transition-colors">Education</Link></li>
-              <li><Link to="/skills" className="hover:text-blue-400 transition-colors">Technical Skills</Link></li>
-              <li><Link to="/projects" className="hover:text-blue-400 transition-colors">Engineering Projects</Link></li>
-              <li><Link to="/research" className="hover:text-blue-400 transition-colors">Research Publications</Link></li>
-              <li><Link to="/cv" className="hover:text-blue-400 transition-colors">Curriculum Vitae (PDF)</Link></li>
+              <li><Link to="/about" className="hover:text-[var(--accent-primary)] transition-colors">About Me</Link></li>
+              <li><Link to="/highlights" className="hover:text-[var(--accent-primary)] transition-colors">Highlights</Link></li>
+              <li><Link to="/education" className="hover:text-[var(--accent-primary)] transition-colors">Education</Link></li>
+              <li><Link to="/skills" className="hover:text-[var(--accent-primary)] transition-colors">Technical Skills</Link></li>
+              <li><Link to="/projects" className="hover:text-[var(--accent-primary)] transition-colors">Engineering Projects</Link></li>
+              <li><Link to="/research" className="hover:text-[var(--accent-primary)] transition-colors">Research Publications</Link></li>
+              <li><Link to="/resume" className="hover:text-[var(--accent-primary)] transition-colors">Resume (PDF)</Link></li>
             </ul>
           </div>
 

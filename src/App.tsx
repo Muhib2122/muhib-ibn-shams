@@ -126,7 +126,8 @@ export default function App() {
               <Route path="sections" element={<AdminSectionStudio />} />
               <Route index element={<Navigate to="/admin/dashboard" replace />} />
             </Route>
-            <Route path="/cv" element={<ExternalRedirect to={`${PUBLIC_PANEL_URL}/cv`} label="Live CV" />} />
+            <Route path="/resume" element={<ExternalRedirect to={`${PUBLIC_PANEL_URL}/resume`} label="Live Resume" />} />
+            <Route path="/cv" element={<ExternalRedirect to={`${PUBLIC_PANEL_URL}/resume`} label="Live Resume" />} />
             <Route path="/user-panel" element={<ExternalRedirect to={`${PUBLIC_PANEL_URL}/user-panel`} label="User Panel" />} />
             <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
@@ -146,6 +147,7 @@ export default function App() {
               <Route path="experience" element={<Experience />} />
               <Route path="achievements" element={<Achievements />} />
               <Route path="contact" element={<Contact />} />
+              <Route path="resume" element={<LiveCvPage />} />
               <Route path="cv" element={<LiveCvPage />} />
               <Route path="user-panel" element={<UserPanel />} />
             </Route>

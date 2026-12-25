@@ -24,7 +24,7 @@ const QUICK_PROMPTS = [
   'Projects',
   'Skills & Tools',
   'Research & CGPA',
-  'Live CV / PDF',
+  'Resume (PDF)',
   'Contact',
 ];
 
@@ -47,8 +47,8 @@ export default function GeminiChatbot() {
     {
       role: 'model',
       text: `Hello! I am ${stats.profileName}'s live-synced EEE Assistant (${stats.publishedProjects} projects, ${stats.publishedSkills} skills, ${stats.publishedResearch} papers).\nAsk in English or Banglish — instant answers with zero API wait!`,
-      suggestedRoute: '/cv',
-      suggestedLabel: 'Open Live CV',
+      suggestedRoute: '/resume',
+      suggestedLabel: 'Open Resume (PDF)',
     },
   ]);
   const [input, setInput] = useState('');
@@ -79,9 +79,9 @@ export default function GeminiChatbot() {
       setMessages([
         {
           role: 'model',
-          text: `Hello! I am ${stats.profileName}'s portfolio assistant (${stats.publishedProjects} projects, ${stats.publishedSkills} skills, ${stats.publishedResearch} papers).\nAsk in English or Banglish about projects, skills, education, research, or CV!`,
-          suggestedRoute: '/cv',
-          suggestedLabel: 'Open Live CV',
+          text: `Hello! I am ${stats.profileName}'s portfolio assistant (${stats.publishedProjects} projects, ${stats.publishedSkills} skills, ${stats.publishedResearch} papers).\nAsk in English or Banglish about projects, skills, education, research, or Resume!`,
+          suggestedRoute: '/resume',
+          suggestedLabel: 'Open Resume (PDF)',
         },
       ]);
     }

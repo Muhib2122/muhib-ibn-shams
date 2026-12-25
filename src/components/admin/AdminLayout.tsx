@@ -87,7 +87,7 @@ export default function AdminLayout() {
     { label: 'Achievements', path: '/admin/achievements', icon: Trophy },
     { label: 'Highlights & Posts', path: '/admin/highlights', icon: Flame },
     { label: 'Services Offered', path: '/admin/services', icon: Wrench },
-    { label: 'Resume & Live CV', path: '/admin/resume', icon: FileText },
+    { label: 'Resume (Auto PDF)', path: '/admin/resume', icon: FileText },
     { label: 'LinkedIn & RG Sync', path: '/admin/sync', icon: RefreshCw, badge: pendingSyncCount },
     { label: 'Contact Messages', path: '/admin/messages', icon: Mail, badge: unreadCount },
     { label: 'Social Links', path: '/admin/social-links', icon: Share2 },

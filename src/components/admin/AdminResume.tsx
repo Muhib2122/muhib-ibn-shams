@@ -92,7 +92,7 @@ export default function AdminResume() {
       setLastUpdated(stampLabel);
       setFeedback({
         type: 'success',
-        message: `CV PDF settings saved & synced (${cvDigest}) across /cv, Navbar, Hero, User Panel & AI Chatbot!`,
+        message: `Resume PDF settings saved & synced (${cvDigest}) across /resume, Navbar, Hero, User Panel & AI Chatbot!`,
       });
     } catch {
       setFeedback({ type: 'error', message: 'Failed to update resume settings.' });
@@ -119,13 +119,13 @@ export default function AdminResume() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <span className="text-blue-400 font-mono text-xs uppercase tracking-wider">
-            Auto-Interactive CV PDF Engine
+            Auto-Interactive Resume PDF Engine
           </span>
           <h1 className="text-3xl font-extrabold text-white mt-1">
-            Resume / Live CV PDF Studio
+            Resume Studio (Auto-Synced PDF)
           </h1>
           <p className="text-sm text-gray-400 mt-1">
-            Every edit, upload, or new entry across Profile, Projects, Skills, Research, Experience, Education, Certificates, or Achievements automatically updates your downloadable CV PDF.
+            Based on your staged DOCX template (<code className="text-gray-300">/resume/Muhib_Ibn_Shams_Resume_main.docx</code>). Every edit, upload, or LinkedIn/RG sync automatically updates the live Resume — and visitors always download it as a crisp ATS PDF.
           </p>
         </div>
 
@@ -137,15 +137,15 @@ export default function AdminResume() {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-600/20 transition-all keep-white"
           >
             {downloading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            <span>{downloading ? 'Building...' : 'Download Live PDF'}</span>
+            <span>{downloading ? 'Building...' : 'Download Resume (PDF)'}</span>
           </button>
           <Link
-            to="/cv"
+            to="/resume"
             target="_blank"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-gray-200 border border-gray-800 text-sm font-medium transition-colors"
           >
             <ExternalLink className="w-4 h-4 text-blue-400" />
-            <span>Preview /cv</span>
+            <span>Preview /resume</span>
           </Link>
         </div>
       </div>
@@ -167,8 +167,8 @@ export default function AdminResume() {
           <div className="space-y-0.5">
             <p className="text-sm font-bold text-white">
               {isOutOfSyncWithSnapshot
-                ? 'Portfolio changed since last saved CV snapshot — Live PDF already reflects updates!'
-                : `Live CV PDF is 100% synchronized (${cvDigest})`}
+                ? 'Portfolio changed since last saved Resume snapshot — Live PDF already reflects updates!'
+                : `Live Resume PDF is 100% synchronized (${cvDigest})`}
             </p>
             <p className="text-xs font-mono text-gray-300">
               Live Data: {counts.education} edu • {counts.experience} exp • {counts.skills} skills • {counts.projects} projects • {counts.research} papers • {counts.certificates} certs • {counts.achievements} awards
@@ -183,11 +183,11 @@ export default function AdminResume() {
       <StatusBanner feedback={feedback} onClose={() => setFeedback(null)} />
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* CV Mode Selection */}
+        {/* Resume Mode Selection */}
         <section className="p-6 sm:p-8 rounded-3xl bg-gray-900 border border-gray-800 space-y-5 shadow-xl">
           <div className="flex items-center gap-2.5">
             <Sparkles className="w-5 h-5 text-blue-400" />
-            <h2 className="text-xl font-bold text-white">CV Delivery Mode</h2>
+            <h2 className="text-xl font-bold text-white">Resume Delivery Mode</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -195,17 +195,17 @@ export default function AdminResume() {
               {
                 id: 'auto' as const,
                 title: 'Auto-Synced PDF (Recommended)',
-                desc: 'Always generate & download a fresh ATS-friendly CV PDF directly from live Admin CMS data.',
+                desc: 'Always generate & download Muhib_Ibn_Shams_Resume.pdf directly from live portfolio + synced updates.',
               },
               {
                 id: 'hybrid' as const,
                 title: 'Hybrid (Auto + Uploaded PDF)',
-                desc: 'Show Live Auto-Synced CV at /cv while keeping an optional uploaded static PDF link.',
+                desc: 'Show Live Auto-Synced Resume at /resume while keeping an optional uploaded static PDF link.',
               },
               {
                 id: 'custom' as const,
                 title: 'Custom Uploaded PDF Only',
-                desc: 'Serve only your manually uploaded PDF file URL for public CV downloads.',
+                desc: 'Serve only your manually uploaded PDF file URL for public Resume downloads.',
               },
             ].map((opt) => (
               <button
@@ -225,11 +225,11 @@ export default function AdminResume() {
           </div>
         </section>
 
-        {/* Auto-CV Builder Controls */}
+        {/* Auto-Resume Builder Controls */}
         <section className="p-6 sm:p-8 rounded-3xl bg-gray-900 border border-gray-800 space-y-6 shadow-xl">
           <div className="flex items-center gap-2.5">
             <Sliders className="w-5 h-5 text-cyan-400" />
-            <h2 className="text-xl font-bold text-white">Auto-Generated CV Sections & Style</h2>
+            <h2 className="text-xl font-bold text-white">Auto-Generated Resume Sections &amp; Style</h2>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -263,7 +263,7 @@ export default function AdminResume() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2 md:col-span-2">
-              <label className="text-sm font-medium text-gray-300">CV Header Tagline</label>
+              <label className="text-sm font-medium text-gray-300">Resume Header Tagline</label>
               <input
                 type="text"
                 value={autoConfig.tagline || ''}
@@ -309,12 +309,12 @@ export default function AdminResume() {
         {/* Optional Static PDF Upload */}
         <section className="p-6 sm:p-8 rounded-3xl bg-gray-900 border border-gray-800 space-y-6 shadow-xl">
           <MediaUploadField
-            label="Optional Uploaded Static Resume PDF (<= 650KB or External URL)"
+            label="Optional Static Resume URL / Reference DOCX or PDF"
             mode="file"
             value={resumeUrl}
             onChange={setResumeUrl}
-            placeholder="https://drive.google.com/..."
-            helperText="Used in Hybrid or Custom modes. In Auto-Synced mode, visitors always receive the live freshly generated PDF."
+            placeholder="/resume/Muhib_Ibn_Shams_Resume_main.docx"
+            helperText="Viewers always download Muhib_Ibn_Shams_Resume.pdf in Auto-Synced mode whenever any portfolio update arrives."
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
@@ -336,7 +336,7 @@ export default function AdminResume() {
                 onChange={(e) => setPublished(e.target.checked)}
                 className="w-5 h-5 rounded bg-gray-950 border-gray-800 text-blue-600 focus:ring-blue-500"
               />
-              <span className="text-sm font-medium text-white">Show CV / Resume Publicly</span>
+              <span className="text-sm font-medium text-white">Show Live Resume Publicly</span>
             </label>
           </div>
 
@@ -346,7 +346,7 @@ export default function AdminResume() {
             className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-lg shadow-blue-600/25 transition-all keep-white disabled:opacity-60"
           >
             <FileText className="w-5 h-5" />
-            <span>{saving ? 'Saving & Syncing...' : 'Save & Publish CV Configuration'}</span>
+            <span>{saving ? 'Saving & Syncing...' : 'Save & Publish Resume Configuration'}</span>
           </button>
         </section>
       </form>

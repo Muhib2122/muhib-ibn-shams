@@ -730,25 +730,49 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         !cleanShort ||
         cleanShort.endsWith('through vo') ||
         (cleanShort.length >= 210 && cleanShort.length <= 222 && !/[.!?]$/.test(cleanShort));
-      const cleanLocation = String(mergedProfile.location || '')
-        .replace(/Dhaka,\s*Dhaka,\s*Bangladesh/i, 'Dhaka, Bangladesh')
-        .trim();
+      const cleanLocation = String(mergedProfile.location || '').trim();
+      const useResumeLocation =
+        !cleanLocation ||
+        /Dhaka,\s*Dhaka,\s*Bangladesh/i.test(cleanLocation) ||
+        cleanLocation === 'Dhaka, Bangladesh';
+      const rawDetailed = decodeHtmlEntities(mergedProfile.detailedBio || '').trim();
+      const useResumeSummary =
+        !rawDetailed ||
+        rawDetailed.startsWith('Electrical & Electronic Engineering student with hands-on experience in Arduino-based embedded systems');
+      const useResumeCgpa =
+        !mergedProfile.cgpa ||
+        mergedProfile.cgpa.startsWith('Ongoing (');
       next.profile = {
         ...mergedProfile,
         professionalTitle: decodeHtmlEntities(mergedProfile.professionalTitle || '').replace(/\s+\|\s+/g, ' | '),
         shortBio: isTruncatedShort ? initialProfile.shortBio : cleanShort,
-        detailedBio: decodeHtmlEntities(mergedProfile.detailedBio || '') || initialProfile.detailedBio,
-        location: cleanLocation || initialProfile.location,
+        detailedBio: useResumeSummary ? initialProfile.detailedBio : rawDetailed,
+        location: useResumeLocation ? initialProfile.location : cleanLocation,
+        cgpa: useResumeCgpa ? initialProfile.cgpa : mergedProfile.cgpa,
         email: mergedProfile.email || initialProfile.email,
       };
       setProfile(next.profile);
     }
     if (raw.hero && typeof raw.hero === 'object') {
-      next.hero = { ...(initialHero as HeroData), ...(raw.hero as Partial<HeroData>) };
+      const mergedHero = { ...(initialHero as HeroData), ...(raw.hero as Partial<HeroData>) };
+      if (!mergedHero.secondaryCtaText || /\bCV\b/i.test(mergedHero.secondaryCtaText)) {
+        mergedHero.secondaryCtaText = 'Resume (PDF)';
+      }
+      if (!mergedHero.secondaryCtaLink || mergedHero.secondaryCtaLink === '/cv' || mergedHero.secondaryCtaLink === '#contact') {
+        mergedHero.secondaryCtaLink = '/resume';
+      }
+      next.hero = mergedHero;
       setHero(next.hero);
     }
     if (raw.resume && typeof raw.resume === 'object') {
-      next.resume = { ...(initialResume as ResumeData), ...(raw.resume as Partial<ResumeData>) };
+      const mergedResume: ResumeData = {
+        ...(initialResume as ResumeData),
+        ...(raw.resume as Partial<ResumeData>),
+      };
+      if (!mergedResume.resumeUrl || mergedResume.resumeUrl.includes('w3.org/WAI/ER/tests')) {
+        mergedResume.resumeUrl = initialResume.resumeUrl;
+      }
+      next.resume = mergedResume;
       setResume(next.resume);
     }
     if (raw.siteSettings && typeof raw.siteSettings === 'object') {
@@ -803,7 +827,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     }
     if (Array.isArray(raw.socialLinks)) {
       next.socialLinks = upsertSimple(
-        raw.socialLinks as SocialLinkData[],
+        [...(raw.socialLinks as SocialLinkData[]), ...initialSocialLinks],
         (s) => dedupeKey(s.platform)
       );
       setSocialLinks(next.socialLinks);

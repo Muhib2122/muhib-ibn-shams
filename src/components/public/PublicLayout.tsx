@@ -45,7 +45,7 @@ export default function PublicLayout() {
   );
   const [inspectMode, setInspectMode] = useState(false);
 
-  const isCvRoute = location.pathname === '/cv';
+  const isCvRoute = location.pathname === '/cv' || location.pathname === '/resume';
   const show3d =
     !isCvRoute && hero?.enable3d !== false && siteSettings?.enable3dBackground !== false;
 

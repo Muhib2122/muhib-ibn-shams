@@ -28,13 +28,13 @@ export const initialProfile: ProfileData = {
   shortBio:
     'Electrical & Electronic Engineering student at AIUB focused on Arduino/ESP32 hardware prototyping, MATLAB/Simulink power system analysis, and clean full-stack web apps.',
   detailedBio:
-    'I am Muhib Ibn Shams, an undergraduate Electrical and Electronic Engineering (EEE) student at American International University-Bangladesh (AIUB) in Dhaka.\n\nMy core engineering work spans Arduino and ESP32 embedded systems, sensor interfacing, digital/analog I/O control, NI Multisim circuit verification, AutoCAD/TinkerCad schematics, VLSI CMOS fundamentals, and MATLAB/Simulink multi-bus power system fault analysis. Alongside technical builds and open-source web apps, I bring hands-on international customer support experience and university convocation seating operations leadership.',
+    'Electrical & Electronic Engineering student with hands-on experience in renewable energy research, embedded systems, and Arduino-based IoT development, complemented by professional customer support experience in a fast-paced digital environment. Skilled in technical troubleshooting, KYC and account operations, and clear cross-functional communication. Strong research and documentation background, with a published preprint on renewable energy solutions. Proven analytical thinker and continuous learner committed to delivering reliable, user-focused technical and support solutions.',
   profileImage: '/images/muhib-profile.jpg',
-  location: 'Bashundhara R/A, Dhaka, Bangladesh',
+  location: 'Block-C, Road no. 8, Bashundhara, Dhaka, Bangladesh',
   university: 'American International University-Bangladesh (AIUB)',
   department: 'Electrical & Electronic Engineering (EEE)',
   academicStatus: 'Undergraduate Student (B.Sc. in EEE)',
-  cgpa: 'Ongoing (Jun 2024 – Jun 2028)',
+  cgpa: 'CGPA: 3.30 / 4.00 (2024–2028)',
   completedCredits: 'AIUB EEE · Undergraduate',
   email: 'aiub58muhib@gmail.com',
   phone: '+880 1764262579',
@@ -50,8 +50,8 @@ export const initialHero: HeroData = {
   profileImage: '/images/muhib-profile.jpg',
   primaryCtaText: 'Explore Projects',
   primaryCtaLink: '#projects',
-  secondaryCtaText: 'Open Live CV',
-  secondaryCtaLink: '#contact',
+  secondaryCtaText: 'Resume (PDF)',
+  secondaryCtaLink: '/resume',
   enable3d: true
 };
 
@@ -595,7 +595,7 @@ export const initialAchievements: AchievementData[] = [
 ];
 
 export const initialResume: ResumeData = {
-  resumeUrl: '',
+  resumeUrl: '/resume/Muhib_Ibn_Shams_Resume_main.docx',
   lastUpdated: 'December 2026',
   published: true,
   mode: 'auto',
@@ -611,7 +611,7 @@ export const initialResume: ResumeData = {
     includeAchievements: true,
     includeServices: false,
     maxProjects: 12,
-    accentHex: '#d17b56',
+    accentHex: '#b8633f',
     tagline: 'B.Sc. EEE (AIUB) • Embedded Hardware • Power Systems • Full-Stack Web',
   },
 };
@@ -676,10 +676,17 @@ export const initialSocialLinks: SocialLinkData[] = [
     published: true
   },
   {
+    platform: 'X (Twitter)',
+    url: 'https://x.com/muhibibnshams',
+    icon: 'Globe',
+    order: 5,
+    published: true
+  },
+  {
     platform: 'Email',
     url: 'mailto:aiub58muhib@gmail.com',
     icon: 'Mail',
-    order: 5,
+    order: 6,
     published: true
   }
 ];

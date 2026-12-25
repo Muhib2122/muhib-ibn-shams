@@ -17,9 +17,9 @@ export const DEFAULT_CV_AUTO_CONFIG: CvAutoConfig = {
   includeCertificates: true,
   includeAchievements: true,
   includeServices: false,
-  maxProjects: 6,
-  accentHex: '#2563eb',
-  tagline: 'Renewable Energy Systems • Smart Microgrids • Embedded IoT',
+  maxProjects: 8,
+  accentHex: '#b8633f',
+  tagline: 'B.Sc. EEE (AIUB) • Embedded Systems • Power Systems • Full-Stack Web',
 };
 
 export function resolveCvConfig(snapshot: PortfolioSnapshot): CvAutoConfig {
@@ -40,14 +40,14 @@ export function resolveCvConfig(snapshot: PortfolioSnapshot): CvAutoConfig {
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
-  if (clean.length !== 6) return [37, 99, 235];
+  if (clean.length !== 6) return [184, 99, 63];
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
   return [
-    Number.isFinite(r) ? r : 37,
+    Number.isFinite(r) ? r : 184,
     Number.isFinite(g) ? g : 99,
-    Number.isFinite(b) ? b : 235,
+    Number.isFinite(b) ? b : 63,
   ];
 }
 
@@ -68,7 +68,7 @@ function safeFilename(name: string): string {
   const base = safeText(name || 'Muhib_Ibn_Shams')
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
-  return `${base || 'Muhib_Ibn_Shams'}_CV.pdf`;
+  return `${base || 'Muhib_Ibn_Shams'}_Resume.pdf`;
 }
 
 async function loadImageAsDataUrl(url: string): Promise<string | null> {
@@ -178,7 +178,7 @@ export async function generateLiveCvPdf(
 
   // Header Banner
   const headerH = 38;
-  doc.setFillColor(15, 23, 42);
+  doc.setFillColor(36, 30, 27);
   doc.rect(0, 0, pageWidth, headerH, 'F');
   doc.setFillColor(accentR, accentG, accentB);
   doc.rect(0, headerH - 1.5, pageWidth, 1.5, 'F');
@@ -205,18 +205,18 @@ export async function generateLiveCvPdf(
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(250, 242, 232);
   doc.text(fullName.toUpperCase(), marginX, 13);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(147, 197, 253);
+  doc.setFontSize(9.5);
+  doc.setTextColor(232, 184, 154);
   doc.text(safeText(titleText).slice(0, 95), marginX, 19);
 
   if (config.tagline?.trim()) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.2);
-    doc.setTextColor(203, 213, 225);
+    doc.setTextColor(213, 201, 188);
     doc.text(safeText(config.tagline).slice(0, 100), marginX, 24);
   }
 
@@ -302,6 +302,51 @@ export async function generateLiveCvPdf(
     y += 1.5;
   }
 
+  // Professional Experience
+  const pubExp = snapshot.experience.filter((e) => e.published !== false);
+  if (config.includeExperience && pubExp.length > 0) {
+    drawSectionTitle('Professional Experience');
+    for (const exp of pubExp) {
+      ensureSpace(15);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(safeText(exp.position), marginX, y);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.2);
+      doc.setTextColor(100, 116, 139);
+      const dateStr = `${safeText(exp.startDate)} - ${exp.current ? 'Present' : safeText(exp.endDate)}`;
+      doc.text(dateStr, pageWidth - marginX, y, { align: 'right' });
+      y += 4;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.6);
+      doc.setTextColor(accentR, accentG, accentB);
+      doc.text(
+        safeText(`${exp.organization}${exp.employmentType ? `  (${exp.employmentType})` : ''}`),
+        marginX,
+        y
+      );
+      y += 3.8;
+
+      if (exp.description) {
+        writeWrapped(exp.description, marginX, contentWidth, 3.8, {
+          fontSize: 8.3,
+          color: [71, 85, 105],
+        });
+      }
+      if (exp.skillsGained?.length) {
+        writeWrapped(`Key Competencies: ${exp.skillsGained.join(', ')}`, marginX, contentWidth, 3.6, {
+          fontSize: 7.9,
+          style: 'italic',
+          color: [71, 85, 105],
+        });
+      }
+      y += 2;
+    }
+  }
+
   // Education
   const pubEdu = snapshot.education.filter((e) => e.published !== false);
   if (config.includeEducation && pubEdu.length > 0) {
@@ -348,94 +393,12 @@ export async function generateLiveCvPdf(
     }
   }
 
-  // Experience
-  const pubExp = snapshot.experience.filter((e) => e.published !== false);
-  if (config.includeExperience && pubExp.length > 0) {
-    drawSectionTitle('Experience & Research Roles');
-    for (const exp of pubExp) {
-      ensureSpace(15);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text(safeText(exp.position), marginX, y);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.2);
-      doc.setTextColor(100, 116, 139);
-      const dateStr = `${safeText(exp.startDate)} - ${exp.current ? 'Present' : safeText(exp.endDate)}`;
-      doc.text(dateStr, pageWidth - marginX, y, { align: 'right' });
-      y += 4;
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.6);
-      doc.setTextColor(accentR, accentG, accentB);
-      doc.text(
-        safeText(`${exp.organization}${exp.employmentType ? `  (${exp.employmentType})` : ''}`),
-        marginX,
-        y
-      );
-      y += 3.8;
-
-      if (exp.description) {
-        writeWrapped(exp.description, marginX, contentWidth, 3.8, {
-          fontSize: 8.3,
-          color: [71, 85, 105],
-        });
-      }
-      if (exp.skillsGained?.length) {
-        writeWrapped(`Key Competencies: ${exp.skillsGained.join(', ')}`, marginX, contentWidth, 3.6, {
-          fontSize: 7.9,
-          style: 'italic',
-          color: [71, 85, 105],
-        });
-      }
-      y += 2;
-    }
-  }
-
-  // Technical Skills (grouped by category)
-  const pubSkills = snapshot.skills.filter((s) => s.published !== false);
-  if (config.includeSkills && pubSkills.length > 0) {
-    drawSectionTitle('Technical Skills & Engineering Tools');
-    const grouped = new Map<string, string[]>();
-    for (const sk of pubSkills) {
-      const cat = safeText(sk.category || 'Other');
-      const list = grouped.get(cat) || [];
-      list.push(`${safeText(sk.name)}${sk.proficiencyLabel ? ` (${safeText(sk.proficiencyLabel)})` : ''}`);
-      grouped.set(cat, list);
-    }
-    for (const [cat, items] of grouped.entries()) {
-      ensureSpace(6);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.4);
-      doc.setTextColor(15, 23, 42);
-      const label = `${cat}: `;
-      const lw = doc.getTextWidth(label);
-      doc.text(label, marginX, y);
-      const lines = doc.splitTextToSize(items.join(', '), contentWidth - lw) as string[];
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.3);
-      doc.setTextColor(51, 65, 85);
-      if (lines.length > 0) {
-        doc.text(lines[0], marginX + lw, y);
-        y += 3.8;
-        for (let i = 1; i < lines.length; i++) {
-          ensureSpace(4.2);
-          doc.text(lines[i], marginX + 2, y);
-          y += 3.8;
-        }
-      }
-      y += 0.8;
-    }
-    y += 1.5;
-  }
-
-  // Engineering Projects
+  // Technical Projects
   const pubProjects = snapshot.projects
     .filter((p) => p.published !== false)
     .slice(0, config.maxProjects);
   if (config.includeProjects && pubProjects.length > 0) {
-    drawSectionTitle('Selected Engineering Projects');
+    drawSectionTitle('Technical Projects');
     for (const proj of pubProjects) {
       ensureSpace(16);
       doc.setFont('helvetica', 'bold');
@@ -501,10 +464,10 @@ export async function generateLiveCvPdf(
     }
   }
 
-  // Research & Publications
+  // Publications
   const pubResearch = snapshot.research.filter((r) => r.published !== false);
   if (config.includeResearch && pubResearch.length > 0) {
-    drawSectionTitle('Research & Publications');
+    drawSectionTitle('Publications & Research');
     for (const res of pubResearch) {
       ensureSpace(15);
       writeWrapped(res.title, marginX, contentWidth, 3.9, {
@@ -550,6 +513,54 @@ export async function generateLiveCvPdf(
       }
       y += 1.8;
     }
+  }
+
+  // Technical Skills & Languages
+  const pubSkills = snapshot.skills.filter((s) => s.published !== false);
+  if (config.includeSkills && pubSkills.length > 0) {
+    drawSectionTitle('Technical Skills & Languages');
+    const grouped = new Map<string, string[]>();
+    for (const sk of pubSkills) {
+      const cat = safeText(sk.category || 'Other');
+      const list = grouped.get(cat) || [];
+      list.push(`${safeText(sk.name)}${sk.proficiencyLabel ? ` (${safeText(sk.proficiencyLabel)})` : ''}`);
+      grouped.set(cat, list);
+    }
+    for (const [cat, items] of grouped.entries()) {
+      ensureSpace(6);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.4);
+      doc.setTextColor(15, 23, 42);
+      const label = `${cat}: `;
+      const lw = doc.getTextWidth(label);
+      doc.text(label, marginX, y);
+      const lines = doc.splitTextToSize(items.join(', '), contentWidth - lw) as string[];
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.3);
+      doc.setTextColor(51, 65, 85);
+      if (lines.length > 0) {
+        doc.text(lines[0], marginX + lw, y);
+        y += 3.8;
+        for (let i = 1; i < lines.length; i++) {
+          ensureSpace(4.2);
+          doc.text(lines[i], marginX + 2, y);
+          y += 3.8;
+        }
+      }
+      y += 0.8;
+    }
+    ensureSpace(5);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.4);
+    doc.setTextColor(15, 23, 42);
+    const langLabel = 'Languages: ';
+    const langLw = doc.getTextWidth(langLabel);
+    doc.text(langLabel, marginX, y);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.3);
+    doc.setTextColor(51, 65, 85);
+    doc.text('Bengali (Native), English (Fluent - Written & Spoken), Arabic (Reading)', marginX + langLw, y);
+    y += 5;
   }
 
   // Certificates & Training
@@ -637,7 +648,7 @@ export async function generateLiveCvPdf(
     doc.setFontSize(7.2);
     doc.setTextColor(148, 163, 184);
     doc.text(
-      `${fullName}  |  Live Auto-Synced CV (${stamp})`,
+      `${fullName}  |  Live Auto-Synced Resume (${stamp})`,
       marginX,
       pageHeight - 7
     );

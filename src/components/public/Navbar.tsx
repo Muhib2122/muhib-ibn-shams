@@ -103,11 +103,11 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Right Actions: CV & Interactive 3D Studio (No Admin Links) */}
+          {/* Right Actions: Resume (PDF) & Interactive 3D Studio (No Admin Links) */}
           <div className="hidden sm:flex items-center space-x-2 shrink-0">
             {resume?.published !== false && (
               <Link
-                to="/cv"
+                to="/resume"
                 className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all whitespace-nowrap shrink-0 ${
                   isDay
                     ? 'bg-[#fffbf6] text-[#3f3730] hover:bg-[#f4ebe1] border-[#dfd0c0]'
@@ -115,7 +115,7 @@ export default function Navbar() {
                 }`}
               >
                 <Download className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
-                <span>CV</span>
+                <span>Resume</span>
               </Link>
             )}
 
@@ -199,7 +199,7 @@ export default function Navbar() {
 
           {resume?.published !== false && (
             <Link
-              to="/cv"
+              to="/resume"
               onClick={() => setIsOpen(false)}
               className={`flex items-center justify-center space-x-2 w-full px-4 py-3 rounded-xl border mt-2 ${
                 isDay
@@ -208,7 +208,7 @@ export default function Navbar() {
               }`}
             >
               <Download className="w-4 h-4 text-[var(--accent-secondary)]" />
-              <span>Live CV / PDF</span>
+              <span>Resume (PDF)</span>
             </Link>
           )}
         </div>

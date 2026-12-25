@@ -50,7 +50,7 @@ export default function LiveCvPage() {
     setDownloadedNote(null);
     try {
       const res = await downloadLiveCvPdf(snapshot, cvConfig);
-      void trackCvDownload('pdf', '/cv');
+      void trackCvDownload('pdf', '/resume');
       setDownloadedNote(`Downloaded ${res.filename} (${res.pageCount} page${res.pageCount > 1 ? 's' : ''})`);
     } catch {
       setDownloadedNote('Failed to generate PDF. Please try Print / Save as PDF instead.');
@@ -72,14 +72,14 @@ export default function LiveCvPage() {
             <span className="text-[#7f7368]">/</span>
             <span className="inline-flex items-center gap-1.5 text-[#7eb09b]">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Official Curriculum Vitae</span>
+              <span>Official Live Resume</span>
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#faf2e8]">
-            Curriculum Vitae / Resume
+            Muhib Ibn Shams — Resume
           </h1>
           <p className="text-xs text-[#cfc4b8]">
-            {counts.projects} projects • {counts.skills} skills • {counts.research} papers • {counts.experience} roles • {counts.achievements} awards
+            Auto-synced with every portfolio update · Viewers always download as PDF
           </p>
         </div>
 
@@ -92,7 +92,7 @@ export default function LiveCvPage() {
               className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl peaceful-btn-primary text-sm font-semibold transition-all disabled:opacity-60 keep-white"
             >
               {downloading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              <span>{downloading ? 'Generating PDF...' : 'Download CV (PDF)'}</span>
+              <span>{downloading ? 'Generating PDF...' : 'Download Resume (PDF)'}</span>
             </button>
           )}
 
@@ -101,18 +101,18 @@ export default function LiveCvPage() {
               href={resume.resumeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => void trackCvDownload('uploaded_pdf', '/cv')}
+              onClick={() => void trackCvDownload('uploaded_pdf', '/resume')}
               className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#322a25] hover:bg-[#3f352e] text-[#faf2e8] border border-[#4a3e36] text-sm font-medium transition-colors"
             >
               <FileText className="w-4 h-4 text-[#e09876]" />
-              <span>Original PDF</span>
+              <span>Uploaded PDF</span>
             </a>
           )}
 
           <button
             type="button"
             onClick={() => {
-              void trackCvDownload('print', '/cv');
+              void trackCvDownload('print', '/resume');
               window.print();
             }}
             className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#322a25] hover:bg-[#3f352e] text-[#faf2e8] border border-[#4a3e36] text-sm font-medium transition-colors"
@@ -130,7 +130,7 @@ export default function LiveCvPage() {
         </div>
       )}
 
-      {/* Printable A4 CV Sheet */}
+      {/* Printable A4 Resume Sheet */}
       <article className="bg-white text-slate-900 rounded-3xl print:rounded-none shadow-2xl print:shadow-none overflow-hidden border border-slate-200 print:border-0">
         {/* Header */}
         <header
@@ -141,7 +141,7 @@ export default function LiveCvPage() {
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight uppercase text-white">
               {profile?.fullName || 'Muhib Ibn Shams'}
             </h2>
-            <p className="text-base font-semibold text-blue-300">
+            <p className="text-base font-semibold" style={{ color: '#e8b89a' }}>
               {profile?.professionalTitle || 'Electrical & Electronic Engineering Student'}
             </p>
             {cvConfig.tagline && (
@@ -150,25 +150,25 @@ export default function LiveCvPage() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 text-xs text-slate-200">
               {profile?.location && (
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-cyan-300" />
+                  <MapPin className="w-3.5 h-3.5" style={{ color: '#e09876' }} />
                   {profile.location}
                 </span>
               )}
               {profile?.email && (
                 <a href={`mailto:${profile.email}`} className="inline-flex items-center gap-1.5 hover:underline">
-                  <Mail className="w-3.5 h-3.5 text-cyan-300" />
+                  <Mail className="w-3.5 h-3.5" style={{ color: '#e09876' }} />
                   {profile.email}
                 </a>
               )}
               {profile?.phone && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-cyan-300" />
+                  <Phone className="w-3.5 h-3.5" style={{ color: '#e09876' }} />
                   {profile.phone}
                 </span>
               )}
               {profile?.website && (
                 <a href={profile.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:underline">
-                  <Globe className="w-3.5 h-3.5 text-cyan-300" />
+                  <Globe className="w-3.5 h-3.5" style={{ color: '#e09876' }} />
                   {profile.website.replace(/^https?:\/\//, '')}
                 </a>
               )}
@@ -242,6 +242,37 @@ export default function LiveCvPage() {
             </section>
           )}
 
+          {/* Experience */}
+          {cvConfig.includeExperience && pubExp.length > 0 && (
+            <section className="space-y-3">
+              <h3
+                className="text-xs font-extrabold uppercase tracking-widest pb-1 border-b-2"
+                style={{ color: cvConfig.accentHex, borderColor: cvConfig.accentHex }}
+              >
+                Professional Experience
+              </h3>
+              {pubExp.map((exp, idx) => (
+                <div key={exp.id || idx} className="space-y-1">
+                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                    <h4 className="font-bold text-slate-900">{exp.position}</h4>
+                    <span className="text-xs font-mono text-slate-500">
+                      {exp.startDate} – {exp.current ? 'Present' : exp.endDate}
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold" style={{ color: cvConfig.accentHex }}>
+                    {exp.organization} {exp.employmentType ? `(${exp.employmentType})` : ''}
+                  </p>
+                  <p className="text-xs text-slate-600 leading-relaxed">{exp.description}</p>
+                  {exp.skillsGained?.length > 0 && (
+                    <p className="text-[11px] italic text-slate-500">
+                      Skills: {exp.skillsGained.join(', ')}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
+
           {/* Education */}
           {cvConfig.includeEducation && pubEdu.length > 0 && (
             <section className="space-y-3">
@@ -275,57 +306,6 @@ export default function LiveCvPage() {
             </section>
           )}
 
-          {/* Experience */}
-          {cvConfig.includeExperience && pubExp.length > 0 && (
-            <section className="space-y-3">
-              <h3
-                className="text-xs font-extrabold uppercase tracking-widest pb-1 border-b-2"
-                style={{ color: cvConfig.accentHex, borderColor: cvConfig.accentHex }}
-              >
-                Experience & Research Roles
-              </h3>
-              {pubExp.map((exp, idx) => (
-                <div key={exp.id || idx} className="space-y-1">
-                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                    <h4 className="font-bold text-slate-900">{exp.position}</h4>
-                    <span className="text-xs font-mono text-slate-500">
-                      {exp.startDate} – {exp.current ? 'Present' : exp.endDate}
-                    </span>
-                  </div>
-                  <p className="text-xs font-semibold" style={{ color: cvConfig.accentHex }}>
-                    {exp.organization} {exp.employmentType ? `(${exp.employmentType})` : ''}
-                  </p>
-                  <p className="text-xs text-slate-600 leading-relaxed">{exp.description}</p>
-                  {exp.skillsGained?.length > 0 && (
-                    <p className="text-[11px] italic text-slate-500">
-                      Skills: {exp.skillsGained.join(', ')}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </section>
-          )}
-
-          {/* Technical Skills */}
-          {cvConfig.includeSkills && Object.keys(groupedSkills).length > 0 && (
-            <section className="space-y-2.5">
-              <h3
-                className="text-xs font-extrabold uppercase tracking-widest pb-1 border-b-2"
-                style={{ color: cvConfig.accentHex, borderColor: cvConfig.accentHex }}
-              >
-                Technical Skills & Engineering Tools
-              </h3>
-              <div className="space-y-1.5 text-xs">
-                {Object.entries(groupedSkills).map(([cat, list]) => (
-                  <p key={cat} className="text-slate-700 leading-relaxed">
-                    <strong className="text-slate-900">{cat}:</strong>{' '}
-                    {list.map((s) => `${s.name}${s.proficiencyLabel ? ` (${s.proficiencyLabel})` : ''}`).join(', ')}
-                  </p>
-                ))}
-              </div>
-            </section>
-          )}
-
           {/* Projects */}
           {cvConfig.includeProjects && pubProjects.length > 0 && (
             <section className="space-y-3">
@@ -333,7 +313,7 @@ export default function LiveCvPage() {
                 className="text-xs font-extrabold uppercase tracking-widest pb-1 border-b-2"
                 style={{ color: cvConfig.accentHex, borderColor: cvConfig.accentHex }}
               >
-                Selected Engineering Projects
+                Technical Projects
               </h3>
               <div className="space-y-3">
                 {pubProjects.map((proj, idx) => (
@@ -369,7 +349,7 @@ export default function LiveCvPage() {
                 className="text-xs font-extrabold uppercase tracking-widest pb-1 border-b-2"
                 style={{ color: cvConfig.accentHex, borderColor: cvConfig.accentHex }}
               >
-                Research & Publications
+                Publications & Research
               </h3>
               {pubResearch.map((res, idx) => (
                 <div key={res.id || idx} className="space-y-0.5">
@@ -391,6 +371,30 @@ export default function LiveCvPage() {
                   )}
                 </div>
               ))}
+            </section>
+          )}
+
+          {/* Technical Skills & Languages */}
+          {cvConfig.includeSkills && Object.keys(groupedSkills).length > 0 && (
+            <section className="space-y-2.5">
+              <h3
+                className="text-xs font-extrabold uppercase tracking-widest pb-1 border-b-2"
+                style={{ color: cvConfig.accentHex, borderColor: cvConfig.accentHex }}
+              >
+                Technical Skills & Languages
+              </h3>
+              <div className="space-y-1.5 text-xs">
+                {Object.entries(groupedSkills).map(([cat, list]) => (
+                  <p key={cat} className="text-slate-700 leading-relaxed">
+                    <strong className="text-slate-900">{cat}:</strong>{' '}
+                    {list.map((s) => `${s.name}${s.proficiencyLabel ? ` (${s.proficiencyLabel})` : ''}`).join(', ')}
+                  </p>
+                ))}
+                <p className="text-slate-700 leading-relaxed">
+                  <strong className="text-slate-900">Languages:</strong>{' '}
+                  Bengali (Native), English (Fluent – Written &amp; Spoken), Arabic (Reading)
+                </p>
+              </div>
             </section>
           )}
 
@@ -422,7 +426,7 @@ export default function LiveCvPage() {
                 className="text-xs font-extrabold uppercase tracking-widest pb-1 border-b-2"
                 style={{ color: cvConfig.accentHex, borderColor: cvConfig.accentHex }}
               >
-                Awards & Honors
+                Awards & Achievements
               </h3>
               {pubAch.map((ach, idx) => (
                 <div key={ach.id || idx} className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-xs">
@@ -457,8 +461,8 @@ export default function LiveCvPage() {
         </div>
 
         <footer className="px-8 sm:px-10 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
-          <span>{profile?.fullName || 'Muhib Ibn Shams'} • Curriculum Vitae</span>
-          <span>{resume?.lastUpdated ? `Updated ${resume.lastUpdated}` : 'Official Portfolio CV'}</span>
+          <span>{profile?.fullName || 'Muhib Ibn Shams'} • Official Live Resume</span>
+          <span>{resume?.lastUpdated ? `Updated ${resume.lastUpdated}` : 'Auto-Synced PDF Resume'}</span>
         </footer>
       </article>
     </div>

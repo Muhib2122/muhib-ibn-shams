@@ -193,11 +193,11 @@ export default function Home() {
 
               {resume?.published !== false && (
                 <Link
-                  to="/cv"
+                  to="/resume"
                   className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-3 rounded-2xl bg-[var(--app-surface)] hover:bg-[var(--app-surface-muted)] text-[var(--app-heading)] border border-[var(--app-border-strong)] font-semibold transition-all"
                 >
                   <Download className="w-5 h-5 text-[var(--accent-secondary)]" />
-                  <span>{hero?.secondaryCtaText || 'Download CV'}</span>
+                  <span>{hero?.secondaryCtaText || 'Resume (PDF)'}</span>
                 </Link>
               )}
             </div>

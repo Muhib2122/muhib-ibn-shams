@@ -135,7 +135,8 @@ export function useLiveCvSync() {
   const hasCustomPdf = Boolean(
     resume?.resumeUrl &&
       resume.resumeUrl.trim() &&
-      !resume.resumeUrl.includes('w3.org/WAI/ER/tests')
+      !resume.resumeUrl.includes('w3.org/WAI/ER/tests') &&
+      !/\.docx?(\?|$)/i.test(resume.resumeUrl.trim())
   );
   const mode = resume?.mode || (hasCustomPdf ? 'hybrid' : 'auto');
   const isOutOfSyncWithSnapshot = Boolean(resume?.cvDigest && resume.cvDigest !== cvDigest);
