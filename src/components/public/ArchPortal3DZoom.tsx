@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import React, { useEffect, useRef } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { Sparkles } from 'lucide-react';
 
 interface ArchPortal3DZoomProps {
@@ -16,10 +16,20 @@ interface ArchPortal3DZoomProps {
   researchCount: number;
 }
 
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+function remap(v: number, inMin: number, inMax: number, outMin: number, outMax: number): number {
+  const t = clamp01((v - inMin) / (inMax - inMin));
+  return outMin + t * (outMax - outMin);
+}
+
 /**
  * Scroll-Scrubbed 3D Arch Portal Fly-Through (Video 1 @SL.DEVSPACE Signature)
- * Scrolling zooms past the 4 perspective floating metrics right through the central arch doorway
- * into Muhib's editorial About Sanctuary.
+ * Deterministic getBoundingClientRect() scroll engine guarantees crisp phase separation:
+ *   Phase A (0.00 -> 0.44): Floating 3D metrics + Arch gateway expand and fade cleanly to hidden.
+ *   Phase B (0.45 -> 1.00): Editorial About Sanctuary glides into crisp focus with zero ghosting.
  */
 export default function ArchPortal3DZoom({
   portraitSrc,
@@ -30,28 +40,73 @@ export default function ArchPortal3DZoom({
   researchCount,
 }: ArchPortal3DZoomProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const metricsRef = useRef<HTMLDivElement>(null);
+  const leftMetricsRef = useRef<HTMLDivElement>(null);
+  const rightMetricsRef = useRef<HTMLDivElement>(null);
+  const archRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
 
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start start', 'end end'],
-  });
+  useEffect(() => {
+    if (prefersReduced) return;
 
-  // Outer 4 metric plates fan outward in 3D space as user enters the arch
-  const leftFlyX = useTransform(scrollYProgress, [0.08, 0.46], ['0px', '-240px']);
-  const rightFlyX = useTransform(scrollYProgress, [0.08, 0.46], ['0px', '240px']);
-  const metricsOpacity = useTransform(scrollYProgress, [0.0, 0.12, 0.36, 0.5], [0.88, 1, 0.9, 0]);
-  const metricsScale = useTransform(scrollYProgress, [0.08, 0.46], [1, 1.18]);
+    let rafId = 0;
 
-  // Central arch gateway zooms past the camera and fades cleanly before About card settles
-  const archScale = useTransform(scrollYProgress, [0.0, 0.26, 0.54], [0.9, 1.06, 3.8]);
-  const archOpacity = useTransform(scrollYProgress, [0.0, 0.34, 0.5], [1, 1, 0]);
-  const archPointerEvents = useTransform(scrollYProgress, (v) => (v > 0.48 ? 'none' : 'auto'));
+    const applyProgress = () => {
+      const container = containerRef.current;
+      if (!container) return;
 
-  // Interior narrative room settles cleanly once portal clears
-  const innerScale = useTransform(scrollYProgress, [0.46, 0.72, 1], [0.88, 1, 1]);
-  const innerOpacity = useTransform(scrollYProgress, [0.46, 0.66, 1], [0, 1, 1]);
-  const innerY = useTransform(scrollYProgress, [0.46, 0.72], [32, 0]);
+      const rect = container.getBoundingClientRect();
+      const maxScroll = Math.max(rect.height - window.innerHeight, 1);
+      const p = clamp01(-rect.top / maxScroll);
+
+      // Layer 2: Flanking 4 perspective metric plates sweep outward & clear by p = 0.42
+      if (metricsRef.current && leftMetricsRef.current && rightMetricsRef.current) {
+        const mOpacity = p <= 0.25 ? 1 : remap(p, 0.25, 0.42, 1, 0);
+        const mFly = remap(p, 0.08, 0.42, 0, 220);
+        const mScale = remap(p, 0.08, 0.42, 1, 1.14);
+        metricsRef.current.style.opacity = mOpacity.toFixed(3);
+        metricsRef.current.style.transform = `scale(${mScale.toFixed(3)})`;
+        metricsRef.current.style.visibility = mOpacity <= 0.01 ? 'hidden' : 'visible';
+        leftMetricsRef.current.style.transform = `translate3d(${-mFly}px, 0, 0)`;
+        rightMetricsRef.current.style.transform = `translate3d(${mFly}px, 0, 0)`;
+      }
+
+      // Layer 3: Front Arch Doorway scales up & vanishes completely by p = 0.45
+      if (archRef.current) {
+        const aScale = remap(p, 0, 0.45, 0.9, 2.65);
+        const aOpacity = p <= 0.24 ? 1 : remap(p, 0.24, 0.44, 1, 0);
+        archRef.current.style.transform = `scale3d(${aScale.toFixed(3)}, ${aScale.toFixed(3)}, 1)`;
+        archRef.current.style.opacity = aOpacity.toFixed(3);
+        archRef.current.style.visibility = aOpacity <= 0.01 ? 'hidden' : 'visible';
+      }
+
+      // Layer 1: Inner Editorial About Sanctuary enters strictly AFTER p >= 0.45 (zero overlap!)
+      if (innerRef.current) {
+        const iOpacity = p < 0.45 ? 0 : remap(p, 0.45, 0.68, 0, 1);
+        const iScale = remap(p, 0.45, 0.72, 0.92, 1);
+        const iY = remap(p, 0.45, 0.72, 28, 0);
+        innerRef.current.style.opacity = iOpacity.toFixed(3);
+        innerRef.current.style.transform = `translate3d(0, ${iY.toFixed(1)}px, 0) scale(${iScale.toFixed(3)})`;
+        innerRef.current.style.visibility = iOpacity <= 0.01 ? 'hidden' : 'visible';
+      }
+    };
+
+    const onScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(applyProgress);
+    };
+
+    applyProgress();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [prefersReduced]);
 
   if (prefersReduced) {
     return (
@@ -59,23 +114,40 @@ export default function ArchPortal3DZoom({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div className="peaceful-card-3d rounded-2xl p-5">
             <div className="text-2xl font-semibold text-[var(--app-heading)]">3.30 / 4.00</div>
-            <div className="text-[11px] font-mono uppercase text-[var(--app-muted)] mt-1">AIUB B.Sc. EEE CGPA</div>
+            <div className="text-[11px] font-mono uppercase text-[var(--app-muted)] mt-1">
+              AIUB B.Sc. EEE CGPA
+            </div>
           </div>
           <div className="peaceful-card-3d rounded-2xl p-5">
-            <div className="text-2xl font-semibold text-[var(--accent-primary)]">{projectsCount}+</div>
-            <div className="text-[11px] font-mono uppercase text-[var(--app-muted)] mt-1">Hardware &amp; Web Builds</div>
+            <div className="text-2xl font-semibold text-[var(--accent-primary)]">
+              {projectsCount}+
+            </div>
+            <div className="text-[11px] font-mono uppercase text-[var(--app-muted)] mt-1">
+              Hardware &amp; Web Builds
+            </div>
           </div>
           <div className="peaceful-card-3d rounded-2xl p-5">
-            <div className="text-2xl font-semibold text-[var(--accent-secondary)]">{certsCount}</div>
-            <div className="text-[11px] font-mono uppercase text-[var(--app-muted)] mt-1">Verified Certificates</div>
+            <div className="text-2xl font-semibold text-[var(--accent-secondary)]">
+              {certsCount}
+            </div>
+            <div className="text-[11px] font-mono uppercase text-[var(--app-muted)] mt-1">
+              Verified Certificates
+            </div>
           </div>
           <div className="peaceful-card-3d rounded-2xl p-5">
-            <div className="text-2xl font-semibold text-[var(--app-heading)]">{researchCount} SSRN</div>
-            <div className="text-[11px] font-mono uppercase text-[var(--app-muted)] mt-1">Energy Preprint · 2026</div>
+            <div className="text-2xl font-semibold text-[var(--app-heading)]">
+              {researchCount} SSRN
+            </div>
+            <div className="text-[11px] font-mono uppercase text-[var(--app-muted)] mt-1">
+              Energy Preprint · 2026
+            </div>
           </div>
         </div>
         <div className="peaceful-card-3d rounded-t-[90px] rounded-b-[32px] p-8 sm:p-12">
-          <h2 className="text-3xl font-semibold text-[var(--app-heading)]" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+          <h2
+            className="text-3xl font-semibold text-[var(--app-heading)]"
+            style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+          >
             I&apos;m Muhib, turning circuits &amp; code into calm, reliable systems.
           </h2>
           <p className="mt-4 text-sm sm:text-base text-[var(--app-text)]">{bio}</p>
@@ -91,15 +163,15 @@ export default function ArchPortal3DZoom({
       className="relative h-[195vh] border-t border-[var(--app-border)]"
     >
       <div className="sticky top-0 h-screen overflow-hidden flex items-center justify-center px-4 sm:px-6 lg:px-8">
-        <div className="relative w-full max-w-6xl h-full flex items-center justify-center" style={{ perspective: '1400px' }}>
-          {/* LAYER 1: Interior Settled Narrative (Appears as Arch Zooms Open) */}
-          <motion.div
-            style={{
-              scale: innerScale,
-              opacity: innerOpacity,
-              y: innerY,
-            }}
-            className="relative z-10 w-full max-w-5xl"
+        <div
+          className="relative w-full max-w-6xl h-full flex items-center justify-center"
+          style={{ perspective: '1400px' }}
+        >
+          {/* LAYER 1: Interior Settled Narrative (Invisible until portal exits at p >= 0.45) */}
+          <div
+            ref={innerRef}
+            style={{ opacity: 0, visibility: 'hidden' }}
+            className="relative z-10 w-full max-w-5xl will-change-transform"
           >
             <div className="peaceful-card-3d rounded-t-[84px] sm:rounded-t-[130px] rounded-b-[32px] p-6 sm:p-12 bg-[var(--app-surface-solid)]">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-7 sm:gap-10 items-center">
@@ -169,15 +241,15 @@ export default function ArchPortal3DZoom({
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* LAYER 2: Flanking 4 Corner Perspective Metrics */}
-          <motion.div
-            style={{ opacity: metricsOpacity, scale: metricsScale }}
-            className="pointer-events-none absolute inset-0 z-20 hidden md:flex items-center justify-between px-4 lg:px-8"
+          <div
+            ref={metricsRef}
+            className="pointer-events-none absolute inset-0 z-20 hidden md:flex items-center justify-between px-4 lg:px-8 will-change-transform"
           >
             {/* Left Column Metrics */}
-            <motion.div style={{ x: leftFlyX }} className="space-y-24 w-60">
+            <div ref={leftMetricsRef} className="space-y-24 w-60 will-change-transform">
               <div
                 className="peaceful-card-3d rounded-2xl p-5 bg-[var(--app-surface)]"
                 style={{ transform: 'rotateY(14deg) rotateX(4deg)' }}
@@ -207,10 +279,10 @@ export default function ArchPortal3DZoom({
                   Hardware &amp; Web Builds
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Right Column Metrics */}
-            <motion.div style={{ x: rightFlyX }} className="space-y-24 w-60 text-right">
+            <div ref={rightMetricsRef} className="space-y-24 w-60 text-right will-change-transform">
               <div
                 className="peaceful-card-3d rounded-2xl p-5 bg-[var(--app-surface)]"
                 style={{ transform: 'rotateY(-14deg) rotateX(4deg)' }}
@@ -240,17 +312,13 @@ export default function ArchPortal3DZoom({
                   Energy Preprint · 2026
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
           {/* LAYER 3: Front Scaling Arch Portal Doorway */}
-          <motion.div
-            style={{
-              scale: archScale,
-              opacity: archOpacity,
-              pointerEvents: archPointerEvents,
-            }}
-            className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none"
+          <div
+            ref={archRef}
+            className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none will-change-transform"
           >
             <div className="w-[290px] sm:w-[340px] h-[410px] sm:h-[460px] rounded-t-[180px] rounded-b-[28px] border-2 border-[var(--accent-border)] bg-[var(--app-surface-solid)] shadow-[0_40px_90px_-24px_rgba(40,28,20,0.38)] flex flex-col items-center justify-center text-center p-8">
               <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-[var(--accent-secondary)] mb-3">
@@ -287,7 +355,7 @@ export default function ArchPortal3DZoom({
                 Muhib Ibn Shams ↓
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
