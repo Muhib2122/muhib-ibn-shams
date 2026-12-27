@@ -6,6 +6,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createMaterialLibrary, MaterialLibrary } from '../../three/materials';
+import { createEngineeringModel } from '../../three/models';
+import { createProceduralTextures, ProceduralTextureSet } from '../../three/textures';
+import {
+  ENGINEERING_MODELS,
+  EngineeringModelId,
+  EngineeringModelInstance,
+} from '../../three/types';
 import {
   ArrowRight,
   Award,
@@ -307,14 +316,28 @@ export default function EngineeringRoom3D({
   activeStationRef.current = activeStation;
 
   const [hoveredStation, setHoveredStation] = useState<RoomStationId | null>(null);
+  const [deskModelIdx, setDeskModelIdx] = useState<number>(5); // Starts on 'ev' (Electric Vehicle) or cycles all 24
   const bellTriggerRef = useRef<number>(0);
+  const swapDeskModelRef = useRef<((id: EngineeringModelId) => void) | null>(null);
+
+  const activeDeskModel =
+    ENGINEERING_MODELS[
+      ((deskModelIdx % ENGINEERING_MODELS.length) + ENGINEERING_MODELS.length) %
+        ENGINEERING_MODELS.length
+    ];
+
+  useEffect(() => {
+    swapDeskModelRef.current?.(activeDeskModel.id);
+  }, [activeDeskModel.id]);
 
   const stations = useMemo(() => {
     return STATIONS.map((s) => {
       if (s.id === 'projects') {
         return {
           ...s,
-          description: `${projectsCount}+ hardware, Simulink, & web builds including dual-axis solar tracking rigs and ESP32 FaceBot robotics.`,
+          eyebrow: `Desk Prototype #${deskModelIdx + 1}/24 · ${activeDeskModel.tag}`,
+          title: `${activeDeskModel.label} (Live on Desk)`,
+          description: `${activeDeskModel.description} — Cycle across all 24 prototypes (${projectsCount}+ built projects) directly on the desk.`,
         };
       }
       if (s.id === 'awards') {
@@ -331,7 +354,7 @@ export default function EngineeringRoom3D({
       }
       return s;
     });
-  }, [projectsCount, certsCount, researchTitle]);
+  }, [projectsCount, certsCount, researchTitle, deskModelIdx, activeDeskModel]);
 
   const currentIdx = Math.max(
     0,
@@ -350,6 +373,12 @@ export default function EngineeringRoom3D({
   const stepStation = (delta: number) => {
     const next = stations[(currentIdx + delta + stations.length) % stations.length];
     handleSelectStation(next.id);
+  };
+
+  const stepDeskModel = (delta: number) => {
+    setDeskModelIdx(
+      (i) => (i + delta + ENGINEERING_MODELS.length) % ENGINEERING_MODELS.length
+    );
   };
 
   useEffect(() => {
@@ -389,15 +418,30 @@ export default function EngineeringRoom3D({
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     host.appendChild(renderer.domElement);
 
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+    roomEnv.dispose();
+    scene.environment = envTarget.texture;
+
+    const deskTextures: ProceduralTextureSet = createProceduralTextures(
+      Math.min(renderer.capabilities.getMaxAnisotropy(), 4)
+    );
+    const deskMaterials: MaterialLibrary = createMaterialLibrary(deskTextures, false);
+    const sharedDeskMats = new Set(
+      Object.values(deskMaterials).filter((v): v is THREE.Material => v instanceof THREE.Material)
+    );
+
     // Lighting
-    const ambientLight = new THREE.AmbientLight(0xfff1e2, 0.68);
+    const ambientLight = new THREE.AmbientLight(0xfff1e2, 0.72);
     scene.add(ambientLight);
 
-    const sunDirLight = new THREE.DirectionalLight(0xffe0c2, 1.35);
+    const sunDirLight = new THREE.DirectionalLight(0xffe0c2, 1.45);
     sunDirLight.position.set(5.5, 6.5, 4.2);
     sunDirLight.castShadow = true;
     sunDirLight.shadow.mapSize.set(1024, 1024);
@@ -595,46 +639,62 @@ export default function EngineeringRoom3D({
     scene.add(laptopGroup);
 
     // ---------------------------------------------------------
-    // STATION 3: Workbench Solar PV Apparatus & Orbital Globe ("Projects")
+    // STATION 3: Workbench Live 24-Model Engineering Turntable ("Projects")
     // ---------------------------------------------------------
     const apparatusGroup = new THREE.Group();
     apparatusGroup.position.set(0.0, 1.07, -0.82);
 
-    const rigStand = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.08, 24), floorMat);
+    const rigStand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.5, 0.05, 32),
+      floorMat
+    );
     apparatusGroup.add(rigStand);
 
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.42, 16), goldMat);
-    mast.position.y = 0.22;
-    apparatusGroup.add(mast);
-
-    // Tilting Solar PV Panel Head
-    const solarHead = new THREE.Group();
-    solarHead.position.y = 0.46;
-    const solarPlate = new THREE.Mesh(
-      new THREE.BoxGeometry(0.76, 0.035, 0.52),
-      new THREE.MeshStandardMaterial({
-        color: 0x1a3e5e,
-        metalness: 0.65,
-        roughness: 0.18,
-      })
+    const standRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.47, 0.015, 10, 48),
+      goldMat
     );
-    solarPlate.rotation.x = 0.35;
-    solarHead.add(solarPlate);
+    standRing.rotation.x = Math.PI / 2;
+    standRing.position.y = 0.028;
+    apparatusGroup.add(standRing);
 
-    const globeCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.16, 20, 20),
-      new THREE.MeshStandardMaterial({
-        color: 0x4f7f6e,
-        emissive: 0x2f5a4d,
-        emissiveIntensity: 0.35,
-        roughness: 0.25,
-        metalness: 0.35,
-        wireframe: true,
-      })
-    );
-    globeCore.position.y = 0.26;
-    solarHead.add(globeCore);
-    apparatusGroup.add(solarHead);
+    const deskPrototypePivot = new THREE.Group();
+    deskPrototypePivot.position.y = 0.04;
+    deskPrototypePivot.scale.setScalar(0.32);
+    apparatusGroup.add(deskPrototypePivot);
+
+    let activeDeskInstance: EngineeringModelInstance | null = null;
+    const mountDeskPrototype = (modelId: EngineeringModelId) => {
+      if (activeDeskInstance) {
+        deskPrototypePivot.remove(activeDeskInstance.group);
+        activeDeskInstance.group.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            const m = obj as THREE.Mesh;
+            m.geometry?.dispose();
+            const mat = m.material;
+            if (Array.isArray(mat)) {
+              mat.forEach((mt) => {
+                if (!sharedDeskMats.has(mt)) mt.dispose();
+              });
+            } else if (mat && !sharedDeskMats.has(mat)) {
+              mat.dispose();
+            }
+          }
+        });
+      }
+      activeDeskInstance = createEngineeringModel(
+        modelId,
+        deskMaterials,
+        deskTextures.radialShadow
+      );
+      activeDeskInstance.group.traverse((c) => {
+        c.userData.stationId = 'projects';
+      });
+      deskPrototypePivot.add(activeDeskInstance.group);
+    };
+
+    swapDeskModelRef.current = mountDeskPrototype;
+    mountDeskPrototype(activeDeskModel.id);
 
     registerInteractive(apparatusGroup, 'projects');
     scene.add(apparatusGroup);
@@ -885,7 +945,8 @@ export default function EngineeringRoom3D({
       rafId = requestAnimationFrame(animate);
       if (!isVisible) return;
 
-      const t = prefersReduced ? 0 : clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = prefersReduced ? 0 : clock.elapsedTime;
 
       // Lookup desired station pose
       const activeMeta =
@@ -915,8 +976,8 @@ export default function EngineeringRoom3D({
 
       // Subtle living motion inside the 3D engineering room
       if (!prefersReduced) {
-        solarHead.rotation.y = t * 0.45;
-        globeCore.rotation.y = -t * 0.65;
+        deskPrototypePivot.rotation.y = t * 0.42;
+        activeDeskInstance?.update(t, dt);
         trophy1.rotation.y = t * 0.35;
         trophy4.rotation.y = -t * 0.45;
       }
@@ -936,6 +997,7 @@ export default function EngineeringRoom3D({
 
     return () => {
       cancelAnimationFrame(rafId);
+      swapDeskModelRef.current = null;
       visObs.disconnect();
       themeObs.disconnect();
       canvas.removeEventListener('pointerdown', onPointerDown);
@@ -946,6 +1008,10 @@ export default function EngineeringRoom3D({
       portraitTex.dispose();
       screenTex.dispose();
       bookTex.dispose();
+      deskMaterials.dispose();
+      deskTextures.dispose();
+      envTarget.dispose();
+      pmremGenerator.dispose();
       scene.traverse((obj) => {
         if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
         const mat = (obj as THREE.Mesh).material;
@@ -1107,6 +1173,30 @@ export default function EngineeringRoom3D({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-surface-solid)] p-1">
+                  <button
+                    type="button"
+                    onClick={() => stepDeskModel(-1)}
+                    className="p-1.5 rounded-full text-[var(--app-heading)] hover:bg-[var(--app-surface-muted)] cursor-pointer"
+                    aria-label="Previous desk 3D model"
+                    title="Cycle 24 3D desk prototypes"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="px-2 text-[11px] font-mono text-[var(--app-heading)]">
+                    {activeDeskModel.label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => stepDeskModel(1)}
+                    className="p-1.5 rounded-full text-[var(--app-heading)] hover:bg-[var(--app-surface-muted)] cursor-pointer"
+                    aria-label="Next desk 3D model"
+                    title="Cycle 24 3D desk prototypes"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
                 {currentMeta.id === 'overview' && onOpenFullscreenStudio ? (
                   <button
                     type="button"

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Maximize2,
   ShieldCheck,
+  Shuffle,
   Sparkles,
   User,
 } from 'lucide-react';
@@ -21,7 +22,10 @@ import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/reac
 import { usePortfolio } from '../../context/PortfolioContext';
 import { resolveThemeMode } from '../../utils/themeUtils';
 import { Tilt3DCard } from '../ui/Motion3DPrimitives';
-import HeroParticleStage from '../3d/HeroParticleStage';
+import HeroParticleStage, {
+  HERO_TRIO_PRESETS,
+  getHeroTrioMeta,
+} from '../3d/HeroParticleStage';
 import EngineeringRoom3D from '../3d/EngineeringRoom3D';
 import EngineeringStudioCanvas from '../3d/EngineeringStudioCanvas';
 import ArchPortal3DZoom from './ArchPortal3DZoom';
@@ -55,8 +59,20 @@ export default function Home() {
   const studio = useOutletContext<PublicStudioContextValue | undefined>();
   const prefersReduced = useReducedMotion();
   const [heroView, setHeroView] = useState<'portrait' | '3d'>('portrait');
+  const [trioIdx, setTrioIdx] = useState<number>(0);
   const [activeCredTab, setActiveCredTab] = useState<'certificates' | 'research'>('certificates');
   const [previewCertIdx, setPreviewCertIdx] = useState<number>(0);
+
+  useEffect(() => {
+    if (prefersReduced || studio?.autoShuffle === false) return;
+    const intervalMs = Math.max(5, Math.min(45, siteSettings?.shuffleIntervalSec || 8)) * 1000;
+    const timer = window.setInterval(() => {
+      setTrioIdx((prev) => (prev + 1) % HERO_TRIO_PRESETS.length);
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [prefersReduced, studio?.autoShuffle, siteSettings?.shuffleIntervalSec]);
+
+  const activeTrioMeta = getHeroTrioMeta(trioIdx);
 
   const {
     custom: homeCustom,
@@ -128,8 +144,18 @@ export default function Home() {
         onPointerMove={handleHeroPointerMove}
         className="relative min-h-[82vh] flex items-center overflow-hidden"
       >
-        {/* True Three.js 3D Particle Horizon, Sculpted Terrain Ridge & Dhaka Globe */}
-        <HeroParticleStage />
+        {/* True Three.js 3D Engineering Trio (Wind Turbine, EV Car, Solar PV Tracker...) */}
+        <HeroParticleStage trioIndex={trioIdx} />
+
+        {/* Subtle editorial scrim so Hero typography remains sharp over 3D silhouettes */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-[1] ${
+            isDay
+              ? 'bg-gradient-to-r from-[#fbf5ee]/82 via-[#fbf5ee]/45 to-transparent'
+              : 'bg-gradient-to-r from-[#161311]/82 via-[#161311]/45 to-transparent'
+          }`}
+        />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -228,6 +254,27 @@ export default function Home() {
                   <Compass className="w-4 h-4" />
                   <span>3D Studio</span>
                 </Link>
+              </div>
+
+              {/* Compact Live 3D Backdrop Model Trio Pill (Solar, EV Car, Wind Turbine... across 24 Models) */}
+              <div className="pt-1 flex justify-center lg:justify-start">
+                <button
+                  type="button"
+                  onClick={() => setTrioIdx((prev) => (prev + 1) % HERO_TRIO_PRESETS.length)}
+                  className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-[var(--app-surface)]/85 backdrop-blur-md border border-[var(--app-border)] hover:border-[var(--accent-primary)] text-[11px] font-mono text-[var(--app-muted)] transition-colors cursor-pointer"
+                  title="Cycle 3D background Trio across all 24 engineering models"
+                >
+                  <Shuffle className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <span className="text-[var(--app-heading)] font-semibold">
+                    3D Backdrop:
+                  </span>
+                  <span>
+                    {activeTrioMeta.map((m) => m.label).join(' · ')}
+                  </span>
+                  <span className="text-[10px] text-[var(--accent-secondary)]">
+                    ({trioIdx + 1}/{HERO_TRIO_PRESETS.length})
+                  </span>
+                </button>
               </div>
             </motion.div>
 

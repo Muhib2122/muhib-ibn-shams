@@ -9,6 +9,7 @@ import { AnimatePresence } from 'motion/react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import GeminiChatbot from './GeminiChatbot';
+import SubpageEngineeringBackdrop from '../3d/SubpageEngineeringBackdrop';
 import {
   EngineeringModelId,
   getRouteDefaultModel,
@@ -106,6 +107,14 @@ export default function PublicLayout() {
   return (
     <div className="relative min-h-screen theme-shell text-gray-100 flex flex-col selection:bg-blue-500 selection:text-white">
       <ScrollProgressRail />
+      {show3d &&
+        location.pathname !== '/' &&
+        location.pathname !== '/user-panel' && (
+          <SubpageEngineeringBackdrop
+            activeModel={activeModel}
+            autoShuffle={autoShuffle}
+          />
+        )}
 
       <div className="relative z-10 flex flex-col min-h-screen">
         {siteSettings?.maintenanceMode && (
