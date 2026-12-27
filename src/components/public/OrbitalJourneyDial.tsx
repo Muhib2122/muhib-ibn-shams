@@ -36,7 +36,9 @@ export default function OrbitalJourneyDial({
   const milestones = useMemo<JourneyMilestone[]>(() => {
     const primaryEdu = education[0];
     const hscEdu = education.find((e) => /hsc|higher secondary/i.test(e.degree));
-    const sscEdu = education.find((e) => /ssc|secondary/i.test(e.degree));
+    const sscEdu = education.find(
+      (e) => !/higher/i.test(e.degree) && /\bssc\b|secondary school/i.test(e.degree),
+    );
     const csaExp = experience.find((e) => /customer support/i.test(e.position));
     const butexExp = experience.find((e) => /butex/i.test(e.organization));
     const primaryRes = research[0];
