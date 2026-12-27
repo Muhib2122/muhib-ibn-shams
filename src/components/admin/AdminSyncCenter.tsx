@@ -27,6 +27,10 @@ import {
   Rss,
   Copy,
   Check,
+  Eye,
+  Github,
+  Sparkles,
+  CheckCheck,
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { SyncProposalData, SyncSettingsData, SyncTargetSection } from '../../types';
@@ -44,6 +48,7 @@ const DEFAULT_SYNC_SETTINGS: SyncSettingsData = {
   linkedinUrl: 'https://www.linkedin.com/in/muhib-ibn-shams-main',
   researchgateUrl: 'https://www.researchgate.net',
   orcidId: '',
+  githubUsername: 'Muhib2122',
   authorQuery: 'Muhib Ibn Shams AIUB',
   rssFeedUrl: '',
   notificationEmail: 'aiub58muhib@gmail.com',
@@ -81,20 +86,30 @@ export default function AdminSyncCenter() {
   const [checking, setChecking] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [blobConfigured, setBlobConfigured] = useState<boolean | 'checking'>('checking');
   const [emailProvider, setEmailProvider] = useState<'resend' | 'smtp' | 'none' | 'checking'>('checking');
+  const [connectorStats, setConnectorStats] = useState<{
+    github?: { configured: boolean; found: number; handle?: string };
+    rss?: { configured: boolean; found: number };
+    orcid?: { configured: boolean; found: number };
+    researchgate?: { configured: boolean; found: number; mode?: string };
+    linkedin?: { configured: boolean; mode?: string };
+  } | null>(null);
 
-  // Link & Quick Post sync helpers (all 8 sections supported)
+  // Link & Quick Post sync helpers (all 8 sections + live preview + image support)
   const [linkUrl, setLinkUrl] = useState('');
   const [linkSection, setLinkSection] = useState<'auto' | SyncTargetSection>('auto');
   const [linkBusy, setLinkBusy] = useState(false);
+  const [linkPreview, setLinkPreview] = useState<Array<Omit<SyncProposalData, 'id'> & { id?: string }>>([]);
   const [postTitle, setPostTitle] = useState('');
   const [postText, setPostText] = useState('');
   const [postSourceUrl, setPostSourceUrl] = useState('');
-  const [postSection, setPostSection] = useState<SyncTargetSection>('highlights');
+  const [postImageUrl, setPostImageUrl] = useState('');
+  const [postSection, setPostSection] = useState<'auto' | SyncTargetSection>('auto');
   const [postBusy, setPostBusy] = useState(false);
 
   // Import helpers
@@ -105,41 +120,34 @@ export default function AdminSyncCenter() {
   const [importing, setImporting] = useState(false);
   const csvInputRef = useRef<HTMLInputElement>(null);
 
+  const syncApiBase = getStoreApiBase();
+
   useEffect(() => {
     let active = true;
-    fetch('/api/health', { cache: 'no-store' })
+    fetch(`${syncApiBase}/api/health`, { cache: 'no-store' })
       .then((r) => r.json())
       .then((d: { emailProvider?: 'resend' | 'smtp' | 'none'; blobConfigured?: boolean }) => {
         if (!active) return;
-        if (d?.emailProvider) setEmailProvider(d.emailProvider);
-        if (typeof d?.blobConfigured === 'boolean' && d.blobConfigured) {
-          setBlobConfigured(true);
-        }
-      })
-      .catch(() => {
-        if (active) setEmailProvider('none');
-      });
-
-    fetch(`${getStoreApiBase()}/api/health`, { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d: { blobConfigured?: boolean }) => {
-        if (!active) return;
+        setEmailProvider(d?.emailProvider || 'none');
         setBlobConfigured(Boolean(d?.blobConfigured));
       })
       .catch(() => {
-        if (active) setBlobConfigured(false);
+        if (!active) return;
+        setEmailProvider('none');
+        setBlobConfigured(false);
       });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [syncApiBase]);
 
   useEffect(() => {
     setForm({
       ...DEFAULT_SYNC_SETTINGS,
       authorQuery: profile?.fullName ? `${profile.fullName} AIUB` : DEFAULT_SYNC_SETTINGS.authorQuery,
       ...(syncSettings || {}),
+      githubUsername: syncSettings?.githubUsername || DEFAULT_SYNC_SETTINGS.githubUsername,
       notificationEmail: syncSettings?.notificationEmail || DEFAULT_SYNC_SETTINGS.notificationEmail,
     });
   }, [syncSettings, profile?.fullName]);
@@ -189,20 +197,20 @@ export default function AdminSyncCenter() {
     }
   };
 
-  const handleSyncFromLink = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const runLinkExtraction = async (previewOnly: boolean) => {
     if (!linkUrl.trim()) return;
     setLinkBusy(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/sync/from-link', {
+      const res = await fetch(`${syncApiBase}/api/sync/from-link`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url: linkUrl.trim(),
           targetSection: linkSection === 'auto' ? undefined : linkSection,
           notificationEmail: form.notificationEmail.trim(),
-          sendEmail: form.requireEmailConfirmation,
+          sendEmail: !previewOnly && form.requireEmailConfirmation,
+          previewOnly,
         }),
       });
       const data = (await res.json()) as {
@@ -214,12 +222,13 @@ export default function AdminSyncCenter() {
       };
 
       if (!res.ok || !data.ok || !data.proposals?.length) {
+        setLinkPreview([]);
         setFeedback({
           type: 'info',
           message:
             data.blockedReason ||
             data.error ||
-            'Could not extract details from that link. Use the Quick Post Draft box beside it!',
+            'Could not extract details from that link. Use the Quick Smart Input box beside it!',
         });
         return;
       }
@@ -235,6 +244,15 @@ export default function AdminSyncCenter() {
         achievements,
         highlights,
       });
+
+      if (previewOnly) {
+        setLinkPreview(annotated);
+        setFeedback({
+          type: 'success',
+          message: `Live preview extracted ${annotated.length} item${annotated.length > 1 ? 's' : ''}! Click "Queue & Email" to confirm.`,
+        });
+        return;
+      }
 
       let savedCount = 0;
       let saveFailed = false;
@@ -269,6 +287,7 @@ export default function AdminSyncCenter() {
       }
 
       setLinkUrl('');
+      setLinkPreview([]);
       const emailNote =
         data.emailResult?.status === 'sent'
           ? `Confirmation email sent to ${form.notificationEmail}!`
@@ -292,20 +311,26 @@ export default function AdminSyncCenter() {
     }
   };
 
+  const handleSyncFromLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runLinkExtraction(false);
+  };
+
   const handleQuickPostSync = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!postTitle.trim() && !postText.trim()) return;
     setPostBusy(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/sync/from-link', {
+      const res = await fetch(`${syncApiBase}/api/sync/from-link`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url: postSourceUrl.trim(),
+          imageUrl: postImageUrl.trim(),
           manualTitle: postTitle.trim(),
           manualText: postText.trim(),
-          targetSection: postSection,
+          targetSection: postSection === 'auto' ? undefined : postSection,
           notificationEmail: form.notificationEmail.trim(),
           sendEmail: form.requireEmailConfirmation,
         }),
@@ -359,6 +384,7 @@ export default function AdminSyncCenter() {
       setPostTitle('');
       setPostText('');
       setPostSourceUrl('');
+      setPostImageUrl('');
 
       const emailNote =
         data.emailResult?.status === 'sent'
@@ -383,7 +409,7 @@ export default function AdminSyncCenter() {
       return;
     }
     try {
-      const res = await fetch('/api/sync/notify', {
+      const res = await fetch(`${syncApiBase}/api/sync/notify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -421,17 +447,20 @@ export default function AdminSyncCenter() {
     setChecking(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/sync/check', {
+      const res = await fetch(`${syncApiBase}/api/sync/check`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orcidId: form.orcidId,
+          githubUsername: form.githubUsername || 'Muhib2122',
           authorQuery: form.authorQuery,
           linkedinUrl: form.linkedinUrl,
           researchgateUrl: form.researchgateUrl,
           rssFeedUrl: form.rssFeedUrl,
           notificationEmail: form.notificationEmail,
           existingResearchTitles: research.map((r) => r.title),
+          existingProjectTitles: projects.map((p) => p.title),
+          existingGithubUrls: projects.map((p) => p.githubUrl || '').filter(Boolean),
           sendEmail: form.requireEmailConfirmation,
         }),
       });
@@ -444,8 +473,11 @@ export default function AdminSyncCenter() {
         checkedAt?: string;
         emailProvider?: string;
         emailResult?: { status?: string; error?: string };
+        connectors?: typeof connectorStats;
         proposals?: Array<Omit<SyncProposalData, 'id'> & { id?: string }>;
       };
+
+      if (data.connectors) setConnectorStats(data.connectors);
 
       const existingKeys = new Set(
         syncProposals.map((p) => `${p.source}:${(p.externalId || p.title).toLowerCase()}`)
@@ -499,10 +531,10 @@ export default function AdminSyncCenter() {
 
       const summaryMsg =
         addedCount > 0
-          ? `Found ${addedCount} new candidate update${addedCount > 1 ? 's' : ''}!${
+          ? `Found ${addedCount} new candidate update${addedCount > 1 ? 's' : ''} (GitHub, RSS, ORCID & Scholarly)!${
               data.emailResult?.status === 'sent' ? ` Confirmation email sent to ${form.notificationEmail}.` : ''
             }`
-          : 'Auto-check complete: 0 new unimported ORCID/OpenAlex papers matched yet. You can paste a DOI/arXiv/GitHub link, LinkedIn post draft, or CSV/BibTeX below!';
+          : 'Live check complete across GitHub, RSS, ORCID & OpenAlex — portfolio is already up to date! Paste a DOI/link, LinkedIn text, or CSV below anytime.';
 
       try {
         await updateSyncSettings({
@@ -533,7 +565,7 @@ export default function AdminSyncCenter() {
     setTestingEmail(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/sync/notify', {
+      const res = await fetch(`${syncApiBase}/api/sync/notify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -566,6 +598,57 @@ export default function AdminSyncCenter() {
       setFeedback({ type: 'error', message: 'Network error calling /api/sync/notify.' });
     } finally {
       setTestingEmail(false);
+    }
+  };
+
+  const handleApproveAllPending = async () => {
+    if (pendingProposals.length === 0) return;
+    setBulkBusy(true);
+    setFeedback(null);
+    let done = 0;
+    try {
+      for (const prop of pendingProposals) {
+        await applySyncProposal(prop);
+        done++;
+      }
+      setSearchParams({});
+      setFeedback({
+        type: 'success',
+        message: `Published all ${done} updates to live Portfolio, Chatbot & auto-generated Resume PDF!`,
+      });
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: `Published ${done} of ${pendingProposals.length} updates before encountering an error.`,
+      });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleRejectAllPending = async () => {
+    if (pendingProposals.length === 0) return;
+    setBulkBusy(true);
+    setFeedback(null);
+    let rejected = 0;
+    try {
+      for (const prop of pendingProposals) {
+        if (!prop.id) continue;
+        await updateSyncProposal(prop.id, {
+          status: 'rejected',
+          reviewedAt: new Date().toISOString(),
+        });
+        rejected++;
+      }
+      setSearchParams({});
+      setFeedback({
+        type: 'info',
+        message: `Rejected ${rejected} pending item${rejected > 1 ? 's' : ''}. Live portfolio unchanged.`,
+      });
+    } catch {
+      setFeedback({ type: 'error', message: 'Could not reject all pending items.' });
+    } finally {
+      setBulkBusy(false);
     }
   };
 
@@ -770,41 +853,111 @@ export default function AdminSyncCenter() {
 
       <StatusBanner feedback={feedback} onClose={() => setFeedback(null)} />
 
-      {blobConfigured === true && (
-        <div className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <Database className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-emerald-400">
-                Free Cloud Storage Active (Vercel Private Blob)
-              </p>
-              <p className="text-xs text-gray-300 leading-relaxed">
-                All sync settings, pending approvals, contact messages, viewers, and portfolio CMS edits are saved automatically on the free tier — no billing upgrade or Firestore database setup needed.
-              </p>
+      {/* Live Auto-Sync Connector Telemetry Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <div className="p-3 rounded-2xl bg-gray-900 border border-gray-800 flex items-center gap-2.5">
+          <Github className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-white truncate">
+              GitHub ({form.githubUsername || 'Muhib2122'})
+            </div>
+            <div className="text-[10px] font-mono text-gray-400 truncate">
+              {connectorStats?.github ? `${connectorStats.github.found} repos scanned` : 'Ready · Auto + Cron'}
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold whitespace-nowrap shrink-0">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>$0 / Free Tier</span>
-          </span>
         </div>
-      )}
+
+        <div className="p-3 rounded-2xl bg-gray-900 border border-gray-800 flex items-center gap-2.5">
+          <Rss className="w-4 h-4 text-[var(--accent-primary)] flex-shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-white truncate">RSS / LinkedIn Feed</div>
+            <div className="text-[10px] font-mono text-gray-400 truncate">
+              {form.rssFeedUrl
+                ? connectorStats?.rss
+                  ? `${connectorStats.rss.found} feed items`
+                  : 'Feed Active · Daily'
+                : 'Add RSS URL below'}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-2xl bg-gray-900 border border-gray-800 flex items-center gap-2.5">
+          <BookOpen className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-white truncate">ORCID &amp; Scholarly</div>
+            <div className="text-[10px] font-mono text-gray-400 truncate">
+              {connectorStats?.researchgate
+                ? `${connectorStats.researchgate.found + (connectorStats.orcid?.found || 0)} works matched`
+                : 'OpenAlex + ORCID'}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-2xl bg-gray-900 border border-gray-800 flex items-center gap-2.5">
+          <Mail className="w-4 h-4 text-blue-400 flex-shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-white truncate">
+              Email Gate ({emailProvider === 'checking' ? '...' : emailProvider.toUpperCase()})
+            </div>
+            <div className="text-[10px] font-mono text-gray-400 truncate">
+              {form.notificationEmail}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-2xl bg-gray-900 border border-gray-800 flex items-center gap-2.5 col-span-2 sm:col-span-1">
+          <Database className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-white truncate">
+              {blobConfigured === true ? 'Blob Sync ($0 Free)' : 'Cloud Queue'}
+            </div>
+            <div className="text-[10px] font-mono text-gray-400 truncate">
+              {pendingProposals.length} pending · CV Auto-Sync
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Pending Approvals Queue */}
       <section className="p-6 sm:p-8 rounded-3xl bg-gray-900 border border-gray-800 space-y-5 shadow-xl">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="w-5 h-5 text-emerald-400" />
             <h2 className="text-xl font-bold text-white">
               Pending Confirmations ({pendingProposals.length})
             </h2>
           </div>
-          {syncSettings?.lastCheckedAt && (
-            <span className="text-xs font-mono text-gray-400 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" />
-              Last check: {new Date(syncSettings.lastCheckedAt).toLocaleString()}
-            </span>
-          )}
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {syncSettings?.lastCheckedAt && (
+              <span className="text-xs font-mono text-gray-400 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" />
+                Last check: {new Date(syncSettings.lastCheckedAt).toLocaleString()}
+              </span>
+            )}
+            {pendingProposals.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => void handleApproveAllPending()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-50 keep-white"
+                >
+                  <CheckCheck className="w-4 h-4" />
+                  <span>{bulkBusy ? 'Publishing...' : `Approve All (${pendingProposals.length})`}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => void handleRejectAllPending()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600/15 hover:bg-red-600/25 text-red-400 border border-red-500/30 text-xs font-semibold disabled:opacity-50"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>Reject All</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {pendingProposals.length === 0 ? (
@@ -974,28 +1127,33 @@ export default function AdminSyncCenter() {
         )}
       </section>
 
-      {/* Sync from Link & Quick Post Draft (with instant email confirmation) */}
+      {/* Sync from Link & Quick Smart Input Draft (with Live Preview + Email Confirmation) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form
           onSubmit={handleSyncFromLink}
           className="p-6 rounded-3xl bg-gray-900 border border-gray-800 space-y-4"
         >
-          <div className="flex items-center gap-2.5">
-            <Link2 className="w-5 h-5 text-[var(--accent-primary)]" />
-            <h2 className="text-lg font-bold text-white">Sync from Any Public Link</h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Link2 className="w-5 h-5 text-[var(--accent-primary)]" />
+              <h2 className="text-lg font-bold text-white">Live Link &amp; Batch Input Sync</h2>
+            </div>
+            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+              Up to 6 links / batch
+            </span>
           </div>
           <p className="text-xs text-gray-400 leading-relaxed">
-            Paste a <strong>DOI</strong>, <strong>arXiv</strong>, <strong>ORCID</strong>, <strong>GitHub repo</strong>, <strong>YouTube</strong>, <strong>npm</strong>, <strong>Hugging Face</strong>, or public article URL. Cover image (<code className="font-mono">og:image</code>) &amp; metadata are extracted automatically and emailed to <span className="font-mono text-[var(--accent-primary)]">{form.notificationEmail}</span>.
+            Paste one or more URLs (one per line) — <strong>DOI</strong> (<code className="font-mono">10.2139/...</code>), <strong>arXiv</strong>, <strong>ORCID</strong>, <strong>GitHub repo / profile</strong>, <strong>Google Drive image</strong>, <strong>YouTube</strong>, <strong>npm</strong>, or <strong>Hugging Face</strong>.
           </p>
-          <input
-            type="url"
+          <textarea
+            rows={2}
             required
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="DOI, arXiv, GitHub, YouTube, npm, Hugging Face, or article URL"
-            className="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm font-mono focus:outline-none"
+            placeholder="https://doi.org/10.2139/ssrn.7740778  or  Muhib2122/repo  or  drive.google.com/file/d/..."
+            className="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-white text-xs sm:text-sm font-mono focus:outline-none focus:border-[var(--accent-primary)]"
           />
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={linkSection}
               onChange={(e) => setLinkSection(e.target.value as typeof linkSection)}
@@ -1012,55 +1170,120 @@ export default function AdminSyncCenter() {
               <option value="skills">Skill</option>
             </select>
             <button
+              type="button"
+              disabled={linkBusy || !linkUrl.trim()}
+              onClick={() => void runLinkExtraction(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-100 border border-gray-700 text-xs font-semibold disabled:opacity-50"
+            >
+              <Eye className="w-3.5 h-3.5 text-cyan-400" />
+              <span>{linkBusy ? 'Reading...' : 'Live Preview'}</span>
+            </button>
+            <button
               type="submit"
               disabled={linkBusy || !linkUrl.trim()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl peaceful-btn-primary text-sm font-semibold disabled:opacity-60 keep-white"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl peaceful-btn-primary text-xs sm:text-sm font-semibold disabled:opacity-60 keep-white"
             >
               <Link2 className="w-4 h-4" />
-              <span>{linkBusy ? 'Fetching & Emailing...' : 'Sync Link + Send Email'}</span>
+              <span>{linkBusy ? 'Fetching...' : 'Queue + Email'}</span>
             </button>
           </div>
+
+          {linkPreview.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-gray-800">
+              <div className="text-[11px] font-mono text-emerald-400 uppercase">
+                Live Extracted Preview ({linkPreview.length})
+              </div>
+              {linkPreview.map((item, idx) => (
+                <div
+                  key={item.id || idx}
+                  className="p-3 rounded-xl bg-gray-950 border border-gray-800 flex items-center gap-3 text-xs"
+                >
+                  {Boolean(item.proposedData?.coverImage || item.proposedData?.certificateImage) && (
+                    <img
+                      src={String(item.proposedData.coverImage || item.proposedData.certificateImage)}
+                      alt={item.title}
+                      className="w-12 h-10 rounded-lg object-cover border border-gray-700 flex-shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-white truncate">{item.title}</div>
+                    <div className="text-[11px] font-mono text-gray-400 truncate">
+                      {item.source} → {item.targetSection} ({item.action || 'create'})
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </form>
 
         <form
           onSubmit={handleQuickPostSync}
-          className="p-6 rounded-3xl bg-gray-900 border border-gray-800 space-y-4"
+          className="p-6 rounded-3xl bg-gray-900 border border-gray-800 space-y-3.5"
         >
-          <div className="flex items-center gap-2.5">
-            <FilePlus2 className="w-5 h-5 text-[var(--accent-secondary)]" />
-            <h2 className="text-lg font-bold text-white">Quick LinkedIn / ResearchGate Post Draft</h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="w-5 h-5 text-[var(--accent-secondary)]" />
+              <h2 className="text-lg font-bold text-white">Smart Text / LinkedIn Post Input</h2>
+            </div>
+            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
+              Auto-parses #tags &amp; reach
+            </span>
           </div>
           <p className="text-xs text-gray-400 leading-relaxed">
-            Paste any post title &amp; text here to queue it into Highlights or any portfolio section and get an instant confirmation email.
+            Paste any raw LinkedIn post, certificate announcement, or research summary. Title is optional — hashtags, URLs, reach metrics, and Credential IDs extract automatically.
           </p>
           <input
             type="text"
-            required
             value={postTitle}
             onChange={(e) => setPostTitle(e.target.value)}
-            placeholder="Post / Paper / Certificate / Highlight title"
-            className="w-full px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm focus:outline-none"
+            placeholder="Optional Title (auto-extracted from 1st line if left blank)"
+            className="w-full px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm focus:outline-none focus:border-[var(--accent-secondary)]"
           />
           <textarea
             rows={2}
             value={postText}
             onChange={(e) => setPostText(e.target.value)}
-            placeholder="Paste post text, summary, or abstract..."
-            className="w-full px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm focus:outline-none"
+            placeholder="Paste raw LinkedIn post, impressions/likes stats, #hashtags, or summary..."
+            className="w-full px-4 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm focus:outline-none focus:border-[var(--accent-secondary)]"
           />
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
-              type="url"
+              type="text"
               value={postSourceUrl}
               onChange={(e) => setPostSourceUrl(e.target.value)}
-              placeholder="Optional post link"
-              className="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs font-mono text-white"
+              placeholder="Optional Source / Credential URL"
+              className="px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs font-mono text-white"
             />
+            <input
+              type="text"
+              value={postImageUrl}
+              onChange={(e) => setPostImageUrl(e.target.value)}
+              placeholder="Optional Cover / Drive Image URL"
+              className="px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs font-mono text-white"
+            />
+          </div>
+          {(postText.includes('#') || /\d+\s*(impressions?|views?|reactions?|likes?)/i.test(postText)) && (
+            <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+              {postText.includes('#') && (
+                <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                  #Hashtags detected
+                </span>
+              )}
+              {/\d+\s*(impressions?|views?|reactions?|likes?)/i.test(postText) && (
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  Reach metrics detected
+                </span>
+              )}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={postSection}
               onChange={(e) => setPostSection(e.target.value as typeof postSection)}
               className="px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white"
             >
+              <option value="auto">Auto-detect section</option>
               <option value="highlights">Highlights / LinkedIn Post</option>
               <option value="experience">Experience</option>
               <option value="projects">Project</option>
@@ -1072,11 +1295,11 @@ export default function AdminSyncCenter() {
             </select>
             <button
               type="submit"
-              disabled={postBusy || !postTitle.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-60 keep-white"
+              disabled={postBusy || (!postTitle.trim() && !postText.trim())}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-60 keep-white ml-auto"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{postBusy ? 'Sending...' : 'Queue & Email'}</span>
+              <span>{postBusy ? 'Sending...' : 'Smart Queue & Email'}</span>
             </button>
           </div>
         </form>
@@ -1190,6 +1413,17 @@ export default function AdminSyncCenter() {
           </div>
 
           <div className="space-y-1.5">
+            <label className="text-xs font-mono text-gray-400 uppercase">GitHub Username (Live Repo Auto-Sync)</label>
+            <input
+              type="text"
+              value={form.githubUsername || ''}
+              onChange={(e) => setForm({ ...form, githubUsername: e.target.value })}
+              placeholder="Muhib2122"
+              className="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm font-mono focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div className="space-y-1.5">
             <label className="text-xs font-mono text-gray-400 uppercase">LinkedIn Profile URL</label>
             <input
               type="url"
@@ -1246,7 +1480,7 @@ export default function AdminSyncCenter() {
               className="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-white text-sm font-mono focus:outline-none focus:border-blue-500"
             />
             <p className="text-[11px] text-gray-400 leading-relaxed">
-              Vercel Cron checks this feed automatically <strong>every day at 10:00 AM BST</strong>, queues new posts in Pending Confirmations, and emails <span className="font-mono">{form.notificationEmail}</span> for your 1-click Approve or Edit.
+              Vercel Cron checks GitHub + this feed automatically <strong>every day at 10:00 AM BST</strong>, queues new updates in Pending Confirmations, and emails <span className="font-mono">{form.notificationEmail}</span> for your 1-click Approve or Edit.
             </p>
           </div>
         </div>

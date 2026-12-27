@@ -183,6 +183,7 @@ export type SyncSource =
   | 'researchgate'
   | 'orcid'
   | 'crossref'
+  | 'github'
   | 'webhook'
   | 'rss'
   | 'youtube'
@@ -209,6 +210,7 @@ export interface SyncSettingsData {
   linkedinUrl: string;
   researchgateUrl: string;
   orcidId: string;
+  githubUsername?: string;
   authorQuery: string;
   rssFeedUrl?: string;
   notificationEmail: string;

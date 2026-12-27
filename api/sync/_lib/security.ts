@@ -101,7 +101,11 @@ export function resolveSiteBaseUrl(reqOrigin?: string): string {
 export function resolveAdminBaseUrl(reqOrigin?: string): string {
   const configured = process.env.ADMIN_APP_URL?.trim();
   if (configured) return configured.replace(/\/+$/, '');
-  return resolveSiteBaseUrl(reqOrigin);
+  const site = resolveSiteBaseUrl(reqOrigin);
+  if (site.includes('muhib-ibn-shams.vercel.app')) {
+    return 'https://muhib-ibn-shams-admin.vercel.app';
+  }
+  return site;
 }
 
 export function verifyBearerSecret(authHeader: string | undefined, expected: string | undefined): boolean {

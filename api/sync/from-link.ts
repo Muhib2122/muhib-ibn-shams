@@ -13,6 +13,7 @@ import {
   sendSyncConfirmationEmail,
   type SyncEmailProposalSummary,
 } from './_lib/email.js';
+import { applyStoreCors } from '../store/_blobStore.js';
 
 interface VercelReq {
   method?: string;
@@ -23,6 +24,7 @@ interface VercelReq {
 interface VercelRes {
   status: (code: number) => VercelRes;
   json: (body: unknown) => void;
+  end?: () => void;
   setHeader: (name: string, value: string) => void;
 }
 
@@ -41,6 +43,7 @@ type SupportedSource =
   | 'researchgate'
   | 'orcid'
   | 'crossref'
+  | 'github'
   | 'youtube'
   | 'npm'
   | 'huggingface'
@@ -671,15 +674,22 @@ async function fetchGitHubRepo(
     const slug =
       data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'github-project';
     const techs = [data.language, ...(data.topics || [])].filter(Boolean).slice(0, 8) as string[];
+    const title = data.name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
     const desc = data.description || `Engineering repository ${data.full_name} synced from GitHub.`;
+    const coverImg = data.full_name
+      ? `https://opengraph.githubassets.com/1/${data.full_name}`
+      : '';
     const section = normalizeSection(targetHint, 'projects');
     const proposedData = buildSectionPayload({
       section,
-      title: data.name,
+      title,
       description: desc,
       sourceUrl: data.html_url || `https://github.com/${owner}/${repo}`,
+      imageUrl: coverImg,
       organization: 'GitHub',
-      category: 'Embedded & Engineering',
+      category: techs.some((t) => /esp32|arduino|c\+\+|iot/i.test(t))
+        ? 'Embedded & Engineering'
+        : 'Engineering & Software',
       tags: techs.length ? techs : ['Engineering'],
       githubUrl: data.html_url || '',
       liveDemoUrl: data.homepage || '',
@@ -687,10 +697,10 @@ async function fetchGitHubRepo(
 
     return {
       id: `gh-${slug}-${Date.now().toString(36)}`,
-      source: 'linkedin',
+      source: 'github',
       targetSection: section,
       action: 'create',
-      title: data.name,
+      title,
       summary: `Synced from GitHub repository ${data.full_name}${data.stargazers_count ? ` (★ ${data.stargazers_count})` : ''}.`,
       externalId: `github:${data.full_name}`,
       sourceUrl: data.html_url || `https://github.com/${owner}/${repo}`,
@@ -699,6 +709,77 @@ async function fetchGitHubRepo(
     };
   } catch {
     return null;
+  }
+}
+
+async function fetchGitHubProfileRepos(
+  owner: string,
+  targetHint: string
+): Promise<LinkProposal[]> {
+  try {
+    const res = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(owner)}/repos?sort=updated&per_page=6&type=owner`,
+      {
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MuhibPortfolioSync/1.0' },
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    if (!res.ok) return [];
+    const repos = (await res.json()) as Array<{
+      name?: string;
+      full_name?: string;
+      description?: string;
+      homepage?: string;
+      html_url?: string;
+      language?: string;
+      topics?: string[];
+      fork?: boolean;
+      stargazers_count?: number;
+    }>;
+
+    const section = normalizeSection(targetHint, 'projects');
+    const out: LinkProposal[] = [];
+    for (const data of repos) {
+      if (!data.name || data.fork) continue;
+      if (data.name.toLowerCase() === 'muhib-ibn-shams') continue;
+      const slug =
+        data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'github-project';
+      const title = data.name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      const techs = [data.language, ...(data.topics || [])].filter(Boolean).slice(0, 8) as string[];
+      const desc = data.description || `Engineering repository ${data.full_name} synced from GitHub.`;
+      const coverImg = data.full_name ? `https://opengraph.githubassets.com/1/${data.full_name}` : '';
+      const proposedData = buildSectionPayload({
+        section,
+        title,
+        description: desc,
+        sourceUrl: data.html_url || `https://github.com/${owner}/${data.name}`,
+        imageUrl: coverImg,
+        organization: 'GitHub',
+        category: techs.some((t) => /esp32|arduino|c\+\+|iot/i.test(t))
+          ? 'Embedded & Engineering'
+          : 'Engineering & Software',
+        tags: techs.length ? techs : ['Engineering'],
+        githubUrl: data.html_url || '',
+        liveDemoUrl: data.homepage || '',
+      });
+      out.push({
+        id: `gh-${slug}-${Date.now().toString(36)}`,
+        source: 'github',
+        targetSection: section,
+        action: 'create',
+        title,
+        summary: `GitHub repo ${data.full_name}${data.language ? ` (${data.language})` : ''}${
+          data.stargazers_count ? ` · ★ ${data.stargazers_count}` : ''
+        }.`,
+        externalId: `github:${data.full_name}`,
+        sourceUrl: data.html_url || `https://github.com/${owner}/${data.name}`,
+        proposedData,
+        diffFields: Object.keys(proposedData),
+      });
+    }
+    return out;
+  } catch {
+    return [];
   }
 }
 
@@ -815,7 +896,25 @@ async function fetchOpenGraphProposal(
     }
 
     const ld = extractJsonLd(html);
+    const citationTitle = extractMeta(html, 'citation_title');
+    const citationAuthors = [
+      ...html.matchAll(/<meta[^>]+name=["']citation_author["'][^>]+content=["']([^"']+)["']/gi),
+    ]
+      .map((m) => stripTags(m[1]))
+      .filter(Boolean)
+      .join(', ');
+    const citationJournal =
+      extractMeta(html, 'citation_journal_title') ||
+      extractMeta(html, 'citation_conference_title');
+    const citationDate = (
+      extractMeta(html, 'citation_publication_date') ||
+      extractMeta(html, 'citation_date')
+    ).replace(/\//g, '-');
+    const citationDoi = extractMeta(html, 'citation_doi');
+    const citationPdf = extractMeta(html, 'citation_pdf_url');
+
     const title =
+      citationTitle ||
       extractMeta(html, 'og:title') ||
       extractMeta(html, 'twitter:title') ||
       ld.title ||
@@ -831,11 +930,13 @@ async function fetchOpenGraphProposal(
       extractMeta(html, 'twitter:image:src') ||
       ld.image;
     const imageUrl = resolveSafeImageUrl(rawImage, urlObj);
-    const pubDate = (extractMeta(html, 'article:published_time') || ld.datePublished || '').slice(
-      0,
-      10
-    );
-    const siteName = extractMeta(html, 'og:site_name') || urlObj.hostname;
+    const pubDate = (
+      citationDate ||
+      extractMeta(html, 'article:published_time') ||
+      ld.datePublished ||
+      ''
+    ).slice(0, 10);
+    const siteName = citationJournal || extractMeta(html, 'og:site_name') || urlObj.hostname;
 
     if (!title) {
       return {
@@ -844,7 +945,10 @@ async function fetchOpenGraphProposal(
       };
     }
 
-    const section = normalizeSection(targetHint, inferSectionFromText(title, description, host));
+    const section = normalizeSection(
+      targetHint,
+      citationTitle ? 'research' : inferSectionFromText(title, description, host)
+    );
     const source: SupportedSource = isLinkedIn
       ? 'linkedin'
       : isRg
@@ -864,11 +968,12 @@ async function fetchOpenGraphProposal(
       sourceUrl: urlObj.toString(),
       imageUrl,
       pubDate,
-      author: ld.author || 'Muhib Ibn Shams',
+      author: citationAuthors || ld.author || 'Muhib Ibn Shams',
       organization: isRg ? 'ResearchGate' : siteName,
       category: isLinkedIn ? 'LinkedIn Post' : 'Engineering',
       tags: ld.keywords,
-      doi: extractDoi(html) || '',
+      doi: citationDoi || extractDoi(html) || '',
+      pdfUrl: citationPdf ? resolveSafeImageUrl(citationPdf, urlObj) || citationPdf : '',
     });
 
     return {
@@ -895,9 +1000,242 @@ async function fetchOpenGraphProposal(
   }
 }
 
+function normalizeSmartUrlToken(rawToken: string): string {
+  const clean = rawToken.trim();
+  if (!clean) return '';
+  if (/^https?:\/\//i.test(clean)) return clean;
+  // Bare DOI -> https://doi.org/...
+  if (/^10\.\d{4,9}\/\S+$/i.test(clean)) {
+    return `https://doi.org/${clean}`;
+  }
+  // Bare arXiv ID -> https://arxiv.org/abs/...
+  const arxivBare = clean.match(/^(?:arxiv:)?([0-9]{4}\.[0-9]{4,5}(?:v\d+)?)$/i);
+  if (arxivBare?.[1]) {
+    return `https://arxiv.org/abs/${arxivBare[1]}`;
+  }
+  // Bare ORCID -> https://orcid.org/...
+  if (/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(clean)) {
+    return `https://orcid.org/${clean}`;
+  }
+  // Bare GitHub owner/repo
+  if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(clean)) {
+    return `https://github.com/${clean}`;
+  }
+  // Bare domain without scheme
+  if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(clean)) {
+    return `https://${clean}`;
+  }
+  return clean;
+}
+
+function parseSmartManualInput(opts: {
+  manualTitle: string;
+  manualText: string;
+  rawUrl: string;
+  manualImage: string;
+  targetHint: string;
+}): LinkProposal {
+  const text = opts.manualText.trim();
+  const urlInText = text.match(/https?:\/\/[^\s)]+/i)?.[0] || '';
+  const candidateUrl = opts.rawUrl || urlInText;
+  const safeUrl = candidateUrl && isSafePublicUrl(candidateUrl) ? candidateUrl : '';
+  const resolvedDriveFromUrl = resolveSafeImageUrl(safeUrl);
+  const imageUrl =
+    opts.manualImage ||
+    (/lh3\.googleusercontent\.com\/d\//i.test(resolvedDriveFromUrl) ? resolvedDriveFromUrl : '');
+
+  const lines = text
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const derivedTitle = (opts.manualTitle || lines[0] || text.slice(0, 80) || 'Portfolio Update')
+    .replace(/^[-•*\s]+/, '')
+    .slice(0, 140)
+    .trim();
+  const desc = text || derivedTitle;
+
+  const tags = Array.from(
+    new Set(
+      (desc.match(/#([A-Za-z0-9_]+)/g) || [])
+        .map((t) => t.replace(/^#/, ''))
+        .filter(Boolean)
+    )
+  ).slice(0, 8);
+
+  const impressionsMatch = desc.match(/([\d,]+)\s*(?:impressions?|views?|reach)/i);
+  const reactionsMatch = desc.match(/([\d,]+)\s*(?:reactions?|likes?)/i);
+  const commentsMatch = desc.match(/([\d,]+)\s*comments?/i);
+  const repostsMatch = desc.match(/([\d,]+)\s*(?:reposts?|shares?)/i);
+  const issuerMatch = desc.match(/(?:issued by|from|organization|authority)\s*[:-]\s*([^\n,|]{2,60})/i);
+  const credIdMatch = desc.match(/(?:credential\s*id|license(?:\s*number)?)\s*[:-]\s*([A-Za-z0-9_-]{3,40})/i);
+
+  const isLinkedIn = safeUrl.toLowerCase().includes('linkedin');
+  const isRg = safeUrl.toLowerCase().includes('researchgate');
+  const inferred = inferSectionFromText(derivedTitle, desc, safeUrl);
+  const section = normalizeSection(opts.targetHint, inferred);
+  const slug =
+    derivedTitle
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 32) || 'post-update';
+
+  const proposedData = buildSectionPayload({
+    section,
+    title: derivedTitle,
+    description: desc,
+    sourceUrl: safeUrl,
+    imageUrl,
+    organization:
+      issuerMatch?.[1]?.trim() ||
+      (isRg ? 'ResearchGate' : isLinkedIn ? 'LinkedIn Post' : 'Portfolio Update'),
+    category: 'Update / Post',
+    tags,
+    doi: extractDoi(`${safeUrl} ${desc}`) || '',
+  });
+
+  if (section === 'highlights') {
+    if (impressionsMatch?.[1]) proposedData.impressions = impressionsMatch[1];
+    if (reactionsMatch?.[1]) proposedData.reactions = Number(reactionsMatch[1].replace(/,/g, ''));
+    if (commentsMatch?.[1]) proposedData.comments = Number(commentsMatch[1].replace(/,/g, ''));
+    if (repostsMatch?.[1]) proposedData.reposts = Number(repostsMatch[1].replace(/,/g, ''));
+    if (impressionsMatch?.[1]) proposedData.pinned = true;
+  }
+
+  if (section === 'certificates' && credIdMatch?.[1] && !String(proposedData.description || '').includes(credIdMatch[1])) {
+    proposedData.description = `Credential ID: ${credIdMatch[1]}. ${String(proposedData.description || '')}`.trim();
+  }
+
+  return {
+    id: `post-${slug}-${Date.now().toString(36)}`,
+    source: isRg ? 'researchgate' : isLinkedIn ? 'linkedin' : 'manual',
+    targetSection: section,
+    action: 'create',
+    title: derivedTitle,
+    summary: `${desc.slice(0, 140)}${tags.length ? ` · #${tags.slice(0, 3).join(' #')}` : ''}`,
+    externalId: `manual:${slug}:${Date.now()}`,
+    sourceUrl: safeUrl,
+    proposedData,
+    diffFields: Object.keys(proposedData),
+  };
+}
+
+async function resolveSingleUrl(rawUrl: string, targetHint: string): Promise<{
+  proposals: LinkProposal[];
+  blockedReason: string;
+}> {
+  const proposals: LinkProposal[] = [];
+  let blockedReason = '';
+
+  const normalizedUrl = normalizeSmartUrlToken(rawUrl);
+  const urlObj = isSafePublicUrl(normalizedUrl);
+  if (!urlObj) {
+    return {
+      proposals: [],
+      blockedReason:
+        'Please enter a valid public link, DOI (10.xxxx/...), arXiv ID, ORCID iD, or GitHub owner/repo.',
+    };
+  }
+
+  const host = urlObj.hostname.toLowerCase();
+  const resolvedDriveImg = resolveSafeImageUrl(urlObj.toString());
+  const isDirectDriveFile = /lh3\.googleusercontent\.com\/d\//i.test(resolvedDriveImg);
+
+  const doi = extractDoi(normalizedUrl);
+  const arxivMatch = normalizedUrl.match(/arxiv\.org\/(?:abs|pdf)\/([0-9]+\.[0-9]+(?:v\d+)?)/i);
+  const orcidMatch = normalizedUrl.match(/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i);
+  const ytMatch = host.includes('youtube.com') || host === 'youtu.be';
+  const npmMatch = host.endsWith('npmjs.com')
+    ? urlObj.pathname.match(/^\/package\/((?:@[^/]+\/)?[^/?#]+)/)
+    : null;
+  const hfDatasetMatch = host.endsWith('huggingface.co')
+    ? urlObj.pathname.match(/^\/(datasets|spaces)\/([^/]+\/[^/?#]+)/)
+    : null;
+  const hfModelMatch =
+    host.endsWith('huggingface.co') && !hfDatasetMatch
+      ? urlObj.pathname.match(/^\/([^/]+\/[^/?#]+)/)
+      : null;
+  const ghRepoMatch =
+    host === 'github.com' ? urlObj.pathname.match(/^\/([^/]+)\/([^/]+)\/?/) : null;
+  const ghUserMatch =
+    host === 'github.com' && !ghRepoMatch
+      ? urlObj.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)
+      : null;
+
+  if (arxivMatch) {
+    const p = await fetchArxiv(arxivMatch[1], normalizedUrl, targetHint);
+    if (p) proposals.push(p);
+  } else if (doi) {
+    const p = await fetchCrossRefByDoi(doi, normalizedUrl, targetHint);
+    if (p) proposals.push(p);
+  } else if (orcidMatch) {
+    const items = await fetchOrcidFromUrl(orcidMatch[1], targetHint);
+    proposals.push(...items);
+  } else if (ytMatch) {
+    const p = await fetchYouTube(normalizedUrl, targetHint);
+    if (p) proposals.push(p);
+  } else if (npmMatch) {
+    const p = await fetchNpmPackage(decodeURIComponent(npmMatch[1]), normalizedUrl, targetHint);
+    if (p) proposals.push(p);
+  } else if (hfDatasetMatch) {
+    const p = await fetchHuggingFace(
+      hfDatasetMatch[1] as 'datasets' | 'spaces',
+      hfDatasetMatch[2],
+      normalizedUrl,
+      targetHint
+    );
+    if (p) proposals.push(p);
+  } else if (hfModelMatch && !['models', 'docs', 'blog', 'posts', 'pricing'].includes(hfModelMatch[1])) {
+    const p = await fetchHuggingFace('models', hfModelMatch[1], normalizedUrl, targetHint);
+    if (p) proposals.push(p);
+  } else if (ghRepoMatch && !['topics', 'settings', 'orgs', 'explore'].includes(ghRepoMatch[1])) {
+    const p = await fetchGitHubRepo(ghRepoMatch[1], ghRepoMatch[2].replace(/\.git$/i, ''), targetHint);
+    if (p) proposals.push(p);
+  } else if (ghUserMatch && !['topics', 'settings', 'orgs', 'explore', 'features'].includes(ghUserMatch[1])) {
+    const items = await fetchGitHubProfileRepos(ghUserMatch[1], targetHint);
+    proposals.push(...items);
+  } else if (isDirectDriveFile) {
+    const section = normalizeSection(targetHint, 'certificates');
+    const proposedData = buildSectionPayload({
+      section,
+      title: 'Google Drive Visual Credential',
+      description: `Direct verified image resolved from Google Drive (${urlObj.toString()}). Edit title/details before approving.`,
+      sourceUrl: urlObj.toString(),
+      imageUrl: resolvedDriveImg,
+      organization: 'Google Drive',
+    });
+    proposals.push({
+      id: `drive-${Date.now().toString(36)}`,
+      source: 'manual',
+      targetSection: section,
+      action: 'create',
+      title: 'Google Drive Visual Asset',
+      summary: 'Resolved direct Google Drive image preview for your portfolio or certificate.',
+      externalId: urlObj.toString().slice(0, 200),
+      sourceUrl: urlObj.toString(),
+      proposedData,
+      diffFields: Object.keys(proposedData),
+    });
+  }
+
+  if (proposals.length === 0) {
+    const og = await fetchOpenGraphProposal(urlObj, targetHint);
+    if (og.proposal) proposals.push(og.proposal);
+    else blockedReason = og.blockedReason || 'Could not extract details from that link.';
+  }
+
+  return { proposals, blockedReason };
+}
+
 export default async function handler(req: VercelReq, res: VercelRes) {
+  applyStoreCors(req, res);
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+  if (req.method === 'OPTIONS') {
+    const r = res.status(204);
+    return r.end ? r.end() : r.json({ ok: true });
+  }
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -909,12 +1247,20 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         ? (JSON.parse(req.body || '{}') as Record<string, unknown>)
         : req.body ?? {};
 
-    const rawUrl = String(body.url || '').trim();
+    const rawUrlInput = String(body.url || '').trim();
+    const rawUrlList = Array.isArray(body.urls)
+      ? body.urls.map((u) => String(u).trim()).filter(Boolean)
+      : rawUrlInput
+          .split(/[\n\r]+/)
+          .map((u) => u.trim())
+          .filter(Boolean);
+
     const targetHint = String(body.targetSection || '').trim();
     const manualTitle = String(body.manualTitle || '').trim();
     const manualText = String(body.manualText || '').trim();
     const manualImage = resolveSafeImageUrl(String(body.imageUrl || ''));
-    const sendEmail = body.sendEmail !== false;
+    const previewOnly = body.previewOnly === true;
+    const sendEmail = !previewOnly && body.sendEmail !== false;
     const notificationEmail = String(
       body.notificationEmail || process.env.SYNC_CONFIRMATION_EMAIL || 'aiub58muhib@gmail.com'
     ).trim();
@@ -922,112 +1268,37 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     let proposals: LinkProposal[] = [];
     let blockedReason = '';
 
-    // Mode A: Manual Quick Post / Update Draft (always works even when LinkedIn/RG blocks bots!)
+    // Mode A: Smart Raw Input / Quick Post Draft
     if (manualTitle || manualText) {
-      const title = (manualTitle || manualText.slice(0, 80)).trim();
-      const desc = manualText || manualTitle;
-      const safeUrl = rawUrl && isSafePublicUrl(rawUrl) ? rawUrl : '';
-      const isLinkedIn = safeUrl.toLowerCase().includes('linkedin');
-      const isRg = safeUrl.toLowerCase().includes('researchgate');
-      const section = normalizeSection(
-        targetHint,
-        inferSectionFromText(title, desc, safeUrl)
+      proposals.push(
+        parseSmartManualInput({
+          manualTitle,
+          manualText,
+          rawUrl: rawUrlInput,
+          manualImage,
+          targetHint,
+        })
       );
-      const slug =
-        title
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '')
-          .slice(0, 32) || 'post-update';
-
-      const proposedData = buildSectionPayload({
-        section,
-        title,
-        description: desc,
-        sourceUrl: safeUrl,
-        imageUrl: manualImage,
-        organization: isRg ? 'ResearchGate' : isLinkedIn ? 'LinkedIn Post' : 'Portfolio Update',
-        category: 'Update / Post',
-      });
-
-      proposals.push({
-        id: `post-${slug}-${Date.now().toString(36)}`,
-        source: isRg ? 'researchgate' : isLinkedIn ? 'linkedin' : 'manual',
-        targetSection: section,
-        action: 'create',
-        title,
-        summary: desc.slice(0, 180),
-        externalId: `manual:${slug}:${Date.now()}`,
-        sourceUrl: safeUrl,
-        proposedData,
-        diffFields: Object.keys(proposedData),
-      });
+    } else if (rawUrlList.length > 0) {
+      // Mode B: Rich Single or Batch Sync from ANY public URL / bare DOI / arXiv / GitHub
+      const batch = rawUrlList.slice(0, 6);
+      const settled = await Promise.all(batch.map((u) => resolveSingleUrl(u, targetHint)));
+      const seenExt = new Set<string>();
+      for (const item of settled) {
+        for (const p of item.proposals) {
+          const key = (p.externalId || p.title).toLowerCase();
+          if (seenExt.has(key)) continue;
+          seenExt.add(key);
+          proposals.push(p);
+        }
+        if (!blockedReason && item.blockedReason) blockedReason = item.blockedReason;
+      }
     } else {
-      // Mode B: Rich Sync from ANY public URL
-      const urlObj = isSafePublicUrl(rawUrl);
-      if (!urlObj) {
-        return res.status(400).json({
-          ok: false,
-          error:
-            'Please enter a valid public http/https link (DOI, arXiv, ORCID, GitHub, YouTube, npm, Hugging Face, LinkedIn, or ResearchGate).',
-        });
-      }
-
-      const host = urlObj.hostname.toLowerCase();
-      const doi = extractDoi(rawUrl);
-      const arxivMatch = rawUrl.match(/arxiv\.org\/(?:abs|pdf)\/([0-9]+\.[0-9]+(?:v\d+)?)/i);
-      const orcidMatch = rawUrl.match(/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i);
-      const ytMatch =
-        host.includes('youtube.com') || host === 'youtu.be' ? true : false;
-      const npmMatch =
-        host.endsWith('npmjs.com')
-          ? urlObj.pathname.match(/^\/package\/((?:@[^/]+\/)?[^/?#]+)/)
-          : null;
-      const hfDatasetMatch = host.endsWith('huggingface.co')
-        ? urlObj.pathname.match(/^\/(datasets|spaces)\/([^/]+\/[^/?#]+)/)
-        : null;
-      const hfModelMatch =
-        host.endsWith('huggingface.co') && !hfDatasetMatch
-          ? urlObj.pathname.match(/^\/([^/]+\/[^/?#]+)/)
-          : null;
-      const ghMatch =
-        host === 'github.com' ? urlObj.pathname.match(/^\/([^/]+)\/([^/]+)\/?/) : null;
-
-      if (arxivMatch) {
-        const p = await fetchArxiv(arxivMatch[1], rawUrl, targetHint);
-        if (p) proposals.push(p);
-      } else if (doi) {
-        const p = await fetchCrossRefByDoi(doi, rawUrl, targetHint);
-        if (p) proposals.push(p);
-      } else if (orcidMatch) {
-        proposals = await fetchOrcidFromUrl(orcidMatch[1], targetHint);
-      } else if (ytMatch) {
-        const p = await fetchYouTube(rawUrl, targetHint);
-        if (p) proposals.push(p);
-      } else if (npmMatch) {
-        const p = await fetchNpmPackage(decodeURIComponent(npmMatch[1]), rawUrl, targetHint);
-        if (p) proposals.push(p);
-      } else if (hfDatasetMatch) {
-        const p = await fetchHuggingFace(
-          hfDatasetMatch[1] as 'datasets' | 'spaces',
-          hfDatasetMatch[2],
-          rawUrl,
-          targetHint
-        );
-        if (p) proposals.push(p);
-      } else if (hfModelMatch && !['models', 'docs', 'blog', 'posts', 'pricing'].includes(hfModelMatch[1])) {
-        const p = await fetchHuggingFace('models', hfModelMatch[1], rawUrl, targetHint);
-        if (p) proposals.push(p);
-      } else if (ghMatch && !['topics', 'settings', 'orgs', 'explore'].includes(ghMatch[1])) {
-        const p = await fetchGitHubRepo(ghMatch[1], ghMatch[2].replace(/\.git$/i, ''), targetHint);
-        if (p) proposals.push(p);
-      }
-
-      if (proposals.length === 0) {
-        const og = await fetchOpenGraphProposal(urlObj, targetHint);
-        if (og.proposal) proposals.push(og.proposal);
-        else blockedReason = og.blockedReason || 'Could not extract details from that link.';
-      }
+      return res.status(400).json({
+        ok: false,
+        error:
+          'Provide at least one public link, DOI, arXiv ID, GitHub repo, or paste text in the Quick Sync box.',
+      });
     }
 
     if (proposals.length === 0) {
@@ -1036,7 +1307,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
         emailProvider: getConfiguredEmailProvider(),
         proposals: [],
         blockedReason,
-        error: blockedReason || 'No readable details found at this link.',
+        error: blockedReason || 'No readable details found at this input.',
       });
     }
 
@@ -1047,7 +1318,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     const adminBaseUrl = resolveAdminBaseUrl(originHeader);
 
     let emailResult: { status: string; provider: string; error?: string } = {
-      status: 'skipped',
+      status: previewOnly ? 'preview' : 'skipped',
       provider: getConfiguredEmailProvider(),
     };
 
@@ -1089,6 +1360,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
 
     return res.status(200).json({
       ok: true,
+      previewOnly,
       emailProvider: getConfiguredEmailProvider(),
       emailResult,
       proposals,

@@ -15,6 +15,7 @@ import {
   type SyncEmailProposalSummary,
 } from './_lib/email.js';
 import {
+  applyStoreCors,
   BLOB_PATHS,
   isBlobConfigured,
   readBlobJson,
@@ -30,12 +31,13 @@ interface VercelReq {
 interface VercelRes {
   status: (code: number) => VercelRes;
   json: (body: unknown) => void;
+  end?: () => void;
   setHeader: (name: string, value: string) => void;
 }
 
 interface DetectedCandidate {
   id: string;
-  source: 'orcid' | 'crossref' | 'researchgate' | 'linkedin' | 'rss';
+  source: 'orcid' | 'crossref' | 'researchgate' | 'linkedin' | 'rss' | 'github';
   targetSection:
     | 'research'
     | 'experience'
@@ -358,6 +360,20 @@ async function fetchOrcidWorks(orcidId: string): Promise<DetectedCandidate[]> {
   }
 }
 
+function reconstructOpenAlexAbstract(inverted?: Record<string, number[]>): string {
+  if (!inverted || typeof inverted !== 'object') return '';
+  const words: string[] = [];
+  for (const [word, positions] of Object.entries(inverted)) {
+    if (!Array.isArray(positions)) continue;
+    for (const pos of positions) {
+      if (typeof pos === 'number' && pos >= 0 && pos < 500) {
+        words[pos] = word;
+      }
+    }
+  }
+  return words.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+}
+
 async function fetchOpenAlexWorks(authorQuery: string): Promise<DetectedCandidate[]> {
   const query = authorQuery.trim();
   if (!query || query.length < 4) return [];
@@ -378,6 +394,7 @@ async function fetchOpenAlexWorks(authorQuery: string): Promise<DetectedCandidat
         title?: string;
         publication_date?: string;
         doi?: string;
+        abstract_inverted_index?: Record<string, number[]>;
         primary_location?: { source?: { display_name?: string }; landing_page_url?: string };
         authorships?: Array<{ author?: { display_name?: string } }>;
       }>;
@@ -398,6 +415,7 @@ async function fetchOpenAlexWorks(authorQuery: string): Promise<DetectedCandidat
       const venue = work.primary_location?.source?.display_name || 'OpenAlex / Research Index';
       const externalUrl = work.primary_location?.landing_page_url || work.doi || work.id || '';
       const extId = `rg-oa-${(work.id || title).split('/').pop() || Date.now()}`;
+      const realAbstract = reconstructOpenAlexAbstract(work.abstract_inverted_index);
 
       out.push({
         id: extId.toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 64),
@@ -410,7 +428,9 @@ async function fetchOpenAlexWorks(authorQuery: string): Promise<DetectedCandidat
         sourceUrl: externalUrl,
         proposedData: {
           title,
-          abstract: `Academic paper detected via open scholarly index (${venue}). Please verify author match before approving.`,
+          abstract:
+            realAbstract ||
+            `Academic paper detected via open scholarly index (${venue}). Please verify author match before approving.`,
           researchArea: 'Electrical & Electronic Engineering',
           authors: authors.join(', ') || query,
           journalOrConference: venue,
@@ -421,7 +441,108 @@ async function fetchOpenAlexWorks(authorQuery: string): Promise<DetectedCandidat
           published: true,
           order: 99,
         },
-        diffFields: ['title', 'authors', 'journalOrConference', 'publicationDate', 'doi', 'externalUrl'],
+        diffFields: ['title', 'abstract', 'authors', 'journalOrConference', 'publicationDate', 'doi', 'externalUrl'],
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchGitHubUserRepos(username: string): Promise<DetectedCandidate[]> {
+  const cleanUser = username
+    .trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\/.*$/, '');
+  if (!cleanUser || !/^[a-zA-Z0-9-]{1,39}$/.test(cleanUser)) return [];
+
+  try {
+    const res = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(cleanUser)}/repos?sort=updated&per_page=8&type=owner`,
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'MuhibPortfolioSync/1.0',
+        },
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    if (!res.ok) return [];
+
+    const repos = (await res.json()) as Array<{
+      id?: number;
+      name?: string;
+      full_name?: string;
+      description?: string;
+      html_url?: string;
+      homepage?: string;
+      language?: string;
+      topics?: string[];
+      fork?: boolean;
+      stargazers_count?: number;
+      pushed_at?: string;
+    }>;
+
+    const out: DetectedCandidate[] = [];
+    for (const repo of repos) {
+      if (!repo.name || repo.fork) continue;
+      // Skip the portfolio site repository itself
+      if (repo.name.toLowerCase() === 'muhib-ibn-shams') continue;
+
+      const slug =
+        repo.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') || `gh-${repo.id}`;
+      const techs = [repo.language, ...(repo.topics || [])]
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+        .slice(0, 8);
+      const rawTitle = repo.name
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+      const desc =
+        repo.description?.trim() ||
+        `Open-source engineering repository (${repo.full_name}) pushed to GitHub.`;
+      const coverUrl = repo.full_name
+        ? `https://opengraph.githubassets.com/1/${repo.full_name}`
+        : '';
+
+      out.push({
+        id: `gh-repo-${slug}`,
+        source: 'github',
+        targetSection: 'projects',
+        action: 'create',
+        title: rawTitle,
+        summary: `GitHub repo ${repo.full_name}${repo.language ? ` (${repo.language})` : ''}${
+          repo.stargazers_count ? ` · ★ ${repo.stargazers_count}` : ''
+        }`,
+        externalId: `github:${repo.full_name || repo.name}`,
+        sourceUrl: repo.html_url || `https://github.com/${cleanUser}/${repo.name}`,
+        proposedData: {
+          title: rawTitle,
+          slug,
+          shortDescription: desc.slice(0, 220),
+          fullDescription: desc,
+          coverImage: coverUrl,
+          galleryImages: [],
+          category: techs.some((t) => /esp32|arduino|c\+\+|iot/i.test(t))
+            ? 'Embedded & IoT'
+            : 'Engineering & Software',
+          technologies: techs.length ? techs : ['GitHub', 'Engineering'],
+          hardwareComponents: [],
+          softwareTools: techs,
+          objectives: '',
+          implementationDetails: '',
+          results: '',
+          githubUrl: repo.html_url || '',
+          liveDemoUrl: repo.homepage || '',
+          videoUrl: '',
+          featured: false,
+          published: true,
+          order: 99,
+        },
+        diffFields: ['title', 'shortDescription', 'technologies', 'githubUrl', 'liveDemoUrl'],
       });
     }
     return out;
@@ -431,7 +552,13 @@ async function fetchOpenAlexWorks(authorQuery: string): Promise<DetectedCandidat
 }
 
 export default async function handler(req: VercelReq, res: VercelRes) {
+  applyStoreCors(req, res);
   res.setHeader('Cache-Control', 'no-store');
+
+  if (req.method === 'OPTIONS') {
+    const r = res.status(204);
+    return r.end ? r.end() : r.json({ ok: true });
+  }
 
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -452,15 +579,21 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       ? (JSON.parse(req.body || '{}') as Record<string, unknown>)
       : req.body ?? {};
 
-  // Read saved syncSettings from private Vercel Blob so daily cron knows user's RSS / ORCID / authorQuery
+  // Read saved syncSettings & snapshot from private Vercel Blob so daily cron knows user's RSS / ORCID / GitHub / live items
   const savedSettings = isBlobConfigured()
     ? await readBlobJson<Record<string, unknown> | null>(BLOB_PATHS.syncSettings, null)
     : null;
   const existingProposals = isBlobConfigured()
     ? await readBlobJson<Array<Record<string, unknown>>>(BLOB_PATHS.syncProposals, [])
     : [];
+  const liveSnapshot = isBlobConfigured()
+    ? await readBlobJson<Record<string, unknown> | null>(BLOB_PATHS.cmsSnapshot, null)
+    : null;
 
   const orcidId = String(body.orcidId || savedSettings?.orcidId || process.env.ORCID_ID || '').trim();
+  const githubUsername = String(
+    body.githubUsername ?? savedSettings?.githubUsername ?? process.env.GITHUB_USERNAME ?? 'Muhib2122'
+  ).trim();
   const authorQuery = String(
     body.authorQuery || savedSettings?.authorQuery || process.env.RESEARCH_AUTHOR_QUERY || ''
   ).trim();
@@ -486,26 +619,50 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       ? body.existingResearchTitles.map((t) => String(t).trim().toLowerCase())
       : []
   );
+  if (Array.isArray(body.existingProjectTitles)) {
+    body.existingProjectTitles.forEach((t) => existingTitles.add(String(t).trim().toLowerCase()));
+  }
+  const existingGithubUrls = new Set<string>(
+    Array.isArray(body.existingGithubUrls)
+      ? body.existingGithubUrls.map((u) => String(u).trim().toLowerCase().replace(/\/+$/, ''))
+      : []
+  );
+  if (liveSnapshot && typeof liveSnapshot === 'object') {
+    const snapProjects = Array.isArray((liveSnapshot as any).projects) ? (liveSnapshot as any).projects : [];
+    const snapResearch = Array.isArray((liveSnapshot as any).research) ? (liveSnapshot as any).research : [];
+    for (const p of snapProjects) {
+      if (p?.title) existingTitles.add(String(p.title).trim().toLowerCase());
+      if (p?.slug) existingTitles.add(String(p.slug).trim().toLowerCase().replace(/-/g, ' '));
+      if (p?.githubUrl) existingGithubUrls.add(String(p.githubUrl).trim().toLowerCase().replace(/\/+$/, ''));
+    }
+    for (const r of snapResearch) {
+      if (r?.title) existingTitles.add(String(r.title).trim().toLowerCase());
+    }
+  }
+
   const existingProposalKeys = new Set<string>();
   for (const p of existingProposals) {
     if (p.externalId) existingProposalKeys.add(String(p.externalId).toLowerCase());
     if (p.title) existingProposalKeys.add(String(p.title).trim().toLowerCase());
   }
 
-  const [orcidResults, openAlexResults, rssResults] = await Promise.all([
+  const [orcidResults, openAlexResults, rssResults, githubResults] = await Promise.all([
     orcidId ? fetchOrcidWorks(orcidId) : Promise.resolve([]),
     authorQuery ? fetchOpenAlexWorks(authorQuery) : Promise.resolve([]),
     rssFeedUrl ? fetchRssFeedItems(rssFeedUrl) : Promise.resolve([]),
+    githubUsername ? fetchGitHubUserRepos(githubUsername) : Promise.resolve([]),
   ]);
 
   const seen = new Set<string>();
   const detected: DetectedCandidate[] = [];
-  for (const item of [...rssResults, ...orcidResults, ...openAlexResults]) {
+  for (const item of [...rssResults, ...githubResults, ...orcidResults, ...openAlexResults]) {
     const titleKey = item.title.trim().toLowerCase();
     const extKey = item.externalId.toLowerCase();
+    const cleanSource = (item.sourceUrl || '').trim().toLowerCase().replace(/\/+$/, '');
     if (
       seen.has(titleKey) ||
       existingTitles.has(titleKey) ||
+      (cleanSource && existingGithubUrls.has(cleanSource)) ||
       existingProposalKeys.has(titleKey) ||
       existingProposalKeys.has(extKey)
     ) {
@@ -583,13 +740,14 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     }
     const summaryText =
       detected.length > 0
-        ? `Daily auto-check found ${detected.length} new item${detected.length > 1 ? 's' : ''} (RSS: ${rssResults.length}, ORCID: ${orcidResults.length}, OpenAlex: ${openAlexResults.length}).`
-        : `Daily auto-check complete: 0 new updates (RSS: ${rssResults.length}, ORCID: ${orcidResults.length}, OpenAlex: ${openAlexResults.length}).`;
+        ? `Daily auto-check found ${detected.length} new item${detected.length > 1 ? 's' : ''} (GitHub: ${githubResults.length}, RSS: ${rssResults.length}, ORCID: ${orcidResults.length}, OpenAlex: ${openAlexResults.length}).`
+        : `Daily auto-check complete: 0 new updates (GitHub: ${githubResults.length}, RSS: ${rssResults.length}, ORCID: ${orcidResults.length}, OpenAlex: ${openAlexResults.length}).`;
     await writeBlobJson(BLOB_PATHS.syncSettings, {
       enabled: true,
       linkedinUrl,
       researchgateUrl,
       orcidId,
+      githubUsername,
       authorQuery,
       rssFeedUrl,
       notificationEmail,
@@ -609,6 +767,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     emailProvider: getConfiguredEmailProvider(),
     emailResult,
     connectors: {
+      github: { configured: Boolean(githubUsername), found: githubResults.length, handle: githubUsername },
       rss: { configured: Boolean(rssFeedUrl), found: rssResults.length },
       orcid: { configured: Boolean(orcidId), found: orcidResults.length },
       researchgate: {

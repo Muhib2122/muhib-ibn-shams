@@ -14,6 +14,7 @@ import {
   sendSyncConfirmationEmail,
   type SyncEmailProposalSummary,
 } from './_lib/email.js';
+import { applyStoreCors } from '../store/_blobStore.js';
 
 interface VercelReq {
   method?: string;
@@ -24,6 +25,7 @@ interface VercelReq {
 interface VercelRes {
   status: (code: number) => VercelRes;
   json: (body: unknown) => void;
+  end?: () => void;
   setHeader: (name: string, value: string) => void;
 }
 
@@ -37,7 +39,13 @@ interface IncomingProposal {
 }
 
 export default async function handler(req: VercelReq, res: VercelRes) {
+  applyStoreCors(req, res);
   res.setHeader('Cache-Control', 'no-store');
+
+  if (req.method === 'OPTIONS') {
+    const r = res.status(204);
+    return r.end ? r.end() : r.json({ ok: true });
+  }
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
