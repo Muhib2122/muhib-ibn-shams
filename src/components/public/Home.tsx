@@ -3,49 +3,58 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   ArrowRight,
-  Download,
-  Cpu,
-  Zap,
-  Sun,
-  CheckCircle2,
+  ArrowUpRight,
+  Box,
   Compass,
-  Flame,
+  Download,
   ExternalLink,
-  Pin,
-  TrendingUp,
-  ThumbsUp,
+  Maximize2,
+  ShieldCheck,
+  Sparkles,
+  User,
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { resolveThemeMode } from '../../utils/themeUtils';
-import {
-  Hero3DParallaxFrame,
-  OrbitalProjectCard,
-  Stagger3DGrid,
-  Stagger3DItem,
-  Tilt3DCard,
-} from '../ui/Motion3DPrimitives';
+import { Tilt3DCard } from '../ui/Motion3DPrimitives';
+import BrandSocialIcon, { getBrandVisualMeta } from '../ui/BrandSocialIcon';
+import EngineeringStudioCanvas from '../3d/EngineeringStudioCanvas';
+import Showcase3DDeck from './Showcase3DDeck';
+import InteractiveStackPhysics from './InteractiveStackPhysics';
+import OrbitalJourneyDial from './OrbitalJourneyDial';
 import {
   SectionExtraBlocks,
   useSectionCustomization,
 } from './SectionStudioRenderer';
-import RealProjectCover from '../ui/RealProjectCover';
-import EngineeringStudioCanvas from '../3d/EngineeringStudioCanvas';
 import type { PublicStudioContextValue } from './PublicLayout';
-import {
-  dedupeKey,
-  isPlaceholderOrAiImage,
-  normalizeRealMediaUrl,
-} from '../../utils/mediaUrl';
+import { isPlaceholderOrAiImage, normalizeRealMediaUrl } from '../../utils/mediaUrl';
 
 export default function Home() {
-  const { hero, profile, projects, research, services, highlights, resume, siteSettings } =
-    usePortfolio();
+  const {
+    hero,
+    profile,
+    projects,
+    skills,
+    education,
+    experience,
+    research,
+    certificates,
+    achievements,
+    socialLinks,
+    resume,
+    siteSettings,
+  } = usePortfolio();
+
   const studio = useOutletContext<PublicStudioContextValue | undefined>();
+  const prefersReduced = useReducedMotion();
+  const [heroView, setHeroView] = useState<'portrait' | '3d'>('portrait');
+  const [activeCredTab, setActiveCredTab] = useState<'certificates' | 'research'>('certificates');
+  const [previewCertIdx, setPreviewCertIdx] = useState<number>(0);
+
   const {
     custom: homeCustom,
     headingStyle,
@@ -58,525 +67,574 @@ export default function Home() {
 
   const publishedProjects = projects.filter((p) => p.published);
   const featuredProjects =
-    publishedProjects.filter((p) => p.featured).slice(0, 3).length > 0
-      ? publishedProjects.filter((p) => p.featured).slice(0, 3)
-      : publishedProjects.slice(0, 3);
-  const publishedServices = services.filter((s) => s.published);
+    publishedProjects.filter((p) => p.featured).length >= 3
+      ? publishedProjects.filter((p) => p.featured)
+      : publishedProjects;
+  const publishedSkills = skills.filter((s) => s.published);
+  const publishedEdu = education.filter((e) => e.published);
+  const publishedExp = experience.filter((e) => e.published);
   const publishedResearch = research.filter((r) => r.published);
-
-  // Exclude Highlights that already appear verbatim in Featured Projects or Research Publications right below on Home
-  const featuredProjectKeys = featuredProjects.map((p) => dedupeKey(p.title));
-  const researchKeys = publishedResearch.map((r) => dedupeKey(r.title));
-
-  const distinctHighlights = [...highlights]
-    .filter((h) => {
-      if (!h.published) return false;
-      const hk = dedupeKey(h.title);
-      if (featuredProjectKeys.some((pk) => hk.includes('facebot') && pk.includes('facebot'))) {
-        return false;
-      }
-      if (featuredProjectKeys.some((pk) => hk.includes('solar tracker') && pk.includes('solar tracking'))) {
-        return false;
-      }
-      if (researchKeys.length > 0 && (hk.includes('oil crisis') || h.category === 'Research Highlight')) {
-        return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-      return (a.order || 99) - (b.order || 99);
-    })
-    .slice(0, 3);
-
-  const featuredHighlights =
-    distinctHighlights.length > 0
-      ? distinctHighlights
-      : highlights.filter((h) => h.published).slice(0, 3);
+  const publishedCerts = certificates.filter((c) => c.published);
+  const publishedAch = achievements.filter((a) => a.published);
+  const visibleSocialLinks = socialLinks.filter((l) => l.published !== false);
 
   const themeMode = resolveThemeMode(siteSettings);
   const isDay = themeMode === 'day';
 
-  const portraitSrc = hero?.profileImage || profile?.profileImage;
+  const portraitSrc = hero?.profileImage || profile?.profileImage || '/images/muhib-profile.jpg';
   const primaryRoute =
     hero?.primaryCtaLink && hero.primaryCtaLink.startsWith('/')
       ? hero.primaryCtaLink
       : '/projects';
 
+  // Floating Hero preview thumbnails for gentle mouse parallax (inspired by Video 1)
+  const floatCardOneImg = publishedProjects[0]?.coverImage
+    ? normalizeRealMediaUrl(publishedProjects[0].coverImage)
+    : '/images/real/facebot-web-real.png';
+  const floatCardTwoImg = publishedProjects[1]?.coverImage
+    ? normalizeRealMediaUrl(publishedProjects[1].coverImage)
+    : '/images/real/solar-tracker-aiub.jpg';
+
+  const pxRaw = useMotionValue(0);
+  const pyRaw = useMotionValue(0);
+  const pxSpring = useSpring(pxRaw, { stiffness: 120, damping: 24 });
+  const pySpring = useSpring(pyRaw, { stiffness: 120, damping: 24 });
+
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (prefersReduced) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5;
+    const ny = (e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5;
+    pxRaw.set(nx * 18);
+    pyRaw.set(ny * 14);
+  };
+
+  const activeCert = publishedCerts[Math.min(previewCertIdx, Math.max(0, publishedCerts.length - 1))];
+  const activeCertImg =
+    activeCert && !isPlaceholderOrAiImage(activeCert.certificateImage)
+      ? normalizeRealMediaUrl(activeCert.certificateImage)
+      : '';
+
   return (
-    <div className="relative overflow-hidden">
-      {/* Calm Two-Column Architectural Hero with Dedicated Interactive 3D Window */}
-      <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-14 sm:pb-20 space-y-12">
-        <Hero3DParallaxFrame>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Left Editorial Bio & Actions */}
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:col-span-6 space-y-5 text-center lg:text-left"
+    <div className="relative overflow-x-clip">
+      {/* ===================================================================
+          CHAPTER 01 — Calm Editorial Portrait + Floating Previews / 3D Switch
+         =================================================================== */}
+      <section
+        onPointerMove={handleHeroPointerMove}
+        className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-14 sm:pb-24"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Editorial Identity */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6 space-y-6 text-center lg:text-left"
+          >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--app-surface)] border border-[var(--accent-border)] text-[var(--accent-primary)] text-xs font-mono tracking-wider uppercase">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                {homeCustom?.customKicker?.trim() ||
+                  'Hi, I am Muhib Ibn Shams · AIUB EEE'}
+              </span>
+            </div>
+
+            <h1
+              className={`text-4xl sm:text-6xl xl:text-[4.25rem] font-semibold tracking-tight leading-[1.06] text-[var(--app-heading)] ${headingEffectClass}`}
+              style={{ fontFamily: "'Fraunces', Georgia, serif", ...headingStyle }}
             >
-              <div className="flex flex-col sm:flex-row lg:justify-start justify-center items-center gap-3.5">
-                {portraitSrc && (
+              {homeCustom?.customHeading?.trim() ? (
+                homeCustom.customHeading.trim()
+              ) : (
+                <>
+                  Electrical &amp; Web{' '}
+                  <em className="italic font-normal text-[var(--accent-primary)]">
+                    Systems Builder.
+                  </em>
+                </>
+              )}
+            </h1>
+
+            <p
+              className={`text-base sm:text-lg font-medium text-[var(--accent-secondary)] ${subheadingEffectClass}`}
+              style={subheadingStyle}
+            >
+              {homeCustom?.customSubheading?.trim() ||
+                hero?.subtitle ||
+                profile?.professionalTitle}
+            </p>
+
+            <p
+              className={`max-w-xl mx-auto lg:mx-0 text-sm sm:text-base text-[var(--app-text)] leading-relaxed font-light ${bodyEffectClass}`}
+              style={bodyStyle}
+            >
+              {hero?.description ||
+                profile?.shortBio ||
+                'Designing Arduino/ESP32 hardware prototypes, 9-bus Simulink studies, and calm full-stack web apps.'}
+            </p>
+
+            {homeCustom?.sectionBannerImage && (
+              <figure className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-md">
+                <img
+                  src={homeCustom.sectionBannerImage}
+                  alt={homeCustom.sectionBannerCaption || 'Featured Showcase'}
+                  referrerPolicy="no-referrer"
+                  className="w-full max-h-[240px] object-cover"
+                />
+                {homeCustom.sectionBannerCaption && (
+                  <figcaption className="px-4 py-2 text-xs font-mono text-[var(--app-muted)] border-t border-[var(--app-border)]">
+                    {homeCustom.sectionBannerCaption}
+                  </figcaption>
+                )}
+              </figure>
+            )}
+
+            <div className="flex flex-col sm:flex-row items-center lg:justify-start justify-center gap-3 pt-1">
+              <Link
+                to={primaryRoute}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full peaceful-btn-primary text-sm font-semibold keep-white"
+              >
+                <span>{hero?.primaryCtaText || 'Explore Work'}</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+
+              {resume?.published !== false && (
+                <Link
+                  to="/resume"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[var(--app-surface)] hover:bg-[var(--app-surface-muted)] text-[var(--app-heading)] border border-[var(--app-border-strong)] text-sm font-semibold transition-all"
+                >
+                  <Download className="w-4 h-4 text-[var(--accent-secondary)]" />
+                  <span>{hero?.secondaryCtaText || 'Resume (PDF)'}</span>
+                </Link>
+              )}
+
+              <Link
+                to="/user-panel"
+                className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full border text-sm font-semibold transition-all ${
+                  isDay
+                    ? 'bg-[#e7f0eb]/92 hover:bg-[#d8e7df] text-[#356152] border-[#9bbcaf]'
+                    : 'bg-[#2a3832]/90 hover:bg-[#35463f] text-[#b4d6c8] border-[#4f7f6e]/50'
+                }`}
+              >
+                <Compass className="w-4 h-4" />
+                <span>3D Studio</span>
+              </Link>
+            </div>
+          </motion.div>
+
+          {/* Right Portrait Showcase + Floating Thumbnails OR Live 3D View Switch */}
+          <div className="lg:col-span-6 space-y-3.5">
+            {/* Calm Mode Switcher Pill: Portrait vs Interactive 3D Stage vs Fullscreen 3D View */}
+            {studio?.show3d && (
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)]">
+                  <button
+                    type="button"
+                    onClick={() => setHeroView('portrait')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                      heroView === 'portrait'
+                        ? 'peaceful-btn-primary keep-white'
+                        : 'text-[var(--app-muted)] hover:text-[var(--app-heading)]'
+                    }`}
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    <span>Portrait</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroView('3d')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                      heroView === '3d'
+                        ? 'peaceful-btn-primary keep-white'
+                        : 'text-[var(--app-muted)] hover:text-[var(--app-heading)]'
+                    }`}
+                  >
+                    <Box className="w-3.5 h-3.5" />
+                    <span>3D Apparatus</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => studio.setInspectMode(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] hover:border-[var(--accent-primary)] text-xs font-mono text-[var(--app-heading)] transition-colors cursor-pointer"
+                >
+                  <Maximize2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <span>3D View</span>
+                </button>
+              </div>
+            )}
+
+            {heroView === '3d' && studio?.show3d ? (
+              <EngineeringStudioCanvas
+                activeModel={studio.activeModel}
+                onSelectModel={studio.setActiveModel}
+                autoShuffle={studio.autoShuffle}
+                onToggleAutoShuffle={studio.toggleAutoShuffle}
+                inspectMode={studio.inspectMode}
+                onToggleInspectMode={studio.toggleInspectMode}
+                heightClass="h-[380px] sm:h-[440px]"
+              />
+            ) : (
+              <div className="relative h-[380px] sm:h-[440px] flex items-center justify-center">
+                {/* Subtle Parallax Floating Left Card (Video 1 motif) */}
+                {!prefersReduced && (
                   <motion.div
-                    whileHover={{ scale: 1.06, rotateZ: 1 }}
-                    transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-                    className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-[#e4c8b2] p-0.5 bg-[#fffbf6] shrink-0"
-                    style={{
-                      boxShadow:
-                        '0 14px 28px -10px rgba(74, 53, 38, 0.24), inset 0 1px 0 rgba(255,255,255,0.9)',
-                    }}
+                    style={{ x: pxSpring, y: pySpring }}
+                    className="hidden sm:block absolute left-0 top-6 w-40 h-28 rounded-2xl overflow-hidden border border-[var(--app-border-strong)] shadow-xl bg-[var(--app-surface-solid)] -rotate-6 z-0 opacity-90"
                   >
                     <img
-                      src={portraitSrc}
-                      alt={profile?.fullName || 'Muhib Ibn Shams'}
-                      className="w-full h-full object-cover rounded-[14px]"
+                      src={floatCardOneImg}
+                      alt="FaceBot ESP32 preview"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
                     />
                   </motion.div>
                 )}
 
-                <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[var(--app-surface)] border border-[var(--accent-border)] text-[var(--accent-primary)] text-xs font-medium tracking-wide">
-                  <Cpu className="w-3.5 h-3.5" />
-                  <span>
-                    {homeCustom?.customKicker?.trim() ||
-                      'AIUB EEE Undergraduate · Renewable Energy & IoT'}
-                  </span>
-                </div>
-              </div>
-
-              <h1
-                className={`text-4xl sm:text-5xl xl:text-6xl font-semibold tracking-tight text-[var(--app-heading)] ${headingEffectClass}`}
-                style={{ fontFamily: "'Fraunces', Georgia, serif", ...headingStyle }}
-              >
-                {homeCustom?.customHeading?.trim() ||
-                  hero?.headline ||
-                  profile?.fullName ||
-                  'Muhib Ibn Shams'}
-              </h1>
-
-              <p
-                className={`text-base sm:text-lg font-medium text-[var(--accent-primary)] tracking-tight ${subheadingEffectClass}`}
-                style={subheadingStyle}
-              >
-                {homeCustom?.customSubheading?.trim() ||
-                  hero?.subtitle ||
-                  profile?.professionalTitle ||
-                  'Electrical & Electronic Engineering Student'}
-              </p>
-
-              <p
-                className={`max-w-xl mx-auto lg:mx-0 text-sm sm:text-base text-[var(--app-text)] leading-relaxed font-light ${bodyEffectClass}`}
-                style={bodyStyle}
-              >
-                {hero?.description ||
-                  profile?.shortBio ||
-                  'Specializing in Renewable Energy Systems, Intelligent Power Grids, Solar PV, and Embedded IoT Solutions.'}
-              </p>
-
-              {homeCustom?.sectionBannerImage && (
-                <div className="pt-1">
-                  <figure className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-lg">
-                    <img
-                      src={homeCustom.sectionBannerImage}
-                      alt={homeCustom.sectionBannerCaption || 'Featured Showcase'}
-                      referrerPolicy="no-referrer"
-                      className="w-full max-h-[260px] object-cover"
-                    />
-                    {homeCustom.sectionBannerCaption && (
-                      <figcaption className="px-4 py-2 text-xs font-mono text-[var(--app-muted)] border-t border-[var(--app-border)]">
-                        {homeCustom.sectionBannerCaption}
-                      </figcaption>
-                    )}
-                  </figure>
-                </div>
-              )}
-
-              <div className="flex flex-col sm:flex-row items-center lg:justify-start justify-center gap-3 pt-1">
-                <Link
-                  to={primaryRoute}
-                  className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-2xl peaceful-btn-primary text-sm font-semibold keep-white"
-                >
-                  <span>{hero?.primaryCtaText || 'Explore Projects'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-
-                {resume?.published !== false && (
-                  <Link
-                    to="/resume"
-                    className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-3 rounded-2xl bg-[var(--app-surface)] hover:bg-[var(--app-surface-muted)] text-[var(--app-heading)] border border-[var(--app-border-strong)] text-sm font-semibold transition-all"
+                {/* Subtle Parallax Floating Right Card */}
+                {!prefersReduced && (
+                  <motion.div
+                    style={{ x: pxSpring, y: pySpring }}
+                    className="hidden sm:block absolute right-0 bottom-8 w-44 h-32 rounded-2xl overflow-hidden border border-[var(--app-border-strong)] shadow-xl bg-[var(--app-surface-solid)] rotate-6 z-0 opacity-90"
                   >
-                    <Download className="w-4 h-4 text-[var(--accent-secondary)]" />
-                    <span>{hero?.secondaryCtaText || 'Resume (PDF)'}</span>
-                  </Link>
+                    <img
+                      src={floatCardTwoImg}
+                      alt="Arduino Solar Tracker preview"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </motion.div>
                 )}
 
-                <Link
-                  to="/user-panel"
-                  className={`w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-3 rounded-2xl border text-sm font-semibold transition-all ${
-                    isDay
-                      ? 'bg-[#e7f0eb]/92 hover:bg-[#d8e7df] text-[#356152] border-[#9bbcaf]'
-                      : 'bg-[#2a3832]/90 hover:bg-[#35463f] text-[#b4d6c8] border-[#4f7f6e]/50'
-                  }`}
-                >
-                  <Compass className="w-4 h-4" />
-                  <span>3D Studio</span>
-                </Link>
-              </div>
-            </motion.div>
+                {/* Center Framed Portrait */}
+                <Tilt3DCard maxTilt={5} className="relative z-10 w-[275px] sm:w-[325px] h-[360px] sm:h-[410px]">
+                  <div className="peaceful-card-3d w-full h-full rounded-[32px] overflow-hidden p-2 bg-[var(--app-surface-solid)]">
+                    <div className="relative w-full h-full rounded-[24px] overflow-hidden">
+                      <img
+                        src={portraitSrc}
+                        alt={profile?.fullName || 'Muhib Ibn Shams'}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#1b1714]/88 via-[#1b1714]/45 to-transparent text-white keep-white">
+                        <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#e8b89a]">
+                          B.Sc. EEE · AIUB
+                        </div>
+                        <div className="text-base font-semibold text-white mt-0.5">
+                          {profile?.fullName || 'Muhib Ibn Shams'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </Tilt3DCard>
 
-            {/* Right Framed Interactive 3D Engineering Stage (Clear & Unobscured) */}
-            {studio?.show3d && (
-              <div className="lg:col-span-6">
-                <EngineeringStudioCanvas
-                  activeModel={studio.activeModel}
-                  onSelectModel={studio.setActiveModel}
-                  autoShuffle={studio.autoShuffle}
-                  onToggleAutoShuffle={studio.toggleAutoShuffle}
-                  inspectMode={studio.inspectMode}
-                  onToggleInspectMode={studio.toggleInspectMode}
-                  heightClass="h-[360px] sm:h-[420px] lg:h-[465px]"
-                />
+                {/* Still keep fullscreen 3D View portal mountable even while on Portrait tab */}
+                {studio?.show3d && studio.inspectMode && (
+                  <EngineeringStudioCanvas
+                    activeModel={studio.activeModel}
+                    onSelectModel={studio.setActiveModel}
+                    autoShuffle={studio.autoShuffle}
+                    onToggleAutoShuffle={studio.toggleAutoShuffle}
+                    inspectMode={studio.inspectMode}
+                    onToggleInspectMode={studio.toggleInspectMode}
+                    heightClass="h-[380px] sm:h-[440px]"
+                  />
+                )}
               </div>
             )}
           </div>
-        </Hero3DParallaxFrame>
-
-        {/* Clean Key Stats Grid (Zero overlap with 3D controls) */}
-        <Stagger3DGrid className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Stagger3DItem>
-            <Tilt3DCard maxTilt={6} accentColor="#d17b56">
-              <div className="peaceful-card-3d h-full p-5 sm:p-6 rounded-2xl text-center sm:text-left">
-                <span className="block text-xl sm:text-2xl font-bold text-[var(--accent-primary)] whitespace-nowrap">
-                  B.Sc. EEE
-                </span>
-                <span className="text-xs text-[var(--app-muted)] mt-1 block">
-                  {profile?.cgpa || 'CGPA: 3.30 / 4.00'}
-                </span>
-              </div>
-            </Tilt3DCard>
-          </Stagger3DItem>
-
-          <Stagger3DItem>
-            <Tilt3DCard maxTilt={6} accentColor="#4f7f6e">
-              <div className="peaceful-card-3d h-full p-5 sm:p-6 rounded-2xl text-center sm:text-left">
-                <span className="block text-xl sm:text-2xl font-bold text-[var(--accent-secondary)]">
-                  SSRN Preprint
-                </span>
-                <span className="text-xs text-[var(--app-muted)] font-mono mt-1 block">
-                  Renewable Energy · 2026
-                </span>
-              </div>
-            </Tilt3DCard>
-          </Stagger3DItem>
-
-          <Stagger3DItem>
-            <Tilt3DCard maxTilt={6} accentColor="#d17b56">
-              <div className="peaceful-card-3d h-full p-5 sm:p-6 rounded-2xl text-center sm:text-left">
-                <span className="block text-2xl sm:text-3xl font-bold text-[var(--accent-primary)]">
-                  {publishedProjects.length}
-                </span>
-                <span className="text-xs text-[var(--app-muted)] font-mono mt-1 block">
-                  Hardware &amp; Web Projects
-                </span>
-              </div>
-            </Tilt3DCard>
-          </Stagger3DItem>
-
-          <Stagger3DItem>
-            <Tilt3DCard maxTilt={6} accentColor="#4f7f6e">
-              <div className="peaceful-card-3d h-full p-5 sm:p-6 rounded-2xl text-center sm:text-left">
-                <span className="block text-2xl sm:text-3xl font-bold text-[var(--accent-secondary)]">
-                  AIUB
-                </span>
-                <span className="text-xs text-[var(--app-muted)] font-mono mt-1 block">
-                  Dept. of EEE · Dhaka
-                </span>
-              </div>
-            </Tilt3DCard>
-          </Stagger3DItem>
-        </Stagger3DGrid>
-      </section>
-
-      {/* Core Engineering Focus Section */}
-      <section className="py-16 border-t border-[var(--app-border)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center space-y-2.5 mb-12">
-            <span className="text-xs font-mono uppercase tracking-wider text-[var(--accent-primary)]">
-              Disciplines
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--app-heading)]">
-              Core Engineering Focus
-            </h2>
-            <p className="text-[var(--app-text)] max-w-2xl mx-auto text-sm sm:text-base">
-              Bridging embedded hardware prototyping, power system simulation, and clean web applications.
-            </p>
-          </div>
-
-          <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-7">
-            {(publishedServices.length > 0 ? publishedServices : []).map((srv, idx) => {
-              const Icon =
-                srv.icon?.toLowerCase() === 'sun'
-                  ? Sun
-                  : srv.icon?.toLowerCase() === 'zap'
-                  ? Zap
-                  : Cpu;
-              return (
-                <Stagger3DItem key={srv.id || srv.title || idx}>
-                  <Tilt3DCard
-                    maxTilt={6}
-                    accentColor={idx % 2 === 0 ? '#d17b56' : '#4f7f6e'}
-                  >
-                    <div className="peaceful-card-3d h-full p-7 rounded-3xl space-y-4">
-                      <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)]">
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <h3 className="text-lg font-semibold text-[var(--app-heading)]">
-                        {srv.title}
-                      </h3>
-                      <p className="text-[var(--app-text)] text-sm leading-relaxed">
-                        {srv.description}
-                      </p>
-                      {srv.features && srv.features.length > 0 && (
-                        <ul className="space-y-1.5 pt-3 border-t border-[var(--app-border)]">
-                          {srv.features.map((feat, fIdx) => (
-                            <li
-                              key={fIdx}
-                              className="flex items-center gap-2 text-xs font-mono text-[var(--app-muted)]"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-secondary)] flex-shrink-0" />
-                              <span>{feat}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </Tilt3DCard>
-                </Stagger3DItem>
-              );
-            })}
-          </Stagger3DGrid>
         </div>
       </section>
 
-      {/* Featured Projects Section */}
-      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[var(--app-border)]">
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-10 gap-3">
-          <div>
-            <span className="text-[var(--accent-primary)] font-mono text-xs uppercase tracking-wider">
-              Selected Builds
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-semibold text-[var(--app-heading)] mt-1">
-              Featured Projects
-            </h2>
-          </div>
-          <Link
-            to="/projects"
-            className="inline-flex items-center space-x-1.5 text-sm font-semibold text-[var(--accent-primary)] hover:underline"
-          >
-            <span>All {publishedProjects.length} Projects</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-7">
-          {featuredProjects.map((project, pIdx) => (
-            <Stagger3DItem key={project.id || project.slug}>
-              <OrbitalProjectCard
-                accentColor={pIdx === 1 ? '#4f7f6e' : '#d17b56'}
+      {/* ===================================================================
+          CHAPTER 02 — Arch Portal Story & 4 Corner Metrics ("Code/Engineering that earns real results")
+         =================================================================== */}
+      <section className="py-16 sm:py-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[var(--app-border)]">
+        <div className="relative py-6 sm:py-10">
+          {/* 4 Calm Corner Metrics flanking the central arch (Video 1 pattern) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div className="peaceful-card-3d rounded-2xl p-4 sm:p-5">
+              <div
+                className="text-2xl sm:text-3xl font-semibold text-[var(--app-heading)]"
+                style={{ fontFamily: "'Fraunces', Georgia, serif" }}
               >
-                <div className="peaceful-card-3d h-full rounded-3xl overflow-hidden flex flex-col group">
-                  <RealProjectCover
-                    src={project.coverImage}
-                    alt={project.title}
-                    category={project.category}
-                    heightClass="h-52"
-                    hideOverlayBadge
+                3.30 <span className="text-sm font-normal text-[var(--app-muted)]">/ 4.00</span>
+              </div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-muted)] mt-1">
+                AIUB B.Sc. EEE CGPA
+              </div>
+            </div>
+
+            <div className="peaceful-card-3d rounded-2xl p-4 sm:p-5">
+              <div
+                className="text-2xl sm:text-3xl font-semibold text-[var(--accent-primary)]"
+                style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+              >
+                {publishedProjects.length}+
+              </div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-muted)] mt-1">
+                Hardware &amp; Web Builds
+              </div>
+            </div>
+
+            <div className="peaceful-card-3d rounded-2xl p-4 sm:p-5">
+              <div
+                className="text-2xl sm:text-3xl font-semibold text-[var(--accent-secondary)]"
+                style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+              >
+                {publishedCerts.length}
+              </div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-muted)] mt-1">
+                Verified Certificates
+              </div>
+            </div>
+
+            <div className="peaceful-card-3d rounded-2xl p-4 sm:p-5">
+              <div
+                className="text-2xl sm:text-3xl font-semibold text-[var(--app-heading)]"
+                style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+              >
+                {publishedResearch.length} SSRN
+              </div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-muted)] mt-1">
+                Energy Preprint · 2026
+              </div>
+            </div>
+          </div>
+
+          {/* Arch Narrative Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="peaceful-card-3d rounded-t-[80px] sm:rounded-t-[130px] rounded-b-[32px] p-7 sm:p-12 overflow-hidden"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+              <div className="md:col-span-4 flex justify-center">
+                <div className="w-44 h-56 sm:w-52 sm:h-64 rounded-t-[100px] rounded-b-3xl overflow-hidden border-2 border-[var(--accent-border)] shadow-xl bg-[var(--app-surface-solid)]">
+                  <img
+                    src={portraitSrc}
+                    alt={profile?.fullName || 'Muhib Ibn Shams'}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
                   />
+                </div>
+              </div>
 
-                  <div className="p-6 flex-grow flex flex-col justify-between space-y-4">
-                    <div className="space-y-2">
-                      <span className="inline-block text-[11px] font-mono text-[var(--accent-secondary)]">
-                        {project.category}
-                      </span>
-                      <h3 className="text-lg font-semibold text-[var(--app-heading)] group-hover:text-[var(--accent-primary)] transition-colors">
-                        {project.title}
-                      </h3>
-                      <p className="text-[var(--app-text)] text-sm line-clamp-3 leading-relaxed">
-                        {project.shortDescription}
-                      </p>
-                    </div>
+              <div className="md:col-span-8 space-y-5">
+                <span className="text-xs font-mono uppercase tracking-[0.18em] text-[var(--accent-primary)]">
+                  02 · About Me
+                </span>
+                <h2
+                  className="text-2xl sm:text-4xl font-semibold tracking-tight text-[var(--app-heading)] leading-snug"
+                  style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+                >
+                  I&apos;m Muhib, turning circuits &amp; code into{' '}
+                  <em className="italic font-normal text-[var(--accent-secondary)]">
+                    calm, reliable systems.
+                  </em>
+                </h2>
+                <p className="text-sm sm:text-base text-[var(--app-text)] leading-relaxed">
+                  {profile?.detailedBio || profile?.shortBio}
+                </p>
 
-                    <div className="pt-3 border-t border-[var(--app-border)] flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {project.technologies.slice(0, 2).map((tech, idx) => (
-                          <span
-                            key={idx}
-                            className="text-[11px] font-mono text-[var(--app-muted)] bg-[var(--app-surface-muted)] px-2 py-0.5 rounded-md"
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-
-                      <Link
-                        to={`/projects/${project.slug}`}
-                        className="inline-flex items-center space-x-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline whitespace-nowrap"
-                      >
-                        <span>Details</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-[var(--app-border)] text-xs">
+                  <div>
+                    <span className="block text-[10px] font-mono uppercase text-[var(--app-muted)]">
+                      Location
+                    </span>
+                    <span className="font-semibold text-[var(--app-heading)] mt-0.5 block">
+                      Bashundhara, Dhaka
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-mono uppercase text-[var(--app-muted)]">
+                      Timeline
+                    </span>
+                    <span className="font-semibold text-[var(--app-heading)] mt-0.5 block">
+                      2024 – 2028
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-mono uppercase text-[var(--app-muted)]">
+                      Discipline
+                    </span>
+                    <span className="font-semibold text-[var(--app-heading)] mt-0.5 block">
+                      B.Sc. in EEE (AIUB)
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-mono uppercase text-[var(--app-muted)]">
+                      Focus
+                    </span>
+                    <span className="font-semibold text-[var(--app-heading)] mt-0.5 block">
+                      Hardware · Power · Web
+                    </span>
                   </div>
                 </div>
-              </OrbitalProjectCard>
-            </Stagger3DItem>
-          ))}
-        </Stagger3DGrid>
+              </div>
+            </div>
+          </motion.div>
+        </div>
       </section>
 
-      {/* Distinct Career Highlights Section (Non-duplicated milestones) */}
-      {featuredHighlights.length > 0 && (
-        <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[var(--app-border)]">
-          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-10 gap-3">
+      {/* ===================================================================
+          CHAPTER 03 — 3D Tilted Layered Project Deck ("Things I've built")
+         =================================================================== */}
+      <Showcase3DDeck projects={featuredProjects} />
+
+      {/* ===================================================================
+          CHAPTER 04 — Interactive Physics Skill Stack ("The stack, in your hands")
+         =================================================================== */}
+      <InteractiveStackPhysics skills={publishedSkills} />
+
+      {/* ===================================================================
+          CHAPTER 05 — Orbital Year Dial ("Education & experience", 2018 -> 2028)
+         =================================================================== */}
+      <OrbitalJourneyDial
+        education={publishedEdu}
+        experience={publishedExp}
+        research={publishedResearch}
+      />
+
+      {/* ===================================================================
+          CHAPTER 06 — "The numbers." Clean Certificates & Research Ledger
+         =================================================================== */}
+      <section className="py-20 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[var(--app-border)]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Left Numeral Display & Preview */}
+          <div className="lg:col-span-5 space-y-6">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[var(--accent-primary)] font-mono text-xs uppercase tracking-wider">
-                <Flame className="w-3.5 h-3.5" />
-                <span>LinkedIn &amp; Career Spotlight</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.16em] text-[var(--accent-primary)]">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>06 · Recognition</span>
               </span>
-              <h2 className="text-3xl sm:text-4xl font-semibold text-[var(--app-heading)] mt-1">
-                Highlights
+              <h2
+                className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--app-heading)] mt-1"
+                style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+              >
+                The numbers.
               </h2>
             </div>
-            <Link
-              to="/highlights"
-              className="inline-flex items-center space-x-1.5 text-sm font-semibold text-[var(--accent-primary)] hover:underline"
-            >
-              <span>View All Highlights</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+
+            <div className="flex items-baseline gap-4">
+              <span
+                className="text-7xl sm:text-8xl font-semibold text-[var(--accent-primary)] leading-none"
+                style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+              >
+                {activeCredTab === 'certificates' ? publishedCerts.length : publishedResearch.length}
+              </span>
+              <div className="text-sm text-[var(--app-muted)] font-mono">
+                <div className="text-[var(--app-heading)] font-semibold">
+                  {activeCredTab === 'certificates'
+                    ? 'Verified Certificates'
+                    : 'Published Research Preprint'}
+                </div>
+                <div>+ {publishedAch.length} academic &amp; club honors</div>
+              </div>
+            </div>
+
+            <div className="inline-flex p-1 rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+              <button
+                type="button"
+                onClick={() => setActiveCredTab('certificates')}
+                className={`px-4 py-2 rounded-xl text-xs font-mono transition-all cursor-pointer ${
+                  activeCredTab === 'certificates'
+                    ? 'peaceful-btn-primary keep-white'
+                    : 'text-[var(--app-muted)] hover:text-[var(--app-heading)]'
+                }`}
+              >
+                Certificates ({publishedCerts.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveCredTab('research')}
+                className={`px-4 py-2 rounded-xl text-xs font-mono transition-all cursor-pointer ${
+                  activeCredTab === 'research'
+                    ? 'peaceful-btn-primary keep-white'
+                    : 'text-[var(--app-muted)] hover:text-[var(--app-heading)]'
+                }`}
+              >
+                Research ({publishedResearch.length})
+              </button>
+            </div>
+
+            {/* Clean Real Certificate Image Preview */}
+            {activeCredTab === 'certificates' && activeCertImg && (
+              <div className="peaceful-card-3d rounded-3xl overflow-hidden p-3 bg-[var(--app-surface-solid)]">
+                <img
+                  src={activeCertImg}
+                  alt={activeCert?.title || 'Certificate preview'}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-48 object-contain rounded-2xl bg-[#f7f2eb]"
+                />
+                <div className="pt-2.5 px-1 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-[var(--app-heading)] truncate">
+                    {activeCert?.title}
+                  </span>
+                  {activeCert?.verificationUrl && (
+                    <a
+                      href={activeCert.verificationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[var(--accent-primary)] font-mono shrink-0 hover:underline"
+                    >
+                      Verify ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
-          <Stagger3DGrid className="grid grid-cols-1 md:grid-cols-3 gap-7">
-            {featuredHighlights.map((hl, idx) => {
-              const realMedia =
-                hl.mediaImage && !isPlaceholderOrAiImage(hl.mediaImage)
-                  ? normalizeRealMediaUrl(hl.mediaImage)
-                  : '';
-              return (
-                <Stagger3DItem key={hl.id || hl.title || idx}>
-                  <Tilt3DCard
-                    maxTilt={6}
-                    accentColor={idx % 2 === 0 ? '#d17b56' : '#4f7f6e'}
+          {/* Right Clean Hairline Ledger Rows */}
+          <div className="lg:col-span-7 divide-y divide-[var(--app-border)] border-t border-b border-[var(--app-border)]">
+            {activeCredTab === 'certificates'
+              ? publishedCerts.map((cert, idx) => (
+                  <div
+                    key={cert.id || cert.title || idx}
+                    onMouseEnter={() => setPreviewCertIdx(idx)}
+                    className={`py-4 sm:py-5 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-colors ${
+                      idx === previewCertIdx ? 'bg-[var(--accent-soft)]/50 rounded-xl px-3' : ''
+                    }`}
                   >
-                    <article className="peaceful-card-3d h-full rounded-3xl overflow-hidden flex flex-col">
-                      {realMedia && (
-                        <RealProjectCover
-                          src={realMedia}
-                          alt={hl.title}
-                          category={hl.category}
-                          heightClass="h-44"
-                          hideOverlayBadge
-                        />
-                      )}
-                      <div className="p-6 flex-grow flex flex-col justify-between space-y-4">
-                        <div className="space-y-2.5">
-                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
-                              {hl.pinned && <Pin className="w-3 h-3" />}
-                              <span>{hl.category}</span>
-                            </span>
-                            <span className="text-[var(--app-muted)]">{hl.publishedDate}</span>
-                          </div>
-                          <h3 className="text-lg font-semibold text-[var(--app-heading)] leading-snug">
-                            {hl.title}
-                          </h3>
-                          <p className="text-sm text-[var(--app-text)] line-clamp-3 leading-relaxed">
-                            {hl.summary || hl.postText}
-                          </p>
-                        </div>
-
-                        <div className="pt-3 border-t border-[var(--app-border)] flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 text-xs font-mono">
-                            {hl.impressions && (
-                              <span className="inline-flex items-center gap-1 text-[var(--accent-secondary)]">
-                                <TrendingUp className="w-3.5 h-3.5" />
-                                <span>{hl.impressions}</span>
-                              </span>
-                            )}
-                            {typeof hl.reactions === 'number' && (
-                              <span className="inline-flex items-center gap-1 text-[var(--app-muted)]">
-                                <ThumbsUp className="w-3 h-3" />
-                                <span>{hl.reactions}</span>
-                              </span>
-                            )}
-                            {!hl.impressions && typeof hl.reactions !== 'number' && (
-                              <span className="text-[var(--app-muted)] truncate max-w-[160px]">
-                                {hl.sourceLabel}
-                              </span>
-                            )}
-                          </div>
-
-                          {hl.sourceUrl ? (
-                            <a
-                              href={hl.sourceUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline whitespace-nowrap"
-                            >
-                              <span>Open</span>
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-                          ) : (
-                            <Link
-                              to="/highlights"
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline"
-                            >
-                              <span>Read</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </Link>
-                          )}
-                        </div>
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-xs font-mono text-[var(--accent-primary)]">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <h3 className="text-sm sm:text-base font-semibold text-[var(--app-heading)] truncate">
+                          {cert.title}
+                        </h3>
                       </div>
-                    </article>
-                  </Tilt3DCard>
-                </Stagger3DItem>
-              );
-            })}
-          </Stagger3DGrid>
-        </section>
-      )}
+                      <p className="text-xs text-[var(--app-muted)] pl-7 truncate">
+                        {cert.issuingOrganization}
+                      </p>
+                    </div>
 
-      {/* Admin Custom Extra Blocks for Home */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
-        <SectionExtraBlocks sectionKey="home" />
-      </div>
-
-      {/* Research & Publications Preview */}
-      {publishedResearch.length > 0 && (
-        <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[var(--app-border)]">
-          <div className="flex items-center justify-between mb-10 gap-3">
-            <div>
-              <span className="text-[var(--accent-primary)] font-mono text-xs uppercase tracking-wider">
-                Academic Work
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-semibold text-[var(--app-heading)] mt-1">
-                Research Publication
-              </h2>
-            </div>
-            <Link
-              to="/research"
-              className="inline-flex items-center space-x-1.5 text-sm font-semibold text-[var(--accent-primary)] hover:underline"
-            >
-              <span>View Details</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <Stagger3DGrid className="grid grid-cols-1 gap-6">
-            {publishedResearch.slice(0, 2).map((res, idx) => (
-              <Stagger3DItem key={res.id || res.title || idx}>
-                <Tilt3DCard maxTilt={4}>
-                  <div className="peaceful-card-3d p-7 sm:p-8 rounded-3xl space-y-4">
+                    <div className="flex items-center gap-3 pl-7 sm:pl-0 shrink-0">
+                      <span className="text-xs font-mono text-[var(--app-muted)]">
+                        {cert.issueDate}
+                      </span>
+                      {cert.verificationUrl && (
+                        <a
+                          href={cert.verificationUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline"
+                        >
+                          <span>Credential</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))
+              : publishedResearch.map((res, idx) => (
+                  <div key={res.id || res.title || idx} className="py-6 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="px-3 py-1 rounded-full text-xs font-mono bg-[var(--accent-sage-soft)] text-[var(--accent-secondary)] border border-[#4f7f6e]/25">
                         {res.researchArea}
@@ -585,25 +643,123 @@ export default function Home() {
                         {res.publicationDate}
                       </span>
                     </div>
-                    <h3 className="text-xl font-semibold text-[var(--app-heading)]">
+                    <h3
+                      className="text-xl font-semibold text-[var(--app-heading)]"
+                      style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+                    >
                       {res.title}
                     </h3>
-                    <p className="text-[var(--app-text)] text-sm leading-relaxed">
+                    <p className="text-sm text-[var(--app-text)] leading-relaxed">
                       {res.abstract}
                     </p>
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--app-border)] text-xs font-mono text-[var(--app-muted)]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs font-mono text-[var(--app-muted)]">
                       <span>Authors: {res.authors}</span>
-                      <span className="text-[var(--accent-primary)]">
-                        {res.journalOrConference}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        {res.doi && (
+                          <a
+                            href={`https://doi.org/${res.doi}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[var(--accent-primary)] hover:underline"
+                          >
+                            DOI: {res.doi} ↗
+                          </a>
+                        )}
+                        <Link
+                          to="/research"
+                          className="text-[var(--app-heading)] hover:text-[var(--accent-primary)] inline-flex items-center gap-1"
+                        >
+                          <span>Details</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                </Tilt3DCard>
-              </Stagger3DItem>
-            ))}
-          </Stagger3DGrid>
-        </section>
-      )}
+                ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Admin Custom Extra Blocks for Home */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4">
+        <SectionExtraBlocks sectionKey="home" />
+      </div>
+
+      {/* ===================================================================
+          CHAPTER 07 — Calm Closing Invitation + Website Cards ("Have an idea? Let's build it calmly.")
+         =================================================================== */}
+      <section className="py-20 sm:py-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[var(--app-border)] text-center space-y-10">
+        <div className="space-y-4 max-w-2xl mx-auto">
+          <span className="text-xs font-mono uppercase tracking-[0.18em] text-[var(--accent-secondary)]">
+            07 · Stay Close
+          </span>
+          <h2
+            className="text-4xl sm:text-6xl font-semibold tracking-tight text-[var(--app-heading)] leading-tight"
+            style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+          >
+            Have an idea? Let&apos;s build it{' '}
+            <em className="italic font-normal text-[var(--accent-primary)]">calmly.</em>
+          </h2>
+          <p className="text-sm sm:text-base text-[var(--app-text)]">
+            Open for renewable energy research collaborations, embedded Arduino/ESP32 prototypes, and full-stack engineering roles.
+          </p>
+
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full peaceful-btn-primary text-sm font-semibold keep-white"
+            >
+              <span>Start a Conversation</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            {resume?.published !== false && (
+              <Link
+                to="/resume"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-[var(--app-border-strong)] bg-[var(--app-surface)] hover:bg-[var(--app-surface-muted)] text-sm font-semibold text-[var(--app-heading)] transition-colors"
+              >
+                <Download className="w-4 h-4 text-[var(--accent-secondary)]" />
+                <span>Resume (PDF)</span>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Calm Website Logo Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 pt-4 text-left">
+          {visibleSocialLinks.map((link) => {
+            const meta = getBrandVisualMeta(link.platform, link.url);
+            const isMail = link.url.startsWith('mailto:');
+            return (
+              <Tilt3DCard key={link.id || link.platform} maxTilt={8}>
+                <a
+                  href={link.url}
+                  target={isMail ? undefined : '_blank'}
+                  rel={isMail ? undefined : 'noopener noreferrer'}
+                  className="peaceful-card-3d h-full p-4 rounded-2xl flex flex-col justify-between gap-3 group"
+                >
+                  <div
+                    className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-transform group-hover:scale-105 ${meta.badgeBgClass} ${meta.iconColorClass}`}
+                  >
+                    <BrandSocialIcon
+                      platform={link.platform}
+                      url={link.url}
+                      className="w-5 h-5"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[var(--app-heading)] truncate">
+                      {link.platform}
+                    </div>
+                    <div className="text-[10px] font-mono text-[var(--app-muted)] truncate mt-0.5">
+                      {meta.subtitle}
+                    </div>
+                  </div>
+                </a>
+              </Tilt3DCard>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
