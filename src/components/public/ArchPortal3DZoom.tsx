@@ -38,20 +38,20 @@ export default function ArchPortal3DZoom({
   });
 
   // Outer 4 metric plates fan outward in 3D space as user enters the arch
-  const leftFlyX = useTransform(scrollYProgress, [0.1, 0.56], ['0px', '-240px']);
-  const rightFlyX = useTransform(scrollYProgress, [0.1, 0.56], ['0px', '240px']);
-  const metricsOpacity = useTransform(scrollYProgress, [0.0, 0.14, 0.44, 0.62], [0.88, 1, 0.9, 0]);
-  const metricsScale = useTransform(scrollYProgress, [0.1, 0.56], [1, 1.18]);
+  const leftFlyX = useTransform(scrollYProgress, [0.08, 0.46], ['0px', '-240px']);
+  const rightFlyX = useTransform(scrollYProgress, [0.08, 0.46], ['0px', '240px']);
+  const metricsOpacity = useTransform(scrollYProgress, [0.0, 0.12, 0.36, 0.5], [0.88, 1, 0.9, 0]);
+  const metricsScale = useTransform(scrollYProgress, [0.08, 0.46], [1, 1.18]);
 
-  // Central arch gateway zooms past the camera (Video 1 00:04 -> 00:05)
-  const archScale = useTransform(scrollYProgress, [0.0, 0.35, 0.72], [0.88, 1.04, 4.4]);
-  const archOpacity = useTransform(scrollYProgress, [0.0, 0.48, 0.68], [1, 1, 0]);
-  const archPointerEvents = useTransform(scrollYProgress, (v) => (v > 0.62 ? 'none' : 'auto'));
+  // Central arch gateway zooms past the camera and fades cleanly before About card settles
+  const archScale = useTransform(scrollYProgress, [0.0, 0.26, 0.54], [0.9, 1.06, 3.8]);
+  const archOpacity = useTransform(scrollYProgress, [0.0, 0.34, 0.5], [1, 1, 0]);
+  const archPointerEvents = useTransform(scrollYProgress, (v) => (v > 0.48 ? 'none' : 'auto'));
 
-  // Interior narrative room settles into full crisp view (Video 1 00:06)
-  const innerScale = useTransform(scrollYProgress, [0.42, 0.78, 1], [0.86, 1, 1]);
-  const innerOpacity = useTransform(scrollYProgress, [0.36, 0.64, 1], [0, 1, 1]);
-  const innerY = useTransform(scrollYProgress, [0.38, 0.78], [42, 0]);
+  // Interior narrative room settles cleanly once portal clears
+  const innerScale = useTransform(scrollYProgress, [0.46, 0.72, 1], [0.88, 1, 1]);
+  const innerOpacity = useTransform(scrollYProgress, [0.46, 0.66, 1], [0, 1, 1]);
+  const innerY = useTransform(scrollYProgress, [0.46, 0.72], [32, 0]);
 
   if (prefersReduced) {
     return (
