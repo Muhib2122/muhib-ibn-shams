@@ -144,7 +144,7 @@ html[data-heading-scale="display"] {
     font-family: var(--font-body-family);
     background-color: var(--app-bg);
     color: var(--app-text);
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 0.35s ease, color 0.35s ease;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;

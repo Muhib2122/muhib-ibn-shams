@@ -273,7 +273,7 @@ export default function InteractiveStackPhysics({ skills }: InteractiveStackPhys
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
             <Hand className="w-3.5 h-3.5" />
-            <span>04 · Skills &amp; Toolkit</span>
+            <span>05 · Skills &amp; Toolkit</span>
           </span>
           <h2
             className="text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--app-heading)] mt-1"
@@ -342,11 +342,13 @@ export default function InteractiveStackPhysics({ skills }: InteractiveStackPhys
                   width: `${diameter}px`,
                   height: `${diameter}px`,
                   willChange: 'transform',
+                  boxShadow:
+                    'inset -6px -10px 18px rgba(0,0,0,0.22), inset 6px 8px 14px rgba(255,255,255,0.42), 0 14px 24px -8px rgba(38,24,14,0.34)',
                 }}
-                className={`absolute top-0 left-0 rounded-full border shadow-lg flex items-center justify-center text-center px-2 text-xs font-semibold cursor-grab active:cursor-grabbing transition-shadow hover:shadow-xl ${TONE_CLASSES[item.tone]}`}
+                className={`absolute top-0 left-0 rounded-full border flex items-center justify-center text-center px-2 text-xs font-semibold cursor-grab active:cursor-grabbing ${TONE_CLASSES[item.tone]}`}
                 title={`${item.label} — ${item.category}`}
               >
-                <span className="leading-tight break-words">{item.label}</span>
+                <span className="leading-tight break-words drop-shadow-xs">{item.label}</span>
               </div>
             );
           })}
